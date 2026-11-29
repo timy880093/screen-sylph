@@ -20,6 +20,8 @@ App 採本機 ad-hoc 簽署，未經 Apple 公證
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
 所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
 
+開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)
+
 ## 使用
 
 1. 點選選單列的影片圖示，在對應螢幕下選擇「選擇 MP4…」
