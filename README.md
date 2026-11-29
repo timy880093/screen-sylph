@@ -2,9 +2,19 @@
 
 macOS 選單列動態桌布工具，為每台螢幕分別選擇本機 MP4，靜音循環播放
 
-## 建置與啟動
+## 下載與安裝
 
-需要 macOS 15 以上與 Xcode Command Line Tools（`xcode-select --install`）
+正式 DMG 尚未完成簽章、公證與跨系統驗收，目前請依下方方式自行建置
+發布目標為 macOS 15 以上的 Apple Silicon 與 Intel；可編譯不代表所有系統與架構均已驗收
+
+正式版本將提供於 [GitHub Releases](https://github.com/timy880093/screen-sylph/releases)：下載 DMG、開啟後將 ScreenSylph 拖至 Applications，再退出映像並從「應用程式」啟動，不需安裝開發工具
+更新前先結束 App，再用新版取代舊版；既有選片與顯示模式保留，影片仍需留在原位置
+尚未提供 App 內自動更新或 Homebrew Cask
+
+## 從原始碼建置與啟動
+
+需要 macOS 15 以上與 Xcode Command Line Tools（`xcode-select --install`）或完整 Xcode
+發布工具鏈基準見 [config/build.env](config/build.env)；一般開發可使用不同工具鏈，正式發布會嚴格檢查
 
 ```sh
 git clone https://github.com/timy880093/screen-sylph.git
@@ -13,14 +23,14 @@ zsh build.sh
 open ScreenSylph.app
 ```
 
-產物為專案目錄內的 `ScreenSylph.app` 與 `ScreenSylph.zip`，可將 App 搬到「應用程式」資料夾
-編譯採建置電腦的原生架構，非 Universal Binary；目前僅驗證 Apple Silicon，Intel 尚未驗證
-App 採本機 ad-hoc 簽署，未經 Apple 公證
+預設產生原生架構的 `ScreenSylph.app`，使用開發用 ad-hoc 簽章，不產生公開 ZIP
+需要雙架構時執行 `zsh build.sh universal build/compatibility`；產物仍未公證，不是正式發布檔
+目前僅有 Apple Silicon 的既有使用驗證，Intel 與正式發布產物尚未完成實機驗收
 
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
 所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
 
-開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)
+開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)、[發布與驗收](docs/RELEASE.md)
 
 ## 使用
 

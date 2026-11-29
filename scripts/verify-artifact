@@ -1,0 +1,37 @@
+#!/bin/zsh
+set -euo pipefail
+source "${0:A:h:h}/config/build.env"
+[[ $# -ge 1 && $# -le 3 ]] || { print -u2 '用法：verify-artifact App路徑 [native|universal] [development|release]'; exit 1; }
+app=${1:A}
+mode=${2:-native}
+signing=${3:-development}
+fail() { print -u2 "✗ $*"; exit 1; }
+[[ "$mode" == (native|universal) && "$signing" == (development|release) ]] || fail '無效的驗證模式'
+plist="$app/Contents/Info.plist"
+binary="$app/Contents/MacOS/ScreenSylph"
+check() { [[ "$(/usr/libexec/PlistBuddy -c "Print :$1" "$plist")" == "$2" ]] || fail "Info.plist $1 不符"; }
+check CFBundleIdentifier local.timmy.mp4wallpaper
+check CFBundleExecutable ScreenSylph
+check CFBundleShortVersionString "$SS_APP_VERSION"
+check CFBundleVersion "$SS_BUILD_NUMBER"
+check LSMinimumSystemVersion "$SS_MIN_MACOS"
+check LSUIElement true
+expected=("$(uname -m)")
+[[ "$mode" == universal ]] && expected=(${=SS_RELEASE_ARCHS})
+actual=(${=$(xcrun lipo -archs "$binary")})
+actual=("${(@o)actual}")
+expected=("${(@o)expected}")
+[[ "${actual[*]}" == "${expected[*]}" ]] || fail "架構不符：$actual"
+for arch in $expected; do
+  minos=$(xcrun vtool -arch "$arch" -show-build "$binary" | awk '$1 == "minos" {print $2}')
+  [[ "$minos" == "$SS_MIN_MACOS" ]] || fail "$arch 最低版本不符：$minos"
+done
+codesign --verify --strict "$app"
+if [[ "$signing" == release ]]; then
+  codesign --verify --strict -R 'anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
+  details=$(codesign -dvv "$app" 2>&1)
+  [[ "$details" == *'runtime)'* ]] || fail '未啟用 Hardened Runtime'
+  xcrun stapler validate "$app"
+  spctl --assess --type execute --verbose "$app"
+fi
+print "✓ 產物驗證通過：$mode / $signing"

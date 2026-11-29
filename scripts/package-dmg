@@ -1,0 +1,14 @@
+#!/bin/zsh
+# 僅建立專案的映像檔，不操作實體磁碟或既有掛載
+set -euo pipefail
+[[ $# -eq 2 ]] || { print -u2 '用法：package-dmg App路徑 輸出.dmg'; exit 1; }
+app=${1:A}
+output=${2:A}
+[[ "$output" == *.dmg && ! -e "$output" ]] || { print -u2 '輸出必須是不存在的 .dmg'; exit 1; }
+zsh "${0:A:h}/verify-artifact" "$app" universal
+stage=$(mktemp -d "${TMPDIR:-/tmp}/screensylph-dmg.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+ditto "$app" "$stage/ScreenSylph.app"
+ln -s /Applications "$stage/Applications"
+hdiutil create -srcfolder "$stage" -volname ScreenSylph -fs HFS+ -format UDZO "$output"
+hdiutil verify "$output"
