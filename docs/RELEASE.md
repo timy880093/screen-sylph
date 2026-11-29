@@ -2,7 +2,8 @@
 
 ## 目標與邊界
 
-透過 GitHub Releases 直接下載，最低 macOS 15，發布目標為 Apple Silicon 與 Intel 的 Universal App
+透過 GitHub Releases 下載簡單 DMG，內含 Universal App 與 Applications 捷徑，不客製背景與圖示排版
+最低 macOS 15，發布目標為 Apple Silicon 與 Intel；Homebrew 未來可重用同一份 DMG，不另外維護公開 ZIP
 保留 `local.timmy.mp4wallpaper`、既有設定 key 與顯示器識別，不改播放程式，不預先導入 Xcode 專案、套件或自動更新
 架構可編譯不等於已驗收；macOS 15、26 與後續版本需分別通過實機測試才列入已驗證範圍
 
@@ -11,7 +12,7 @@
 - [x] 保存計畫，從最新 origin/main 建立獨立分支
 - [ ] 共用建置設定：新增 config/build.env，修改 build.sh 與 scripts/worktree-setup
 - [ ] 產物驗證：新增 scripts/verify-artifact 與 tests/build-release.sh
-- [ ] 正式發布：新增 scripts/release，完成簽章、公證、票證附加、重新打包與 checksum 流程
+- [ ] 正式發布：新增 scripts/release，完成簽章、公證、App 與 DMG 票證附加、DMG 驗證與 checksum 流程
 - [ ] CI：指定工具鏈、固定 Action SHA、執行腳本測試與產物驗證
 - [ ] 文件：更新 README、ARCHITECTURE、ROADMAP、BACKLOG 與 PR 模板
 - [ ] 本機驗證：zsh build.sh、腳本測試、Universal 產物檢查、git diff --check、共享設定未被忽略
@@ -30,7 +31,7 @@
 
 每個宣稱支援的環境都需測試最後下載的已簽章、公證產物，記錄 App 版本、checksum、macOS 完整版本、機型與結果
 
-- [ ] 從瀏覽器下載、解壓縮、搬至 Applications，正常通過 Gatekeeper；不得以移除 quarantine 代替驗收
+- [ ] 從瀏覽器下載、開啟 DMG、拖至 Applications、退出該映像，正常通過 Gatekeeper；不得以移除 quarantine 代替驗收
 - [ ] 首次選片、換片、驗證失敗不覆寫有效選片、快速連續選片
 - [ ] 暫停／繼續、退出／重啟、移除桌布；無殘留播放與桌面滑鼠攔截
 - [ ] 螢幕拔插、睡眠喚醒、Spaces、Stage Manager
