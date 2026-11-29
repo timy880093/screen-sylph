@@ -38,6 +38,7 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
 上述責任分類與是否採用 MVVM 是本專案的取捨，並非 Apple 規定的唯一目錄或架構
+高星數 App 的原始碼比較與尚未實作的調整建議見[結構研究](docs/research/swift-app-structure.md)
 
 ## 設定與檔案
 
