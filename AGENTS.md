@@ -7,6 +7,13 @@
 - 不加入帳號、遙測或影片上傳；不得提交私人影片、使用者設定或簽章憑證
 - 拆檔依現有責任逐步進行，保留命令列建置；有實際重用需求才抽出 package，不預先導入架構框架
 
+## 分支、commit 與 PR
+
+- 所有修改必須透過獨立分支建立 PR，再合併至 `main`；禁止直接 push 至 `main`
+- 分支從最新 `origin/main` 建立，命名為 `<類型>/<英文短述>`，類型用 feat、fix、docs、chore、ci、refactor；一個分支只做一件事
+- commit 標題用繁體中文、動詞開頭（新增、修正、調整、移除），不加類型前綴與句號；內文寫原因與影響，不重述 diff
+- PR 描述依 `.github/pull_request_template.md` 填寫，以 `gh pr create --body` 建立時同樣照模板；CI `build` 未通過不得合併
+
 ## 驗證
 
 - 程式或建置修改執行 `zsh build.sh`，新增非平凡邏輯需有對應測試
