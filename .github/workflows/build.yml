@@ -1,0 +1,27 @@
+# PR 與 main 的建置檢查；只確認編譯通過，播放與視窗行為仍需手動驗收
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 同一 PR 連續 push 時取消舊的執行
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # 與 build.sh 的最低版本 macOS 15 一致
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: 腳本語法
+        run: zsh -n build.sh
+      - name: 建置
+        run: zsh build.sh
