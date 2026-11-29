@@ -39,6 +39,9 @@ jobs:
         run: zsh scripts/test-xcode Unit
       - name: 建置隔離 UI 測試入口（不執行）
         run: xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphUITests -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build-for-testing
+      - name: 確認測試 App 識別隔離
+        run: |
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' DerivedData/Build/Products/Debug/ScreenSylphTestApp.app/Contents/Info.plist)" = local.timmy.mp4wallpaper.tests.app
       - name: 保存測試結果
         if: always()
         uses: actions/upload-artifact@v4

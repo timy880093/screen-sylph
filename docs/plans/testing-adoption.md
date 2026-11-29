@@ -84,14 +84,14 @@ Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正�
 
 ### 階段 1：單元測試，第一批可交付
 
-- [ ] U1 建立無宿主 Swift Testing target 與 Unit test plan｜責任：Xcode／測試基礎｜依賴：P1
+- [x] U1 建立無宿主 Swift Testing target 與 Unit test plan｜責任：Xcode／測試基礎｜依賴：P1
   - 先加入一例 AppState 測試，確認不執行 AppDelegate、不建立選單或視窗；保留 CLT 腳本，不把完整 Xcode 變成 `build.sh` 必要條件
   - 驗收：命令列與 Xcode Test 可執行、斷言失敗回傳非零；最低支援工具鏈明載
 - [ ] U2 遷移並補齊規則測試｜責任：Tests/Unit｜依賴：U1、P2
   - 涵蓋舊設定讀回、保存／移除、暫停×睡眠組合、重啟不保留暫停、過期成功與失敗結果、移除／斷線／停止造成 token 失效
   - 規則只測可觀察結果；不存在檔案的真實 AVFoundation 案例移入整合測試，不宣稱純單元測試
   - 驗收：每例獨立且可單跑、並行執行不互相污染；刻意破壞一條規則時對應案例失敗，再還原；CLI 僅留相容性 smoke，避免完整雙份規則長期維護
-- [ ] U3 將 Unit 加入 PR CI｜責任：CI｜依賴：U2
+- [x] U3 將 Unit 加入 PR CI｜責任：CI｜依賴：U2
   - 驗收：保留既有 `build` 檢查，新增 unit 執行與失敗結果附件；零案例、漏選 target 或測試失敗均不能當綠燈
 
 ### 階段 2：整合測試，真實解碼與生命週期
@@ -152,10 +152,12 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 | P1 | 本機 CLT、CI macOS 15／Xcode 16.4；保留 Swift 5 語言模式 | 前置 PR 尚未合併；未完成最低 Xcode 版本矩陣 |
 | P2 | 獨立 defaults、UUID 媒體目錄、測試 App 識別、啟動前拒絕無效 session；正式 Release 不編入測試設定 | GUI runner 的啟動／中斷／清理仍待隔離環境驗證 |
 | P3 | UI 指令與 runner 的環境檢查、配置操作文件 | 未建立 VM，未配置登入桌面／權限，不勾完成 |
-| U1／U2 | 無宿主 target、狀態與設定案例、啟動隔離案例 | U2 尚未完成 mutation 驗證與舊 CLI 重複案例收斂 |
-| U3 | PR CI 執行 Unit，保存結果並拒絕零案例／skip | 以最新 CI 結果為驗收依據 |
+| U1／U2 | 無宿主 target、狀態與設定案例、啟動隔離案例；8 個單元測試已在 CI 通過 | U1 完成；U2 尚未完成 mutation 驗證與舊 CLI 重複案例收斂 |
+| U3 | PR CI 執行 Unit、保存結果並拒絕零案例／skip；結果檢查的正常／零案例／skip／失敗分支已驗證 | 已完成；新提交仍須重新通過 CI |
 | I1／I2／I3 | 無視窗真實 H.264 生成／解碼、有效／損壞／遺失檔案選片、移除／停止 token 失效；獨立 CI job | 未實作含音軌／無影像軌素材、實際播放器循環與視窗釋放、可控延遲競態、連續 3 次穩定性門檻 |
 | UI1 | 隔離測試 App、空白選單與退出 smoke、CI 僅 build-for-testing | 未執行 UI、未驗證原生選片對話框與提示，不勾完成 |
 | UI2／UI3／H1–H3 | 無 | 等隔離環境及前置案例完成再導入 |
 
 實際命令與環境契約見 [Tests/README.md](../../Tests/README.md)；建立標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
+
+第一批執行證據：[CI run 46268239229](https://github.com/timy880093/screen-sylph/actions/runs/46268239229) 的 Unit 步驟通過 8 例、Integration job 通過 4 例；該 run 的後續 UI 編譯因新提交被取消，不列為 UI 編譯通過。最新整體結果以 PR checks 為準
