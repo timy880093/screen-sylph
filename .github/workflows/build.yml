@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: 腳本語法
-        run: zsh -n build.sh scripts/test
+        run: zsh -n build.sh scripts/test scripts/test-xcode
       - name: 建置
         run: zsh build.sh
       - name: 狀態與設定測試
@@ -31,3 +31,30 @@ jobs:
         run: |
           xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build
           xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Release -destination 'platform=macOS' -derivedDataPath DerivedData build
+
+      - name: 單元測試
+        run: zsh scripts/test-xcode Unit
+      - name: 建置隔離 UI 測試入口（不執行）
+        run: xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphUITests -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build-for-testing
+      - name: 保存測試結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-results
+          path: build/test-results/*.xcresult
+          if-no-files-found: warn
+
+  integration:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: 媒體與設定整合測試（無視窗）
+        run: zsh scripts/test-xcode Integration
+      - name: 保存測試結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-results
+          path: build/test-results/*.xcresult
+          if-no-files-found: warn

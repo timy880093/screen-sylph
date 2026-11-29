@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "id": "50B9E48460A64E06EA937C8E",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testTimeoutsEnabled": true,
+    "defaultTestExecutionTimeAllowance": 30,
+    "maximumTestExecutionTimeAllowance": 60
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:ScreenSylph.xcodeproj",
+        "identifier": "AA81A69C8766839B9D43ED08",
+        "name": "ScreenSylphUnitTests"
+      },
+      "parallelizable": true
+    }
+  ],
+  "version": 1
+}

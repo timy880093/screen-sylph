@@ -1,8 +1,13 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let controller = WallpaperController()
+    private let controller: WallpaperController
     private var menuBar: MenuBarController?
+
+    init(settings: SettingsStore = SettingsStore()) {
+        controller = WallpaperController(settings: settings)
+        super.init()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBar = MenuBarController(controller: controller)
