@@ -1,0 +1,22 @@
+# macOS 與本機開發資料
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.build/
+build/
+DerivedData/
+
+# 編譯產物與舊版備份
+*.app/
+*.zip
+legacy-build/
+
+# 本機機密與簽章資料
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.key
+*.mobileprovision
+*.provisionprofile
