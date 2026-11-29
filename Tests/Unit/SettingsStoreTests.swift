@@ -43,6 +43,9 @@ struct SettingsStoreTests {
             try TestLaunchConfiguration(bundleID: "local.timmy.mp4wallpaper",
                                         environment: ["SCREENSYLPH_TEST_SESSION": UUID().uuidString])
         }
+        #expect(throws: TestLaunchConfiguration.ConfigurationError.self) {
+            try TestLaunchConfiguration(bundleID: TestLaunchConfiguration.bundleID, environment: [:])
+        }
         let id = UUID()
         let config = try TestLaunchConfiguration(bundleID: TestLaunchConfiguration.bundleID,
                                                 environment: ["SCREENSYLPH_TEST_SESSION": id.uuidString])
