@@ -1,21 +1,43 @@
 # 現有架構
 
 目前為 Swift 5 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
-`build.sh` 直接呼叫 `swiftc` 並產生 App bundle，尚無 Xcode 專案、SwiftUI 介面或自動化測試套件
+Xcode App target 與 `build.sh` 共用原始碼及 Info.plist，最低 macOS 15；命令列入口保留 Command Line Tools 支援
+Xcode 的 Debug 使用 `-Onone`，Release 與命令列使用 `-O`，兩者皆採本機 ad-hoc 簽署、不啟用 App Sandbox
 
-## 程式分工
+## 目錄與責任
 
-目前程式集中於 `Source/main.swift`
+Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 workspace 或 package
 
-| 元件 | 責任 |
+| 位置 | 責任 |
 |---|---|
-| `displayKey` | 取得顯示器 UUID，失敗時退回顯示器 ID |
-| `VideoView` | 持有 `AVPlayerLayer` 並更新顯示範圍 |
-| `Wallpaper` | 管理單台螢幕的桌布視窗、靜音循環播放器與資源釋放 |
-| `AppDelegate` | 建立選單、驗證選片、保存設定，處理螢幕變更與睡眠喚醒 |
+| `ScreenSylph/App/` | `main` 啟動、`AppDelegate` 接收系統通知，`AppState` 持有選片、顯示模式、暫停與選片操作識別 |
+| `ScreenSylph/MenuBar/` | 選單內容、選片視窗與錯誤提示，將動作交給 controller |
+| `ScreenSylph/Displays/` | `displayKey` 保留 UUID／ID 識別；`WallpaperController` 協調螢幕、驗證選片與播放器生命週期 |
+| `ScreenSylph/Playback/` | `Wallpaper` 管理單螢幕桌布視窗、靜音循環播放與釋放；`VideoView` 更新影片圖層範圍 |
+| `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults 格式，可注入測試專用網域 |
+| `ScreenSylph/Resources/` | 兩種建置共用的 Info.plist，不放私人影片 |
+| `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
+| `Tests/` | 設定相容、選片操作失效與播放狀態的 assert 測試，由 `scripts/test` 執行 |
+
+系統通知與選單動作在主執行緒操作狀態，非同步影片檢查在 MainActor 回寫
+選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
+每次選片有獨立識別，後續選片、移除、螢幕斷線或結束 App 會使舊結果失效，舊操作也不能清除新操作的等待狀態
+還原選片時維持只檢查檔案可讀性
 
 桌布視窗位於桌面層級上方，忽略滑鼠事件並加入所有 Spaces
-選片通過可播放性、影像軌與時長檢查後，保存路徑並重建對應播放器；還原選片時僅檢查檔案可讀性
+換片、斷線與結束 App 都停止對應播放器並釋放持有；睡眠與手動暫停共同決定是否播放
+
+## 架構選擇
+
+目前採簡單的狀態、介面與 controller 分工，不導入 MVVM、Combine、依賴注入框架或獨立 package
+選單只呈現狀態並轉送動作，現在加 ViewModel 會重複包裝 `AppState` 與 `WallpaperController`
+
+下一階段 SwiftUI 設定介面可用 Observation 觀察共用狀態，AppKit 繼續負責桌布視窗與系統通知
+只有當設定畫面出現獨立的編輯草稿、驗證或多個畫面專屬衍生狀態時，才新增該畫面的 ViewModel；SwiftUI 本身不要求 MVVM
+目前不預先加 Observation 或改為 Swift 6，避免把介面與並行遷移混入專案結構調整
+
+目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
+上述責任分類與是否採用 MVVM 是本專案的取捨，並非 Apple 規定的唯一目錄或架構
 
 ## 設定與檔案
 
@@ -28,3 +50,4 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 
 暫停狀態僅保存在記憶體，不跨啟動保存
 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
+此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定

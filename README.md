@@ -13,7 +13,18 @@ zsh build.sh
 open ScreenSylph.app
 ```
 
-產物為專案目錄內的 `ScreenSylph.app` 與 `ScreenSylph.zip`，可將 App 搬到「應用程式」資料夾
+也可使用完整 Xcode 16 以上開啟 `ScreenSylph.xcodeproj`，選擇共享的 `ScreenSylph` scheme 與 My Mac，按 Run 啟動
+Xcode 產物位於 DerivedData；命令列建置仍僅需 Command Line Tools，兩者共用 `ScreenSylph/` 原始碼與 Info.plist
+新增 Swift 檔案時需加入 Xcode App target；`build.sh` 會自動包含該目錄下的 Swift 檔案
+
+```sh
+# 不讀寫個人設定的狀態與設定測試
+zsh scripts/test
+# 需要完整 Xcode，使用目前 xcode-select 或 DEVELOPER_DIR 指定的環境
+xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Debug -destination 'platform=macOS' build
+```
+
+`build.sh` 產物為專案目錄內的 `ScreenSylph.app` 與 `ScreenSylph.zip`，可將 App 搬到「應用程式」資料夾
 編譯採建置電腦的原生架構，非 Universal Binary；目前僅驗證 Apple Silicon，Intel 尚未驗證
 App 採本機 ad-hoc 簽署，未經 Apple 公證
 

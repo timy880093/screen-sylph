@@ -1,0 +1,49 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		1E077640CC78A813F839144E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F0173A787BE0C104F4617029 = { isa = PBXBuildFile; fileRef = 1E077640CC78A813F839144E; };
+		76545B80A49049AFD407C42B = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		5C8054AA6EE66B9D7599B251 = { isa = PBXBuildFile; fileRef = 76545B80A49049AFD407C42B; };
+		3CE224E07ECE47710A70666E = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		389026D3C6646BFBD9504D53 = { isa = PBXBuildFile; fileRef = 3CE224E07ECE47710A70666E; };
+		ED1CC106D2B4C07B0BE4817C = { isa = PBXGroup; children = (1E077640CC78A813F839144E, 76545B80A49049AFD407C42B, 3CE224E07ECE47710A70666E,); path = App; sourceTree = "<group>"; };
+		F873997C25F5F9E609D716DE = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayIdentity.swift; sourceTree = "<group>"; };
+		9F45182B4CDB5F5564CEC869 = { isa = PBXBuildFile; fileRef = F873997C25F5F9E609D716DE; };
+		096ADF997EC34B0106930BD8 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WallpaperController.swift; sourceTree = "<group>"; };
+		D1370353C1A6DFDDA83AD73D = { isa = PBXBuildFile; fileRef = 096ADF997EC34B0106930BD8; };
+		2CD6DE8867645C0DFC21EA06 = { isa = PBXGroup; children = (F873997C25F5F9E609D716DE, 096ADF997EC34B0106930BD8,); path = Displays; sourceTree = "<group>"; };
+		0AB603C87860E9873077DD5C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
+		B2DA59A96BA0C4D90F1AFFED = { isa = PBXBuildFile; fileRef = 0AB603C87860E9873077DD5C; };
+		CCF448D7C24CDDE580EAF8B9 = { isa = PBXGroup; children = (0AB603C87860E9873077DD5C,); path = MenuBar; sourceTree = "<group>"; };
+		773321A445AD66779F7B1AE9 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoView.swift; sourceTree = "<group>"; };
+		3914FF67E2FF519D520F7EA1 = { isa = PBXBuildFile; fileRef = 773321A445AD66779F7B1AE9; };
+		F46BDEDB3A7D21109A53FEE4 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallpaper.swift; sourceTree = "<group>"; };
+		9ECD90AF61AB4EA3363DBDC1 = { isa = PBXBuildFile; fileRef = F46BDEDB3A7D21109A53FEE4; };
+		1F95B4EDA73602B98AD757CD = { isa = PBXGroup; children = (773321A445AD66779F7B1AE9, F46BDEDB3A7D21109A53FEE4,); path = Playback; sourceTree = "<group>"; };
+		64220AD426E6813091A14149 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6A93E1F99669350407A765D8 = { isa = PBXGroup; children = (64220AD426E6813091A14149,); path = Resources; sourceTree = "<group>"; };
+		488B252F906BAA6C544DF5E2 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		46CBB71080F1A239D219D5FB = { isa = PBXBuildFile; fileRef = 488B252F906BAA6C544DF5E2; };
+		A7E90AB510907EFFF80635AF = { isa = PBXGroup; children = (488B252F906BAA6C544DF5E2,); path = Settings; sourceTree = "<group>"; };
+		64E8C487CB64CA172BE75B62 = { isa = PBXGroup; children = (ED1CC106D2B4C07B0BE4817C, 2CD6DE8867645C0DFC21EA06, CCF448D7C24CDDE580EAF8B9, 1F95B4EDA73602B98AD757CD, 6A93E1F99669350407A765D8, A7E90AB510907EFFF80635AF,); path = ScreenSylph; sourceTree = "<group>"; };
+		38A007151ABE87CC01A5B6E9 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenSylph.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FBDC4F23F93125BBEEAE800C = { isa = PBXGroup; children = (38A007151ABE87CC01A5B6E9,); name = Products; sourceTree = "<group>"; };
+		B28B7AF69320201D1CF206EB = { isa = PBXGroup; children = (64E8C487CB64CA172BE75B62, FBDC4F23F93125BBEEAE800C,); sourceTree = "<group>"; };
+		BCE16DD0260827ECF338C787 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (F0173A787BE0C104F4617029, 5C8054AA6EE66B9D7599B251, 389026D3C6646BFBD9504D53, 9F45182B4CDB5F5564CEC869, D1370353C1A6DFDDA83AD73D, B2DA59A96BA0C4D90F1AFFED, 3914FF67E2FF519D520F7EA1, 9ECD90AF61AB4EA3363DBDC1, 46CBB71080F1A239D219D5FB,); runOnlyForDeploymentPostprocessing = 0; };
+		7561BFB015D8F536760CB671 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		0189424A5A60FED329FA868E = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		89E1FD6268CC0F221A2BE178 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 15.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ONLY_ACTIVE_ARCH = YES; DEBUG_INFORMATION_FORMAT = dwarf; }; name = Debug; };
+		E6DE6C99132752C914FEF632 = { isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 15.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; name = Release; };
+		862894B703A6DEDF96A9DD6C = { isa = XCConfigurationList; buildConfigurations = (89E1FD6268CC0F221A2BE178, E6DE6C99132752C914FEF632,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		7082CC0B6FC1282FCEABD07A = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = local.timmy.mp4wallpaper; INFOPLIST_FILE = ScreenSylph/Resources/Info.plist; GENERATE_INFOPLIST_FILE = NO; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; ENABLE_APP_SANDBOX = NO; COMBINE_HIDPI_IMAGES = YES; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; }; name = Debug; };
+		639A7CA24D39909E713B47F7 = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = local.timmy.mp4wallpaper; INFOPLIST_FILE = ScreenSylph/Resources/Info.plist; GENERATE_INFOPLIST_FILE = NO; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; ENABLE_APP_SANDBOX = NO; COMBINE_HIDPI_IMAGES = YES; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks"; }; name = Release; };
+		C57128001CE614BF8549D6BB = { isa = XCConfigurationList; buildConfigurations = (7082CC0B6FC1282FCEABD07A, 639A7CA24D39909E713B47F7,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0E8A3AD980EC179856012B7E = { isa = PBXNativeTarget; buildConfigurationList = C57128001CE614BF8549D6BB; buildPhases = (BCE16DD0260827ECF338C787, 7561BFB015D8F536760CB671, 0189424A5A60FED329FA868E,); buildRules = (); dependencies = (); name = ScreenSylph; productName = ScreenSylph; productReference = 38A007151ABE87CC01A5B6E9; productType = "com.apple.product-type.application"; };
+		98F54143AB4E86B28C3AFEE0 = { isa = PBXProject; attributes = { LastUpgradeCheck = 1600; }; buildConfigurationList = 862894B703A6DEDF96A9DD6C; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = B28B7AF69320201D1CF206EB; productRefGroup = FBDC4F23F93125BBEEAE800C; projectDirPath = ""; projectRoot = ""; targets = (0E8A3AD980EC179856012B7E,); };
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0;
+}

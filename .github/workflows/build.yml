@@ -1,4 +1,4 @@
-# PR 與 main 的建置檢查；只確認編譯通過，播放與視窗行為仍需手動驗收
+# PR 與 main 驗證兩種建置入口與狀態規則；播放與視窗仍需實機驗收
 name: build
 
 on:
@@ -22,6 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: 腳本語法
-        run: zsh -n build.sh
+        run: zsh -n build.sh scripts/test
       - name: 建置
         run: zsh build.sh
+      - name: 狀態與設定測試
+        run: zsh scripts/test
+      - name: Xcode Debug 與 Release 建置
+        run: |
+          xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build
+          xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Release -destination 'platform=macOS' -derivedDataPath DerivedData build

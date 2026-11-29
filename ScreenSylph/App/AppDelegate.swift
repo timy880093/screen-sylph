@@ -1,0 +1,25 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let controller = WallpaperController()
+    private var menuBar: MenuBarController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBar = MenuBarController(controller: controller)
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.addObserver(self, selector: #selector(sleepNow), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        nc.addObserver(self, selector: #selector(wakeNow), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        screensChanged()
+    }
+
+    @objc func screensChanged() { controller.screensChanged() }
+    @objc func sleepNow() { controller.sleepNow() }
+    @objc func wakeNow() { controller.wakeNow() }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self)
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        controller.stop()
+    }
+}
