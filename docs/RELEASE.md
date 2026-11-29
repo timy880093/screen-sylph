@@ -16,7 +16,7 @@
 - [x] CI：指定工具鏈、固定 Action SHA、執行腳本測試與產物驗證
 - [x] 文件：更新 README、ARCHITECTURE、ROADMAP、BACKLOG 與 PR 模板
 - [x] 本機驗證：zsh build.sh、腳本測試、Universal 產物檢查、git diff --check、共享設定未被忽略
-- [ ] PR：依模板建立，確認 CI build
+- [x] PR：依模板建立 [PR #5](https://github.com/timy880093/screen-sylph/pull/5)，[CI build 通過](https://github.com/timy880093/screen-sylph/actions/runs/46261535058)
 - [ ] 發布驗收：Developer ID／公證、跨系統實機驗收後才能正式發布
 
 ## 建置與版本基準
@@ -92,6 +92,6 @@ zsh scripts/release
 ## 阻擋與剩餘風險
 
 本機沒有可用簽章憑證，且目前選用 CLT 而非發布基準 Xcode；正式簽章、公證與 Gatekeeper 驗收均阻擋
-本機已通過原生／Universal 建置、產物拒絕錯誤測試與開發用 DMG 的建立、唯讀開啟、複製、退出測試；這不等於發布驗收
+本機與指定 Xcode 26.2 的 CI 已通過原生／Universal 建置、產物拒絕錯誤測試與開發用 DMG 的建立、唯讀開啟、複製、退出測試；這不等於發布驗收
 正式簽章與公證需要 Developer ID Application 憑證及公證認證；只能從 Keychain 或受保護的 CI secret 取得，禁止提交憑證或密碼
 實機驗收尚未完成；固定工具鏈與 CI 編譯通過不代表支援所有未來系統，也不保證二進位逐位元可重現
