@@ -19,7 +19,7 @@ Plash 雖有 4,046 stars、產品用途接近，但[查詢時的公開樹](https
 
 ## 測試與 Xcode 的實際差異
 
-- Ice 的 [`project.pbxproj`](https://github.com/jordanbaird/Ice/blob/11edd39115f3f43a83ae114b5348df6a0e1741cf/Ice.xcodeproj/project.pbxproj) 使用 `PBXFileSystemSynchronizedRootGroup`，可作為同步實體資料夾的參考；其餘上述 Stats、IINA、MonitorControl、Aerial 的專案檔未見此型別，不能稱同步資料夾是高星數 App 的共同要求
+- Ice 的 [`project.pbxproj`](https://github.com/jordanbaird/Ice/blob/11edd39115f3f43a83ae114b5348df6a0e1741cf/Ice.xcodeproj/project.pbxproj) 與 CodeEdit 的 [`project.pbxproj`](https://github.com/CodeEditApp/CodeEdit/blob/fa2aebd86373211c78626074b53ab75010767575/CodeEdit.xcodeproj/project.pbxproj) 都使用 `PBXFileSystemSynchronizedRootGroup`，可作為同步實體資料夾的參考；Stats、IINA、MonitorControl、Aerial 的專案檔未見此型別，不能稱同步資料夾是高星數 App 的共同要求
 - Stats 有 [`Tests` unit-test target](https://github.com/exelban/stats/blob/fa4235cd83f19f05d9369dd10c3d2ca8ab880fc6/Stats.xcodeproj/project.pbxproj)，[`KitTests`](https://github.com/exelban/stats/blob/fa4235cd83f19f05d9369dd10c3d2ca8ab880fc6/Tests/Kit.swift) 以 XCTest 檢查版本比較與單位格式等規則；CodeEdit 的 [`CodeEditTests/Features/`](https://github.com/CodeEditApp/CodeEdit/tree/fa2aebd86373211c78626074b53ab75010767575/CodeEditTests/Features) 對應功能組織測試
 - Aerial 雖有測試 target 與 `Tests/`，但 [`PreferencesTests.swift`](https://github.com/JohnCoates/Aerial/blob/6b4aa82ab3d5e247a198d86c3d645fcf68c98fec/Tests/PreferencesTests.swift) 整段測試被註解；不能用資料夾存在推論測試有效，也未在本次執行這些外部專案的測試
 
@@ -27,7 +27,7 @@ Plash 雖有 4,046 stars、產品用途接近，但[查詢時的公開樹](https
 
 以下是依目前 9 個 Swift 來源檔、共 327 行（不含測試），以及下一階段設定介面需求所作的專案判斷，不是外部專案的共同規定，也尚未實作
 
-採淺層的功能／責任分組，保留單一 App target。最有價值的目錄調整是將 `Displays/` 與 `Playback/` 收攏成 `Wallpaper/`：目前 `WallpaperController` 不只管理顯示器，也協調選片驗證、設定保存與播放，放在 Displays 容易誤導責任邊界；`DisplayIdentity` 目前也只服務桌布，暫不必另立系統共用層
+採淺層的功能／責任分組，保留單一 App target。最有價值的目錄調整是將 `Displays/` 與 `Playback/` 收攏成 `Wallpaper/`：目前 `WallpaperController` 不只管理顯示器，也協調選片驗證、設定保存與播放，放在 Displays 容易誤導責任邊界；`DisplayIdentity` 目前供桌布與螢幕選單共用，暫不必另立系統共用層
 
 ```text
 ScreenSylph/
@@ -54,7 +54,13 @@ ScreenSylph/
 - 不新增 `Features/`、`Core/`、`Shared/` 空殼層，不引入 package、TCA 或依賴注入框架；目前功能數量與重用需求不足以抵銷維護成本
 - MVVM 採畫面需要時局部加入：後續設定畫面若有編輯草稿、獨立驗證或複雜衍生狀態，再設 SettingsViewModel；桌布視窗、螢幕事件與播放器資源管理仍由 controller 負責
 
+目錄收攏時必須同步更新 `scripts/test` 中的 `Displays/`、`Playback/` 固定路徑、Xcode group／檔案參照與 ARCHITECTURE 目錄表；`build.sh` 的遞迴來源搜尋可保留，搬移後仍須重跑建置與測試
+
 實作優先順序：正式的 `ScreenSylphTests` target 與分責任測試檔，高於純粹更名；其次才是 Wallpaper 目錄收攏；同步 Xcode 資料夾則依新增檔案漏加 target 與協作衝突的實際情況採用。這些建議不取代 ROADMAP 的排程，也不改變既有 Bundle ID、設定 key、顯示器識別與命令列建置要求
+
+正式測試 target 的設計依 ROADMAP 第 3 階段採 Swift Testing 驗證規則、XCTest 驗證 UI，沿用既有測試案例並保留 `scripts/test` 的 CLT 入口；目前 CI 已有完整 Xcode 建置。單一 App target 不排斥另外建立 test target，也不預設必須抽出 package
+
+導入時需先決定無宿主測試或 App 宿主測試的來源與啟動配置；測試設定使用獨立 UserDefaults 網域。若測試會啟動 App，還須隔離啟動還原流程，避免讀取正式選片並開始播放。此行為尚未建立 test target 實測，不視為已完成的隔離保證
 
 ## 資料邊界
 
