@@ -7,3 +7,8 @@
 | 1. 專案結構 | 建立 Xcode App 專案，拆分介面、狀態、螢幕管理、播放與設定儲存，保留命令列建置 | 可編譯啟動，既有功能與設定保留 |
 | 2. 設定介面 | 以 SwiftUI 與 Observation 製作螢幕卡片、影片預覽及控制，AppKit 保留系統整合責任 | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
 | 3. 穩定性與效能 | 導入 Swift 6 並行檢查；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源 | 換片、重啟、螢幕拔插、睡眠喚醒、Spaces 與 Stage Manager 通過實機驗收；雙螢幕播放與暫停有 CPU、記憶體及耗電基準，無持續資源累積 |
+
+## 測試導入
+
+單元、整合、UI 與實機驗收依[分階段測試導入計畫](docs/plans/testing-adoption.md)執行；task ID、checkbox、依賴與驗收條件以該文件為準
+測試機制提前分批導入以支援專案結構驗收，不等待 Swift 6 或設定介面完成
