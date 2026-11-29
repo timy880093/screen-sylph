@@ -1,15 +1,23 @@
-# macOS 與本機開發資料
+# macOS 檔案中繼資料
 .DS_Store
+._*
+
+# Xcode 個人狀態與建置產物
 xcuserdata/
 *.xcuserstate
-.build/
-build/
 DerivedData/
+build/
+*.xcarchive/
+*.xcresult/
+*.dSYM/
 
-# 編譯產物與舊版備份
-*.app/
-*.zip
-legacy-build/
+# Swift Package Manager 快取，保留 Package.resolved 與共享設定
+.build/
+
+# 本專案產物與舊版備份
+/ScreenSylph.app/
+/ScreenSylph.zip
+/legacy-build/
 
 # 本機機密與簽章資料
 .env
@@ -18,5 +26,6 @@ legacy-build/
 *.p12
 *.p8
 *.key
+*.pem
 *.mobileprovision
 *.provisionprofile
