@@ -1,0 +1,16 @@
+#!/bin/zsh
+# worktree 刪除前執行（Orca archive 或 git wt rm）：停掉從這個 worktree 啟動的 App
+# 各 worktree 共用 Bundle ID，只能用執行檔完整路徑區分，避免誤關主目錄或其他 worktree 的播放
+# SIGTERM 不會觸發 applicationWillTerminate，播放與視窗資源由系統隨程序結束回收
+# 停不掉只警告不失敗，避免卡住 Orca 封存
+set -uo pipefail
+
+# 以腳本位置定位，不依賴 cwd，避免從主目錄呼叫時誤停主目錄的 App
+export exe="${0:A:h:h}/ScreenSylph.app/Contents/MacOS/ScreenSylph"
+# 字面比對路徑，不用 pkill -f 的 regex；用 ENVIRON 傳值避免 awk -v 解析反斜線
+pids=(${(f)"$(ps -axo pid=,comm= | awk '{id=$1; sub(/^ *[0-9]+ /, ""); if ($0 == ENVIRON["exe"]) print id}')"})
+(( ${#pids} )) || exit 0
+
+kill $pids 2>/dev/null && print "已停止此 worktree 的 ScreenSylph（PID ${pids}）" ||
+  print -u2 "⚠ 未能確認全數停止 ScreenSylph（PID ${pids}），請檢查是否仍在執行"
+exit 0
