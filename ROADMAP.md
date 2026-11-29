@@ -8,7 +8,7 @@
 - 支援填滿／完整顯示、全部暫停／繼續、移除單台桌布
 - 依螢幕識別碼保存影片路徑與顯示模式，提供影片檢查與檔案遺失提示
 - 已實作螢幕變更與睡眠／喚醒處理，實機流程仍待驗收
-- 已產出 ScreenSylph.app 與 ZIP，App 安裝於外接 Applications，並在 /Applications 建立符號連結
+- 可透過 `build.sh` 產出 ScreenSylph.app 與 ZIP
 
 目前採 Swift＋AppKit＋AVFoundation，主要程式集中在 `Source/main.swift`，由 `build.sh` 編譯，尚無 Xcode 專案與 SwiftUI 設定介面
 
