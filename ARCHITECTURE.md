@@ -1,7 +1,7 @@
 # 現有架構
 
 目前為 Swift 5 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
-Xcode App target 與 `build.sh` 共用原始碼及 Info.plist，最低 macOS 15；命令列入口保留 Command Line Tools 支援
+正式 Xcode App target 與 `build.sh` 共用原始碼及 Info.plist，最低 macOS 15；命令列入口保留 Command Line Tools 支援
 Xcode 的 Debug 使用 `-Onone`，Release 與命令列使用 `-O`，兩者皆採本機 ad-hoc 簽署、不啟用 App Sandbox
 
 ## 目錄與責任
@@ -17,7 +17,7 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults 格式，可注入測試專用網域 |
 | `ScreenSylph/Resources/` | 兩種建置共用的 Info.plist，不放私人影片 |
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
-| `Tests/` | 設定相容、選片操作失效與播放狀態的 assert 測試，由 `scripts/test` 執行 |
+| `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
 
 系統通知與選單動作在主執行緒操作狀態，非同步影片檢查在 MainActor 回寫
 選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
@@ -52,3 +52,5 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 暫停狀態僅保存在記憶體，不跨啟動保存
 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
 此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定
+
+測試 targets 直接編入所需產品原始碼，沒有為測試拆 package；專用測試 App 透過 AppDelegate 初始化注入獨立設定，正式入口仍使用既有 defaults

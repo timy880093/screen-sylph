@@ -1,7 +1,7 @@
 {
   "configurations": [
     {
-      "id": "021D2CAFDE611D204B5861C2",
+      "id": "608236E5-FD0B-5D1D-8DAC-B64B45B10D93",
       "name": "Default",
       "options": {}
     }
@@ -9,7 +9,14 @@
   "defaultOptions": {
     "testTimeoutsEnabled": true,
     "defaultTestExecutionTimeAllowance": 30,
-    "maximumTestExecutionTimeAllowance": 60
+    "maximumTestExecutionTimeAllowance": 60,
+    "environmentVariableEntries": [
+      {
+        "key": "SCREENSYLPH_UI_TESTS",
+        "value": "1",
+        "isEnabled": true
+      }
+    ]
   },
   "testTargets": [
     {

@@ -53,3 +53,8 @@ App 採本機 ad-hoc 簽署，未經 Apple 公證
 ## 授權
 
 [MIT License](LICENSE)
+
+## 自動測試
+
+保留 `zsh scripts/test` 的 CLT 檢查；完整 Xcode 可執行 `zsh scripts/test-xcode Unit` 或 `Integration`，兩者不操作桌面
+UI 測試僅在隔離 VM／專用 Mac 執行，環境配置與測試邊界見 [Tests/README.md](Tests/README.md)
