@@ -1,0 +1,30 @@
+#!/bin/zsh
+# worktree 建立後執行（Orca setup 或 git wt new）：只檢查 build.sh 需要的工具與版本，不建置
+# 本專案無環境變數與套件依賴，設定存於 Bundle ID 的 UserDefaults，所以不需複製任何本機檔案
+set -uo pipefail
+cd "${0:A:h:h}"
+autoload -Uz is-at-least
+
+# 與 build.sh -target 的最低版本一致
+min_macos=15.0
+fail=0
+sdk=
+err() { print -u2 "✗ $*"; fail=1; }
+
+os=$(sw_vers -productVersion)
+is-at-least $min_macos $os || err "macOS $os 低於 $min_macos，App 無法執行"
+
+# xcrun 能執行 swiftc 代表 xcode-select 路徑有效；授權未同意時通常也會在此失敗，但未實測
+if swift_version=$(xcrun swiftc --version 2>&1); then
+  sdk=$(xcrun --sdk macosx --show-sdk-version 2>/dev/null)
+  is-at-least $min_macos ${sdk:-0} || err "macOS SDK ${sdk:-未知} 低於 $min_macos，請更新 Xcode 或 Command Line Tools"
+else
+  err "無法執行 swiftc：${swift_version%%$'\n'*}；請執行 xcode-select --install 或 sudo xcodebuild -license"
+fi
+
+for tool in codesign ditto xattr; do
+  command -v $tool >/dev/null || err "缺少 $tool"
+done
+
+(( fail )) && exit 1
+print "✓ 開發環境正常（macOS $os、SDK $sdk）；需要 App 時執行 zsh build.sh"
