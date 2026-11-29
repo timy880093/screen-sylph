@@ -1,0 +1,42 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h:h}"
+source config/build.env
+[[ $# -eq 0 ]] || { print -u2 '用法：SIGNING_IDENTITY=… NOTARY_PROFILE=… zsh scripts/release'; exit 1; }
+: "${SIGNING_IDENTITY:?請指定 Keychain 中的 Developer ID Application 憑證名稱}"
+: "${NOTARY_PROFILE:?請指定 notarytool Keychain profile 名稱}"
+[[ "$SIGNING_IDENTITY" == 'Developer ID Application: '* ]] || { print -u2 '必須使用 Developer ID Application 憑證'; exit 1; }
+security find-identity -v -p codesigning | grep -F -- "\"$SIGNING_IDENTITY\"" >/dev/null || { print -u2 'Keychain 中沒有指定的有效簽章憑證'; exit 1; }
+export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer}
+zsh scripts/worktree-setup --release
+[[ -z "$(git status --porcelain)" ]] || { print -u2 '正式建置需要乾淨的 Git 工作目錄'; exit 1; }
+release_dir="$PWD/dist/$SS_APP_VERSION-$SS_BUILD_NUMBER"
+mkdir -p dist
+# 不覆寫既有發布產物；失敗目錄需確認原因後由維護者移除再重試
+mkdir "$release_dir"
+{
+  git rev-parse HEAD
+  zsh scripts/worktree-setup --release
+} > "$release_dir/build-info.txt"
+zsh build.sh universal "$release_dir"
+app="$release_dir/ScreenSylph.app"
+codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$app"
+codesign --verify --strict -R 'anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
+# 先附加 App 票證，再封裝 DMG，使拖出映像的 App 也能離線驗證
+archive="$release_dir/notarization.zip"
+ditto -c -k --keepParent "$app" "$archive"
+xcrun notarytool submit "$archive" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "$app"
+zsh scripts/verify-artifact "$app" universal release
+rm "$archive"
+dmg="$release_dir/ScreenSylph-$SS_APP_VERSION-$SS_BUILD_NUMBER.dmg"
+zsh scripts/package-dmg "$app" "$dmg"
+codesign --sign "$SIGNING_IDENTITY" --timestamp "$dmg"
+xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "$dmg"
+xcrun stapler validate "$dmg"
+codesign --verify --strict "$dmg"
+hdiutil verify "$dmg"
+spctl --assess --type open --context context:primary-signature --verbose "$dmg"
+(cd "$release_dir" && shasum -a 256 "${dmg:t}" > SHA256SUMS)
+print "✓ 已產生 $dmg；完成 docs/RELEASE.md 實機驗收後才能公開上傳"

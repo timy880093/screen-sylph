@@ -29,3 +29,6 @@ build/
 *.pem
 *.mobileprovision
 *.provisionprofile
+
+# 簽章、公證與 DMG 發布產物
+/dist/
