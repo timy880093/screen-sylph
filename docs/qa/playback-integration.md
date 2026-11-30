@@ -35,7 +35,8 @@ GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostn
 
 - 本機 macOS 15.7.4，只有 CLT；`zsh build.sh` native development 通過，`git diff --check` 與腳本語法通過
 - 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面
-- PR CI 的 integration job 執行三次無視窗套件並 compile GUI，結果與 PR 連結於提交後補記
+- [PR #14](https://github.com/timy880093/screen-sylph/pull/14)，程式提交 `6395ff4` 的 [CI integration job](https://github.com/timy880093/screen-sylph/actions/runs/46413520254/job/141830461792) 通過：三次各 6 個測試（含成功／失敗兩組及 remove／stop／disconnect 三組參數），耗時 3.293／2.320／2.494 秒；GUI `build-for-testing` 通過，附件 `integration-results` 含三份獨立 `.xcresult`
+- 本機 `zsh scripts/test` 與 `gui-preflight-test.py` 三組自我測試通過；上述三次穩定性只適用無視窗集合
 - I1 媒體與可控競態已實作；I2 GUI 案例、I3 手動 workflow 已實作但未驗收；三次無視窗結果不得冒充三次 GUI 穩定性
 - 仍需已登入且有權限的專用 Mac／VM，實際驗證測試 runtime、播放器與視窗釋放、中斷清理、GUI 三次穩定性
 - 未測：重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作；需專用實機，測試中的 window 屬性斷言不能代替桌面操作
