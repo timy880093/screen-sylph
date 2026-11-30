@@ -1,0 +1,48 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h:h}"
+[[ $# == 0 ]] || { print -u2 '用法：scripts/test-mutation'; exit 2; }
+xcrun xcodebuild -version >/dev/null
+source config/build.env
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/screensylph-mutation.XXXXXX")
+mkdir -p build/test-results
+evidence="$PWD/build/test-results/mutation-$(uuidgen)"
+mkdir -p "$evidence"
+xcrun swiftc -swift-version "$SS_SWIFT_MODE" -typecheck -D DEBUG -D SCREEN_SYLPH_TESTING \
+  ScreenSylph/**/*.swift Tests/Support/TestLaunchConfiguration.swift
+if xcrun swiftc -swift-version "$SS_SWIFT_MODE" -typecheck -D SCREEN_SYLPH_TESTING \
+  ScreenSylph/**/*.swift Tests/Support/TestLaunchConfiguration.swift > "$evidence/release-rejection.log" 2>&1; then
+  print -u2 'Release 不應接受測試入口'
+  exit 1
+fi
+grep -F '測試 App 僅支援 Debug' "$evidence/release-rejection.log" >/dev/null
+cleanup() {
+  if [[ -d "$scratch/build/test-results" ]]; then
+    ditto "$scratch/build/test-results" "$evidence/results"
+  fi
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
+# 僅破壞暫存副本，失敗或中斷也不需要還原使用者工作目錄
+cp -R ScreenSylph ScreenSylph.xcodeproj Tests TestPlans scripts config "$scratch/"
+zsh "$scratch/scripts/test-xcode" Unit > "$evidence/baseline.log" 2>&1
+original="$scratch/ScreenSylph/App/AppState.swift"
+cp "$original" "$scratch/AppState.original"
+python3 -c '
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+rule = "guard pending[key] == token else { return false }"
+assert s.count(rule) == 1, "選片規則已變更，請更新 mutation"
+p.write_text(s.replace(rule, "// mutation: 刻意允許過期結果"))
+' "$original"
+if zsh "$scratch/scripts/test-xcode" Unit > "$evidence/mutated.log" 2>&1; then
+  print -u2 'mutation 未被測試攔截'
+  exit 1
+fi
+# 編譯錯誤或其他案例失敗不能冒充指定規則失敗
+grep -E 'Test.*selectionResultsMustBelongToCurrentOperation.*failed' "$evidence/mutated.log" >/dev/null
+cp "$scratch/AppState.original" "$original"
+zsh "$scratch/scripts/test-xcode" Unit > "$evidence/restored.log" 2>&1
+print "mutation 已攔截，還原後通過；證據：$evidence"

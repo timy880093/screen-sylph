@@ -39,3 +39,48 @@ jobs:
         run: zsh build.sh universal build/compatibility
       - name: 發布腳本與 DMG 測試
         run: zsh tests/build-release.sh
+      - name: CLT 相容性 smoke
+        run: zsh scripts/test
+      - name: 選片規則 mutation 驗證
+        run: zsh scripts/test-mutation
+      - name: Xcode Debug 與 Release 建置
+        run: |
+          xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build
+          xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Release -destination 'platform=macOS' -derivedDataPath DerivedData build
+          zsh scripts/verify-artifact DerivedData/Build/Products/Debug/ScreenSylph.app native
+          zsh scripts/verify-artifact DerivedData/Build/Products/Release/ScreenSylph.app native
+
+      - name: 單元測試
+        run: zsh scripts/test-xcode Unit
+      - name: 建置隔離 UI 測試入口（不執行）
+        run: xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphUITests -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build-for-testing
+      - name: 確認測試 App 識別隔離
+        run: |
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' DerivedData/Build/Products/Debug/ScreenSylphTestApp.app/Contents/Info.plist)" = local.timmy.mp4wallpaper.tests.app
+      - name: 保存測試結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-results
+          path: build/test-results/
+          if-no-files-found: warn
+
+  integration:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: 選取發布工具鏈
+        shell: zsh
+        run: |
+          source config/build.env
+          print "DEVELOPER_DIR=/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: 媒體與設定整合測試（無視窗）
+        run: zsh scripts/test-xcode Integration
+      - name: 保存測試結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-results
+          path: build/test-results/*.xcresult
+          if-no-files-found: warn
