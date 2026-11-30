@@ -1,20 +1,13 @@
 # ScreenSylph
 
-macOS 選單列動態桌布工具，為每台螢幕分別選擇本機 MP4，靜音循環播放
+macOS 選單列動態桌布工具，為每台螢幕選擇本機 MP4，靜音循環播放
 
-## 下載與安裝
+## 下載與建置
 
-正式 DMG 尚未完成簽章、公證與跨系統驗收，目前請依下方方式自行建置
-發布目標為 macOS 15 以上的 Apple Silicon 與 Intel；可編譯不代表所有系統與架構均已驗收
+正式 DMG 尚未完成簽章、公證與跨系統驗收，目前需自行建置；正式版本將放在 [GitHub Releases](https://github.com/timy880093/screen-sylph/releases)
+目標為 macOS 15+、Apple Silicon／Intel；目前僅有 Apple Silicon 的既有使用驗證
 
-正式版本將提供於 [GitHub Releases](https://github.com/timy880093/screen-sylph/releases)：下載 DMG、開啟後將 ScreenSylph 拖至 Applications，再退出映像並從「應用程式」啟動，不需安裝開發工具
-更新前先結束 App，再用新版取代舊版；既有選片與顯示模式保留，影片仍需留在原位置
-尚未提供 App 內自動更新或 Homebrew Cask
-
-## 從原始碼建置與啟動
-
-需要 macOS 15 以上與 Xcode Command Line Tools（`xcode-select --install`）或完整 Xcode
-發布工具鏈基準見 [config/build.env](config/build.env)；一般開發可使用不同工具鏈，正式發布會嚴格檢查
+需要 Xcode Command Line Tools（`xcode-select --install`）或完整 Xcode：
 
 ```sh
 git clone https://github.com/timy880093/screen-sylph.git
@@ -23,45 +16,31 @@ zsh build.sh
 open ScreenSylph.app
 ```
 
-預設產生原生架構的 `ScreenSylph.app`，使用開發用 ad-hoc 簽章，不產生公開 ZIP
-需要雙架構時執行 `zsh build.sh universal build/compatibility`；產物仍未公證，不是正式發布檔
-目前僅有 Apple Silicon 的既有使用驗證，Intel 與正式發布產物尚未完成實機驗收
+- 預設產生原生架構、ad-hoc 簽章的 `ScreenSylph.app`；雙架構用 `zsh build.sh universal build/compatibility`，皆非公證發布產物
+- Xcode：開啟 `ScreenSylph.xcodeproj`，使用 `ScreenSylph` scheme；新增 Swift 檔須加入 target，CLI 則自動收集來源
+- worktree：建立後跑 `./scripts/worktree-setup`，刪除前跑 `./scripts/worktree-teardown` 停止該 App；Orca 對應 setup／archive 欄位
+- **所有 worktree 共用選片設定，測試換片會改到正式設定**
 
-完整 Xcode 可開啟 `ScreenSylph.xcodeproj`，以共享 `ScreenSylph` scheme 建置或 Run；兩種入口共用 `ScreenSylph/` 原始碼與 Info.plist
-新增 Swift 檔案須同步加入 Xcode target；`build.sh` 自動包含該目錄的 Swift 檔案
-
-使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
-所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
-
-開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)、[發布與驗收](docs/RELEASE.md)
+工具鏈基準見 [config/build.env](config/build.env)，正式發布依 [發布文件](docs/RELEASE.md)
 
 ## 使用
 
-1. 點選選單列的影片圖示，開啟「設定…」，在對應螢幕卡片選擇「選擇 MP4…」；也可直接使用選單內的螢幕控制
-2. 預設填滿螢幕並裁切超出部分，勾選「完整顯示」可保留完整畫面
-3. 可暫停／繼續全部播放，或移除單一螢幕的動態桌布
+1. 點選選單列影片圖示 →「設定…」→ 對應螢幕的「選擇 MP4…」，也可直接用選單控制
+2. 預設填滿並裁切，勾選「完整顯示」保留完整畫面；縮圖為靜態預覽，不額外播放
+3. 可暫停／繼續全部播放，或移除單一螢幕桌布；⌘P 切換暫停，⌘W／Escape 關閉設定
 
-設定視窗顯示影片靜態縮圖，依完整顯示／填滿預覽裁切，不額外播放影片
-檢查中保留原影片，無效選片會顯示錯誤並保留有效設定；移除可取消待完成的選片
-視窗跟隨系統深淺色，支援系統鍵盤導覽與 VoiceOver；⌘P 暫停／繼續全部播放，⌘W 或 Escape 關閉設定
+- 檢查中保留原片；無效選片顯示錯誤、不覆寫設定；移除可取消待完成的選片
+- 視窗跟隨系統深淺色，支援鍵盤導覽與 VoiceOver
+- 結束 App 還原原桌布，重啟恢復選片與顯示模式；螢幕喚醒依睡眠前的暫停狀態恢復
+- 影片不複製、不上傳；搬移或刪除後需重選。更新前結束 App 再取代，保留影片原路徑
 
-結束 App 後回到原本的桌布，再次開啟會恢復選片與顯示模式
-影片保留在原位置，不會複製或上傳；搬移或刪除後需重新選擇
-螢幕睡眠時暫停播放，喚醒後依原本暫停狀態恢復
+## 限制與測試
 
-## 限制
+- 僅支援 AVFoundation 可解碼的本機 MP4，不支援 DRM、跨螢幕逐幀同步
+- 不修改鎖定畫面，不自動登入啟動或因全螢幕 App 暫停；無 App 內更新或 Homebrew Cask
+- 拔插、睡眠喚醒、Spaces、Stage Manager 與正式發布產物尚未完成實機驗收
+- CLT smoke：`zsh scripts/test`；Xcode ⌘U 預設只跑 Unit。完整指令與 CI 門檻見 [測試規範](Tests/README.md)，GUI 僅在隔離 VM／專用 Mac 執行
 
-- 僅支援 AVFoundation 可解碼的本機 MP4，不支援 DRM 影片
-- 各螢幕獨立播放，不提供跨螢幕逐幀同步
-- 不修改鎖定畫面，不自動設定登入啟動，也不會因其他 App 全螢幕而自動暫停
-- 螢幕拔插、睡眠喚醒、Spaces 與 Stage Manager 尚未完成實機驗收
-
-## 授權
+開發文件：[規則](AGENTS.md) · [架構](ARCHITECTURE.md) · [計畫](ROADMAP.md) · [候選功能](BACKLOG.md)
 
 [MIT License](LICENSE)
-
-## 自動測試
-
-完整 Xcode 的開發快速檢查：`zsh build.sh && zsh scripts/test && zsh scripts/test-xcode Unit && zsh scripts/test-xcode Integration`，不操作桌面；CLT 僅能執行前兩項
-Xcode 的 `ScreenSylph` scheme 按 ⌘U 只跑 Unit，不能當完整測試；PR 合併需確認 `build` 與 `integration` 皆成功
-工具鏈、CI 必跑項目、非 CI 驗收的時機／負責人／指令與目前強制門檻缺口，統一見 [測試規範](Tests/README.md)；UI 僅在隔離 VM／專用 Mac 執行
