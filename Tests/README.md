@@ -1,4 +1,74 @@
-# 測試操作
+# 開發測試規範與操作
+
+本文件是 ScreenSylph 測試門檻、執行時機、責任與指令的唯一操作規範；[研究依據](../docs/research/xcode-testing-standard.md)區分官方建議與專案決策
+採 Swift Testing 做單元與無視窗整合測試，XCTest／XCUIAutomation 做 UI；效能使用 Instruments，尚未建立自動效能門檻
+
+## 完成開發與合併門檻
+
+1. PR 作者為非平凡邏輯補可重現測試，修 bug 時確認測試能攔截原失敗；不要用覆蓋率百分比或案例數取代行為驗證
+2. 程式／建置修改至少完成下方本機快速檢查；只有 CLT 時列出完整 Xcode 的限制，由 PR CI 執行 Unit／Integration，不將 smoke 當替代
+3. 每個 PR 的最新待合併版本，`build` 與 `integration` 都必須成功；維護者確認 `.xcresult` 包含必要 suite，零案例、skip、取消、逾時及未執行不能算通過
+4. 若目標分支更新影響共同程式、測試或建置，作者先整合並重新通過檢查，不能沿用舊版結果
+5. 改到 GUI／播放器／系統整合時，PR 作者列出受影響驗收，維護者指定執行人與隔離環境；相關驗收阻擋時可留 draft，但不能宣告功能驗收完成。既有未驗收實作依 ROADMAP 追蹤，正式發布前必須完成支援範圍的驗收
+
+責任預設：PR 作者（人或代理）負責程式、測試與失敗修復；CI runner 自動執行檢查；維護者負責審查證據及合併；QA／環境管理者負責隔離桌面、權限及硬體操作；發布負責人確認最終下載產物。個人開發可由同一人兼任，但 PR／驗收紀錄需寫出實際負責人，沒有設備或人員就記為阻擋
+
+## 每個 PR 必跑的 CI
+
+目前 [build workflow](../.github/workflows/build.yml) 對所有 PR 與 main push 執行，含純文件 PR；本次不增加路徑過濾或排程
+
+| 集合 | 現有指令／入口 | 執行者與判定 |
+|---|---|---|
+| Unit | `zsh scripts/test-xcode Unit` | CI；AppStateTests、SettingsStoreTests 都需出現 |
+| 無視窗 Integration | `zsh scripts/test-xcode Integration` | CI 連跑三輪，首次失敗即停；MediaIntegrationTests、VideoPreviewTests 都需出現 |
+| CLI 與原生建置 | `zsh scripts/test`、`zsh build.sh` | CI；維持 CLT 建置入口 |
+| Xcode Debug／Release、UI／播放器測試編譯 | workflow 中的 `xcodebuild build`／`build-for-testing` | CI；僅證明組態與 target 可編譯，不代表 GUI 通過 |
+| 測試隔離與有效性 | `zsh scripts/test-mutation` | CI；含 Release 拒絕測試模式、正常／刻意破壞／還原三輪 Unit |
+| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
+| Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
+
+mutation 與三輪 Integration 目前仍每 PR 執行，不是 Apple 強制要求；未來若量測到明顯成本，再另開 PR 調頻率，不能先把它們移除卻沒有新的執行責任。mutation 內的 Release 隔離檢查須維持每 PR 執行
+
+## Xcode 開發者操作
+
+在 repo 根目錄、已安裝完整 Xcode 時，用程序級工具鏈設定，不修改全域 xcode-select：
+
+```sh
+source config/build.env
+export DEVELOPER_DIR="/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer"
+zsh scripts/worktree-setup --release
+zsh build.sh && zsh scripts/test && zsh scripts/test-xcode Unit && zsh scripts/test-xcode Integration
+```
+
+Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍以 `config/build.env` 為準；上述一行是開發快速檢查，不是完整 CI 或實機驗收
+若只有 CLT，執行 `zsh build.sh && zsh scripts/test`，不要設定不存在的 Xcode 路徑
+
+在 Xcode 選 `ScreenSylph` scheme 按 ⌘U 只跑 Unit；選 `ScreenSylphIntegrationTests` 再按 ⌘U 才跑無視窗 Integration。兩者都通過仍不等於整個 CI 通過
+不要在工作 Mac 選 `ScreenSylphUITests` 或 `ScreenSylphIntegrationGUITests` 執行 Test
+
+## 不在一般 PR CI 執行的驗收
+
+「不是每 PR 自動執行」不代表可以不測；目前沒有夜間 schedule，也沒有宣稱已可用的隔離 GUI runner
+
+| 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
+|---|---|---|---|
+| 選單／設定 UI、自動選片流程 | 相關 UI 變更驗收、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在管理者核准的 VM／專機 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
+| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在隔離 GUI 環境 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
+| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA／有設備的維護者 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
+| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，固定雙螢幕專機 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
+| 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
+
+隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記
+專用 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite
+GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署、指定負責人與失敗處理，不能將建議排程寫成已存在
+
+## 規範與自動強制的落差
+
+2026-12-01 唯讀查核 GitHub：main branch protection 只要求 `build`、strict 為 false，rulesets 為空；本次文件修改不變更遠端設定
+維護者需在 Settings → Branches 的 main 保護規則保留原有保護並加入 GitHub Actions 的 `integration` required check。完成前，合併者必須人工確認兩個 job 都成功，不能聲稱已由平台強制全部門檻
+查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
+
+現有結果腳本拒絕零案例／skip／fail，但未自動檢查必要 suite 是否全部出現；CI 的 `git diff --check` 也未比較 PR 已提交的 base/head 差異。前者由 reviewer 核對 xcresult，後者由作者在本機明確比較 `git diff --check origin/main...HEAD`；兩項自動化補強尚未實作，不冒稱門檻完整
 
 ## 不操作桌面的測試
 
