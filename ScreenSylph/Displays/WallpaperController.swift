@@ -40,6 +40,8 @@ final class WallpaperController {
         }
     }
 
+    func wallpaper(for key: String) -> Wallpaper? { wallpapers[key] }
+
     private func save() {
         settings.save(paths: state.paths, fits: state.fits)
     }

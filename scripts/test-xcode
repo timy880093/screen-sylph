@@ -12,6 +12,9 @@ case "$plan" in
       print -u2 'UI 測試僅允許在已配置標記的 VM／專用 Mac，不能在工作桌面執行'
       exit 2
     fi
+    lock=/tmp/ScreenSylph-GUI-tests.lock
+    mkdir "$lock" 2>/dev/null || { print -u2 "GUI 環境已被占用；殘留鎖需管理者確認後清理"; exit 2; }
+    trap 'rmdir "$lock"' EXIT
     ;;
   *) print -u2 '用法：scripts/test-xcode [Unit|Integration|UI]'; exit 2 ;;
 esac

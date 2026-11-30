@@ -9,6 +9,49 @@ final class MediaFixture {
     }
     deinit { try? FileManager.default.removeItem(at: directory) }
 
+    // 一秒 8 kHz 單聲道 PCM 方波，音訊測試也不依賴外部素材
+    func audio() throws -> URL {
+        let url = directory.appendingPathComponent("\(UUID()).wav")
+        var data = Data()
+        func text(_ value: String) { data.append(contentsOf: value.utf8) }
+        func number<T: FixedWidthInteger>(_ value: T) {
+            var little = value.littleEndian
+            withUnsafeBytes(of: &little) { data.append(contentsOf: $0) }
+        }
+        text("RIFF"); number(UInt32(16036)); text("WAVEfmt ")
+        number(UInt32(16)); number(UInt16(1)); number(UInt16(1))
+        number(UInt32(8000)); number(UInt32(16000)); number(UInt16(2)); number(UInt16(16))
+        text("data"); number(UInt32(16000))
+        for sample in 0..<8000 { number(Int16(sample % 20 < 10 ? 1000 : -1000)) }
+        try data.write(to: url)
+        return url
+    }
+
+    func videoWithAudio() async throws -> URL {
+        let composition = AVMutableComposition()
+        for (url, type) in [(try await video(), AVMediaType.video), (try audio(), AVMediaType.audio)] {
+            let asset = AVURLAsset(url: url)
+            guard let source = try await asset.loadTracks(withMediaType: type).first,
+                  let track = composition.addMutableTrack(withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid)
+            else { throw FixtureError.encoding }
+            try track.insertTimeRange(CMTimeRange(start: .zero, duration: CMTime(seconds: 1, preferredTimescale: 600)), of: source, at: .zero)
+        }
+        let url = directory.appendingPathComponent("\(UUID()).mp4")
+        guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality)
+        else { throw FixtureError.encoding }
+        exporter.outputURL = url
+        exporter.outputFileType = .mp4
+        exporter.exportAsynchronously(completionHandler: {})
+        defer { if exporter.status != .completed { exporter.cancelExport() } }
+        let deadline = Date().addingTimeInterval(15)
+        while exporter.status == .waiting || exporter.status == .exporting || exporter.status == .unknown {
+            guard Date() < deadline else { throw FixtureError.timeout }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        guard exporter.status == .completed else { throw exporter.error ?? FixtureError.encoding }
+        return url
+    }
+
     func video(width: Int = 64, height: Int = 48) async throws -> URL {
         let url = directory.appendingPathComponent("\(UUID()).mp4")
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
