@@ -57,6 +57,7 @@ private struct DisplaySettingsCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 VideoPreview(path: state.paths[key], fit: state.fits[key] == true, aspectRatio: aspectRatio)
                     .id(state.paths[key])
+                    .id(state.previewRevisions[key])
                 Text(state.paths[key].map { URL(fileURLWithPath: $0).lastPathComponent } ?? "尚未設定影片")
                     .textSelection(.enabled)
                     .lineLimit(2)

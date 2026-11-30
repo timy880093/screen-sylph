@@ -7,6 +7,7 @@ final class AppState {
     var fits: [String: Bool]
     var errors: [String: String] = [:]
     private(set) var pending: [String: UUID] = [:]
+    private(set) var previewRevisions: [String: UUID] = [:]
     var paused = false
     var sleeping = false
     var shouldPlay: Bool { !paused && !sleeping }
@@ -32,6 +33,8 @@ final class AppState {
     func acceptSelection(path: String, for key: String, token: UUID) -> Bool {
         guard pending[key] == token else { return false }
         paths[key] = path
+        // 相同路徑重新選片也可能已更換內容，只有接受成功結果才刷新預覽
+        previewRevisions[key] = token
         errors[key] = nil
         return true
     }
