@@ -2,8 +2,10 @@
 set -euo pipefail
 cd "${0:A:h:h}"
 plan=${1:-Unit}
+parallel=NO
 case "$plan" in
-  Unit|Integration) ;;
+  Unit) parallel=YES ;;
+  Integration) ;;
   UI)
     python3 scripts/gui-preflight.py
     if [[ ${SCREENSYLPH_UI_TESTS:-} != 1 || ! -f /Users/Shared/ScreenSylphUITestEnvironment.json ]]; then
@@ -22,7 +24,7 @@ result="build/test-results/${plan}-$(uuidgen).xcresult"
 xcodebuild -project ScreenSylph.xcodeproj -scheme "ScreenSylph${plan}Tests" \
   -testPlan "$plan" -configuration Debug -destination 'platform=macOS' \
   -derivedDataPath DerivedData -resultBundlePath "$result" \
-  -parallel-testing-enabled NO test
+  -parallel-testing-enabled "$parallel" test
 
 xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
 import json, sys

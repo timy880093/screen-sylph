@@ -2,7 +2,7 @@
 
 ## 基準與範圍
 
-- owner：核心結構與測試 worker；整合分支 `refactor/integrate-testing-foundation`
+- PR：[#12](https://github.com/timy880093/screen-sylph/pull/12)；owner：核心結構與測試 worker；整合分支 `refactor/integrate-testing-foundation`
 - main 基準：`3b8369cbf7a0dde5ccca666dd0d9dc886a95c896`
 - 合入 #8 `70cb46daf992067697d2e6c4521d9aa5d9dc8d53`，包含 #6 `6061e51`、#7 `80393be`
 - 納入 #10 `351f3ab` 與 #11 `dfea5af` 的前置檢查、自我測試及 CI 語言分類
@@ -19,10 +19,13 @@
 | `zsh build.sh universal build/compatibility` | 通過，arm64／x86_64 產物驗證通過 |
 | `zsh scripts/test` | 通過，僅 CLT smoke |
 | Debug 測試入口 swiftc typecheck／Release 同旗標拒絕 | 通過，Debug typecheck 成功，Release 明確拒絕 |
-| Xcode Debug／Release、Unit、Integration、mutation、UI build-for-testing | 等本 PR CI；本機未安裝完整 Xcode，CLT 缺少 Testing 模組 |
+| Xcode Debug／Release、Unit 9 項、mutation、UI build-for-testing | [run 46410263185 的 build job](https://github.com/timy880093/screen-sylph/actions/runs/46410263185/job/141819038848) 通過；該輪 Integration 的 shell 設定錯誤已修正 |
+| Integration 6 項（含 2 組過期驗證參數） | [run 46410920373](https://github.com/timy880093/screen-sylph/actions/runs/46410920373) 通過，無視窗且真實解碼 |
+| Unit 平行執行 | 已啟用，待最新 CI 確認 |
+| UI 未配置環境拒絕 | 本機 exit 2，未啟動 App 或 runner |
 | `git diff --check`、plist 語法與共享設定未被忽略 | 通過 |
 
-CI 使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
+CI 實際為 macOS 15.8.2（24H232）、arm64，使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
 本機未執行 `tests/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定
 
 ## 後續可用介面與缺口

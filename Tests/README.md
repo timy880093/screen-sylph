@@ -15,6 +15,7 @@ CLI 僅保留編譯／連結及舊設定載入 smoke；完整規則集中於 Swi
 本機只有 CLT 時不能執行 Swift Testing；不以 CLI smoke 代替 Unit／Integration
 
 Unit 編入必要的 AppState／SettingsStore 原始碼，不載入 AppDelegate
+Unit 啟用平行執行以驗證 UUID 網域互不污染；Integration／UI 維持串行 runner
 Integration 使用不存在的顯示器識別測 controller，並真實產生／解碼短 MP4，不建立 NSWindow、不發送全機事件
 因此它不能證明桌布視窗、循環播放器、滑鼠穿透或實機螢幕行為正確
 各例的 defaults 與媒體目錄使用 UUID；一般失敗時自動清理，程序遭強制停止可能留下測試網域／暫存素材，只能依測試前綴定向清除
