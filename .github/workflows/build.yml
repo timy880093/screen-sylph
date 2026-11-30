@@ -79,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: 選取發布工具鏈
-        shell: zsh
+        shell: zsh -e -o pipefail {0}
         run: |
           source config/build.env
           print "DEVELOPER_DIR=/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer" >> "$GITHUB_ENV"
