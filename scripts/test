@@ -1,7 +1,8 @@
 #!/bin/zsh
 set -euo pipefail
 cd "${0:A:h:h}"
+source config/build.env
 test_dir=$(mktemp -d "${TMPDIR:-/tmp}/screensylph-tests.XXXXXX")
 trap 'rm -rf "$test_dir"' EXIT
-xcrun swiftc -swift-version 5 -parse-as-library ScreenSylph/Settings/*.swift ScreenSylph/App/AppState.swift ScreenSylph/Displays/*.swift ScreenSylph/Playback/*.swift Tests/CLI/main.swift -o "$test_dir/tests"
+xcrun swiftc -swift-version "$SS_SWIFT_MODE" -parse-as-library ScreenSylph/Settings/SettingsStore.swift ScreenSylph/App/AppState.swift ScreenSylph/Displays/*.swift ScreenSylph/Playback/*.swift Tests/CLI/main.swift -o "$test_dir/tests"
 "$test_dir/tests"

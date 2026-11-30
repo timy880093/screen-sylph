@@ -31,6 +31,7 @@ struct SettingsStoreTests {
         #expect(sentinel.store.load().paths == ["display": "/sentinel.mp4"])
     }
 
+    @MainActor
     @Test func testSessionCanRestartWithoutTouchingSentinelAndCanBeCleaned() throws {
         let sentinel = TestSettings()
         sentinel.store.save(paths: ["display": "/sentinel.mp4"], fits: [:])

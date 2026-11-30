@@ -38,6 +38,7 @@ jobs:
             esac
           done
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
+          zsh scripts/test-gui-lock
           zsh tests/release-preflight.sh
           git diff --check
           if git check-ignore config/build.env; then exit 1; fi
@@ -84,7 +85,13 @@ jobs:
           source config/build.env
           print "DEVELOPER_DIR=/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer" >> "$GITHUB_ENV"
       - name: 媒體與設定整合測試（無視窗）
-        run: zsh scripts/test-xcode Integration
+        run: |
+          set -e
+          for iteration in 1 2 3; do
+            zsh scripts/test-xcode Integration
+          done
+      - name: 編譯隔離播放器套件（不執行視窗）
+        run: xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphIntegrationGUITests -configuration Debug -destination 'platform=macOS' -derivedDataPath DerivedData build-for-testing
       - name: 保存測試結果
         if: always()
         uses: actions/upload-artifact@v4

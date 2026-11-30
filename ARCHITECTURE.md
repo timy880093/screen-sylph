@@ -1,6 +1,6 @@
 # 現有架構
 
-目前為 Swift 5 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
+目前為 Swift 6 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
 正式 Xcode App target 與 `build.sh` 共用原始碼及 Info.plist，最低 macOS 15；命令列入口保留 Command Line Tools 支援
 Xcode 的 Debug 使用 `-Onone`，Release 與命令列使用 `-O`，兩者皆採本機 ad-hoc 簽署、不啟用 App Sandbox
 
@@ -11,15 +11,15 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | 位置 | 責任 |
 |---|---|
 | `ScreenSylph/App/` | `main` 啟動、`AppDelegate` 接收系統通知，`AppState` 持有選片、顯示模式、暫停與選片操作識別 |
-| `ScreenSylph/MenuBar/` | 選單內容、選片視窗與錯誤提示，將動作交給 controller |
+| `ScreenSylph/MenuBar/` | 選單內容與設定入口，將動作交給 controller |
 | `ScreenSylph/Displays/` | `displayKey` 保留 UUID／ID 識別；`WallpaperController` 協調螢幕、驗證選片與播放器生命週期 |
 | `ScreenSylph/Playback/` | `Wallpaper` 管理單螢幕桌布視窗、靜音循環播放與釋放；`VideoView` 更新影片圖層範圍 |
-| `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults 格式，可注入測試專用網域 |
+| `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults；`SettingsWindowController` 管理 AppKit 設定視窗、共用選片視窗與錯誤提示，SwiftUI 呈現螢幕卡片與靜態縮圖 |
 | `ScreenSylph/Resources/` | 兩種建置共用的 Info.plist，不放私人影片 |
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
 | `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
 
-系統通知與選單動作在主執行緒操作狀態，非同步影片檢查在 MainActor 回寫
+系統通知、選單、設定介面與 AppState 在 MainActor 操作，非同步影片檢查完成後回到同一 actor 驗證 token
 選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
 每次選片有獨立識別，後續選片、移除、螢幕斷線或結束 App 會使舊結果失效，舊操作也不能清除新操作的等待狀態
 還原選片時維持只檢查檔案可讀性
@@ -33,9 +33,12 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 目前採簡單的狀態、介面與 controller 分工，不導入 MVVM、Combine、依賴注入框架或獨立 package
 選單只呈現狀態並轉送動作，現在加 ViewModel 會重複包裝 `AppState` 與 `WallpaperController`
 
-下一階段 SwiftUI 設定介面可用 Observation 觀察共用狀態，AppKit 繼續負責桌布視窗與系統通知
+SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移除、完整顯示與暫停操作交回既有 `WallpaperController`，AppKit 繼續負責視窗與系統通知
+`SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，穩定識別沿用 `displayKey`；關閉視窗移除 hosting view，重開取得最新狀態
+`VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer，不碰桌布播放；換片或關閉後的取消結果不套回畫面
+成功選片才更新記憶體內的 previewRevisions，讓同路徑替換內容也重建預覽；失敗或過期 token 不刷新，不新增設定 key
 只有當設定畫面出現獨立的編輯草稿、驗證或多個畫面專屬衍生狀態時，才新增該畫面的 ViewModel；SwiftUI 本身不要求 MVVM
-目前不預先加 Observation 或改為 Swift 6，避免把介面與並行遷移混入專案結構調整
+CLI 與 Xcode 共用 Swift 6 模式；AppState、controller、視窗與介面位於 MainActor，真實影片驗證維持 nonisolated async 且只接收 URL
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
 上述責任分類與是否採用 MVVM 是本專案的取捨，並非 Apple 規定的唯一目錄或架構
@@ -53,6 +56,9 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 暫停狀態僅保存在記憶體，不跨啟動保存
 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
 此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定
+
+Integration plan 僅選媒體與預覽案例，IntegrationGUI 才包含視窗播放器；UI 與 IntegrationGUI 在測試程序內以 GUIExclusiveAccess 共用原子目錄鎖，鎖的取得早於 GUI、釋放晚於本例 GUI 清理
+直接 Xcode Test 與不同 DerivedData 也受同一把鎖限制；強制中斷殘留鎖需人工確認沒有測試程序後清理，不能自動搶鎖
 
 測試 targets 直接編入所需產品原始碼，沒有為測試拆 package；專用測試 App 透過 AppDelegate 初始化注入獨立設定，正式入口仍使用既有 defaults
 

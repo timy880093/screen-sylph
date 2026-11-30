@@ -8,7 +8,7 @@ zsh scripts/test-xcode Unit         # 發布基準 Xcode 26.2、無 App host
 zsh scripts/test-xcode Integration  # 真實 AVFoundation、無視窗
 ```
 
-最低 macOS 15，維持 Swift 5 語言模式，不要求先做 Swift 6 遷移
+最低 macOS 15，CLI 與 Xcode 均使用 Swift 6 語言模式
 `ScreenSylph` scheme 的預設 Test 僅跑 Unit；Integration 與 UI 有獨立 scheme／test plan
 CLI 僅保留編譯／連結及舊設定載入 smoke；完整規則集中於 Swift Testing，不能以最佳化編譯 CLI 的 assert 測試
 完整 Xcode 執行 `zsh scripts/test-mutation`，在暫存副本移除過期選片保護，確認對應案例失敗、還原後通過，證據保存於 build/test-results
@@ -16,13 +16,14 @@ CLI 僅保留編譯／連結及舊設定載入 smoke；完整規則集中於 Swi
 
 Unit 編入必要的 AppState／SettingsStore 原始碼，不載入 AppDelegate
 Unit 啟用平行執行以驗證 UUID 網域互不污染；Integration／UI 維持串行 runner
+Integration plan 明確選取 MediaIntegrationTests 與 VideoPreviewTests；播放器視窗只屬於 IntegrationGUI plan，CI 三輪獨立執行無視窗集合
 Integration 使用不存在的顯示器識別測 controller，並真實產生／解碼短 MP4，不建立 NSWindow、不發送全機事件
 因此它不能證明桌布視窗、循環播放器、滑鼠穿透或實機螢幕行為正確
 各例的 defaults 與媒體目錄使用 UUID；一般失敗時自動清理，程序遭強制停止可能留下測試網域／暫存素材，只能依測試前綴定向清除
 
 ## 隔離環境的 UI 測試
 
-目前只有「空白選單→移除按鈕停用→選單結束」smoke，尚未完成 NSOpenPanel 可行性與完整流程
+UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行；NSOpenPanel 可行性與完整流程仍未驗收
 CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
 環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
@@ -40,7 +41,8 @@ CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試�
 SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 ```
 
-測試 runner 與測試 App 必須都在客體／專用 Mac 執行，同一 GUI session 只允許一份 UI job
+測試 runner 與測試 App 必須都在客體／專用 Mac 執行，同一 GUI session 只允許一份 GUI job；UI 與 IntegrationGUI 在測試程序建立 GUI 前原子取得共用目錄鎖，完成本例 GUI 清理後釋放，直接 Xcode Test 也適用
+共享鎖可用 `zsh scripts/test-gui-lock` 無 GUI 驗證；播放器套件與手動 workflow 見 [播放整合測試](../docs/qa/playback-integration.md)
 未找到環境標記或 hostname 不符會失敗，不會跳過後回報通過；UI plan 只對 runner 設定啟用值
 測試 App 使用 `local.timmy.mp4wallpaper.tests.app`，只接受 Debug 與有效的 session UUID；正式 App 不編入 TestLaunchConfiguration，Release 測試 App 建置會被拒絕
 每次測試以 `ScreenSylphUITests.<UUID>` 網域啟動，不能讀取正式選片；未來重啟案例須沿用同一個 session

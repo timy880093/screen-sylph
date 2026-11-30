@@ -18,7 +18,11 @@
         "identifier": "5DB791A184863369FBDB4E38",
         "name": "ScreenSylphIntegrationTests"
       },
-      "parallelizable": false
+      "parallelizable": false,
+      "selectedTests": [
+        "MediaIntegrationTests",
+        "VideoPreviewTests"
+      ]
     }
   ],
   "version": 1

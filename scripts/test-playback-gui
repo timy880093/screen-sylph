@@ -1,0 +1,18 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h:h}"
+python3 scripts/gui-preflight.py
+[[ ${SCREENSYLPH_PLAYBACK_GUI:-} == 1 ]] || { print -u2 '需明確確認隔離 GUI 環境'; exit 2; }
+mkdir -p build/test-results
+result="build/test-results/IntegrationGUI-$(uuidgen).xcresult"
+xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphIntegrationGUITests \
+  -testPlan IntegrationGUI -configuration Debug -destination 'platform=macOS' \
+  -derivedDataPath DerivedData -resultBundlePath "$result" \
+  -parallel-testing-enabled NO test
+xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
+import json, sys
+result = json.load(sys.stdin)
+if result.get("totalTestCount", 0) <= 0 or result.get("skippedTests", 0) > 0 or result.get("failedTests", 0) > 0:
+    sys.exit("測試結果包含零案例、跳過或失敗")
+print("GUI 測試案例數：", result["totalTestCount"])
+'

@@ -1,20 +1,21 @@
 import AppKit
 import AVFoundation
 
+@MainActor
 final class WallpaperController {
     let state: AppState
     private let settings: SettingsStore
-    private let validateVideo: (URL) async throws -> Void
+    private let validateVideo: @MainActor (URL) async throws -> Void
     private var wallpapers: [String: Wallpaper] = [:]
 
     init(settings: SettingsStore = SettingsStore(),
-         validateVideo: @escaping (URL) async throws -> Void = WallpaperController.validateVideo) {
+         validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo) {
         self.settings = settings
         self.validateVideo = validateVideo
         state = AppState(settings: settings)
     }
 
-    static func validateVideo(_ url: URL) async throws {
+    nonisolated static func validateVideo(_ url: URL) async throws {
         let asset = AVURLAsset(url: url)
         let playable = try await asset.load(.isPlayable)
         let tracks = try await asset.loadTracks(withMediaType: .video)
@@ -24,7 +25,6 @@ final class WallpaperController {
         }
     }
 
-    @MainActor
     func selectVideo(_ url: URL, for key: String) async throws {
         let token = state.beginSelection(for: key)
         defer { state.finishSelection(for: key, token: token) }
@@ -39,6 +39,8 @@ final class WallpaperController {
             throw error
         }
     }
+
+    func wallpaper(for key: String) -> Wallpaper? { wallpapers[key] }
 
     private func save() {
         settings.save(paths: state.paths, fits: state.fits)

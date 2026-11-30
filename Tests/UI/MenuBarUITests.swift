@@ -1,30 +1,38 @@
 import XCTest
 
+@MainActor
 final class MenuBarUITests: XCTestCase {
     private var app: XCUIApplication!
     private var suite: String!
+    private var guiAccess: GUIExclusiveAccess?
 
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-        // 標記只能由環境建置者在客體／專用 Mac 建立；測試不替使用者開啟權限或建立標記
-        let marker = URL(fileURLWithPath: "/Users/Shared/ScreenSylphUITestEnvironment.json")
-        let data = try Data(contentsOf: marker)
-        let config = try JSONDecoder().decode(Environment.self, from: data)
-        guard ["macos-vm", "dedicated-mac"].contains(config.kind),
-              config.hostname == ProcessInfo.processInfo.hostName,
-              ProcessInfo.processInfo.environment["SCREENSYLPH_UI_TESTS"] == "1" else {
-            throw EnvironmentError.notIsolated
+    override func setUp() async throws {
+        try await MainActor.run {
+            continueAfterFailure = false
+            // 標記只能由環境建置者在客體／專用 Mac 建立；測試不替使用者開啟權限或建立標記
+            let marker = URL(fileURLWithPath: "/Users/Shared/ScreenSylphUITestEnvironment.json")
+            let data = try Data(contentsOf: marker)
+            let config = try JSONDecoder().decode(Environment.self, from: data)
+            guard ["macos-vm", "dedicated-mac"].contains(config.kind),
+                  config.hostname == ProcessInfo.processInfo.hostName,
+                  ProcessInfo.processInfo.environment["SCREENSYLPH_UI_TESTS"] == "1" else {
+                throw EnvironmentError.notIsolated
+            }
+            guiAccess = try GUIExclusiveAccess()
+            let session = UUID().uuidString
+            suite = "ScreenSylphUITests.\(session)"
+            app = XCUIApplication(bundleIdentifier: "local.timmy.mp4wallpaper.tests.app")
+            app.launchEnvironment["SCREENSYLPH_TEST_SESSION"] = session
+            app.launch()
         }
-        let session = UUID().uuidString
-        suite = "ScreenSylphUITests.\(session)"
-        app = XCUIApplication(bundleIdentifier: "local.timmy.mp4wallpaper.tests.app")
-        app.launchEnvironment["SCREENSYLPH_TEST_SESSION"] = session
-        app.launch()
     }
 
-    override func tearDownWithError() throws {
-        app?.terminate()
-        if let suite { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    override func tearDown() async throws {
+        await MainActor.run {
+            app?.terminate()
+            if let suite { UserDefaults.standard.removePersistentDomain(forName: suite) }
+            guiAccess = nil
+        }
     }
 
     func testEmptyMenuAndQuit() {
@@ -37,6 +45,29 @@ final class MenuBarUITests: XCTestCase {
         XCTAssertFalse(remove.isEnabled)
         app.menuItems["結束 ScreenSylph"].click()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+    }
+
+    func testSettingsWindowAndSharedPauseState() {
+        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        status.click()
+        app.menuItems["設定…"].click()
+        let window = app.windows["ScreenSylph 設定"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        XCTAssertTrue(window.staticTexts["尚未設定影片"].firstMatch.exists)
+        let pause = window.buttons["settings.pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        pause.click()
+        XCTAssertEqual(pause.label, "繼續全部播放")
+        status.click()
+        XCTAssertTrue(app.menuItems["繼續全部播放"].exists)
+        app.menuItems["設定…"].click()
+        XCTAssertEqual(app.windows.matching(identifier: "ScreenSylph 設定").count, 1)
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        status.click()
+        app.menuItems["設定…"].click()
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        XCTAssertEqual(window.buttons["settings.pause"].label, "繼續全部播放")
     }
 
     private struct Environment: Decodable { let kind: String; let hostname: String }

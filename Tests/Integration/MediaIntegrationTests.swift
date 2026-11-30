@@ -1,4 +1,5 @@
 import AVFoundation
+import AppKit
 import Foundation
 import Testing
 
@@ -6,6 +7,46 @@ import Testing
 struct MediaIntegrationTests {
     // 不對應任何 NSScreen，驗證真實媒體與設定而不建立桌布視窗
     private let display = "ScreenSylphTests.disconnected-display"
+
+    @Test func audioFixturesUseProductionValidation() async throws {
+        let media = try MediaFixture()
+        let video = try await media.videoWithAudio()
+        let tracks = try await AVURLAsset(url: video).loadTracks(withMediaType: .audio)
+        #expect(tracks.count == 1)
+        try await WallpaperController.validateVideo(video)
+        let audio = try media.audio()
+        #expect(try await AVURLAsset(url: audio).loadTracks(withMediaType: .video).isEmpty)
+        do {
+            try await WallpaperController.validateVideo(audio)
+            Issue.record("純音訊不得作為桌布")
+        } catch { }
+    }
+
+    @Test(arguments: [false, true])
+    func delayedSelectionCompletesAfterNewSelection(fails: Bool) async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let gate = ValidationGate()
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if url == first {
+                gate.entered = true
+                try await waitFor("釋放舊驗證") { gate.released }
+                if fails { throw MediaFixture.FixtureError.encoding }
+            }
+            try await WallpaperController.validateVideo(url)
+        })
+        let old = Task { try await controller.selectVideo(first, for: display) }
+        defer { gate.released = true; old.cancel(); controller.stop() }
+        try await waitFor("舊驗證已進入") { gate.entered }
+        try await controller.selectVideo(second, for: display)
+        gate.released = true
+        try await old.value
+        #expect(settings.store.load().paths[display] == second.path)
+        #expect(controller.state.paths[display] == second.path)
+        #expect(controller.state.pending.isEmpty)
+    }
 
     @Test func validVideoPersistsAndInvalidReplacementKeepsIt() async throws {
         let settings = TestSettings()
@@ -43,45 +84,29 @@ struct MediaIntegrationTests {
         }
     }
 
-    @Test func removalAndStopInvalidatePendingOperations() {
+    @Test(arguments: ["remove", "stop", "disconnect"])
+    func lifecycleInvalidatesRealPendingSelection(action: String) async throws {
         let settings = TestSettings()
-        let controller = WallpaperController(settings: settings.store)
-        let removed = controller.state.beginSelection(for: display)
-        controller.clearVideo(display)
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: removed))
-        #expect(settings.store.load().paths.isEmpty)
-        let stopped = controller.state.beginSelection(for: display)
-        controller.stop()
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: stopped))
-    }
-
-    @Test(arguments: [false, true])
-    func supersededValidationCannotSaveOrReportError(fails: Bool) async throws {
-        let settings = TestSettings()
-        settings.store.save(paths: [display: "/existing.mp4"], fits: [:])
-        var state: AppState!
-        var current: UUID!
-        let controller = WallpaperController(settings: settings.store, validateVideo: { _ in
-            current = state.beginSelection(for: self.display)
-            if fails { throw MediaFixture.FixtureError.encoding }
+        let media = try MediaFixture()
+        let url = try await media.video()
+        let gate = ValidationGate()
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            gate.entered = true
+            try await waitFor("釋放生命週期驗證") { gate.released }
+            try await WallpaperController.validateVideo(url)
         })
-        state = controller.state
-        defer { controller.stop() }
-        try await controller.selectVideo(URL(fileURLWithPath: "/stale.mp4"), for: display)
-        #expect(state.pending[display] == current)
-        #expect(state.paths[display] == "/existing.mp4")
-        #expect(settings.store.load().paths[display] == "/existing.mp4")
-    }
-
-    @Test func disconnectedDisplayInvalidatesPendingOperation() {
-        let settings = TestSettings()
-        let controller = WallpaperController(settings: settings.store)
-        defer { controller.stop() }
-        let token = controller.state.beginSelection(for: display)
-        // 沒有已存影片，不會為目前工作桌面的螢幕建立視窗
-        controller.screensChanged()
+        let pending = Task { try await controller.selectVideo(url, for: display) }
+        defer { gate.released = true; pending.cancel(); controller.stop() }
+        try await waitFor("生命週期驗證已進入") { gate.entered }
+        switch action {
+        case "remove": controller.clearVideo(display)
+        case "stop": controller.stop()
+        default: controller.screensChanged()
+        }
+        gate.released = true
+        try await pending.value
         #expect(controller.state.pending.isEmpty)
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: token))
+        #expect(controller.state.paths.isEmpty)
         #expect(settings.store.load().paths.isEmpty)
     }
 
@@ -96,4 +121,97 @@ struct MediaIntegrationTests {
         let duration = try await asset.load(.duration)
         #expect(duration.seconds > 0)
     }
+}
+
+@MainActor
+private func waitFor(_ description: String, timeout: TimeInterval = 10,
+                     _ condition: () -> Bool) async throws {
+    let deadline = Date().addingTimeInterval(timeout)
+    while !condition() {
+        guard Date() < deadline else {
+            Issue.record("逾時：\(description)")
+            throw MediaFixture.FixtureError.timeout
+        }
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct PlaybackWindowIntegrationTests {
+    @Test func playbackAndResourceLifecycle() async throws {
+        // 即使繞過腳本直接選到此 suite，也在建立 AppKit 視窗前拒絕工作桌面
+        guard ProcessInfo.processInfo.environment["SCREENSYLPH_PLAYBACK_GUI"] == "1",
+              let data = try? Data(contentsOf: URL(fileURLWithPath: "/Users/Shared/ScreenSylphUITestEnvironment.json")),
+              let marker = try JSONSerialization.jsonObject(with: data) as? [String: String],
+              ["macos-vm", "dedicated-mac"].contains(marker["kind"] ?? ""),
+              marker["hostname"] == ProcessInfo.processInfo.hostName else {
+            throw NSError(domain: "ScreenSylphTests", code: 2, userInfo: [NSLocalizedDescriptionKey: "需要已驗收的隔離 GUI runner"])
+        }
+        let guiAccess = try GUIExclusiveAccess()
+        defer { withExtendedLifetime(guiAccess) {} }
+        _ = NSApplication.shared
+        let screen = try #require(NSScreen.main)
+        let key = displayKey(screen)
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let first = try await media.videoWithAudio()
+        let second = try await media.video(width: 48, height: 64)
+        let controller = WallpaperController(settings: settings.store)
+        defer { controller.stop() }
+        try await controller.selectVideo(first, for: key)
+        var wallpaper = try #require(controller.wallpaper(for: key)) as Wallpaper?
+        weak var oldWallpaper = wallpaper
+        weak var oldPlayer = wallpaper?.player
+        weak var oldWindow = wallpaper?.window
+        weak var oldItem = wallpaper?.player.currentItem
+        try await waitFor("播放器 readyToPlay") { wallpaper?.player.currentItem?.status == .readyToPlay }
+        #expect(wallpaper?.player.isMuted == true)
+        #expect(wallpaper?.window.isVisible == true)
+        #expect(wallpaper?.window.ignoresMouseEvents == true)
+        #expect(wallpaper?.view.video.videoGravity == .resizeAspectFill)
+        try await waitFor("跨片長至少循環兩次", timeout: 15) { (wallpaper?.looper?.loopCount ?? 0) >= 2 }
+        controller.togglePause()
+        #expect(wallpaper?.player.rate == 0)
+        controller.toggleFit(key)
+        #expect(wallpaper?.view.video.videoGravity == .resizeAspect)
+        let invalid = media.directory.appendingPathComponent("invalid.mp4")
+        try Data("invalid".utf8).write(to: invalid)
+        do {
+            try await controller.selectVideo(invalid, for: key)
+            Issue.record("無效換片不得成功")
+        } catch { }
+        #expect(controller.wallpaper(for: key) === wallpaper)
+        #expect(settings.store.load().paths[key] == first.path)
+        try await controller.selectVideo(second, for: key)
+        #expect(wallpaper?.window.isVisible == false)
+        #expect(wallpaper?.player.items().isEmpty == true)
+        #expect(wallpaper?.player.rate == 0)
+        wallpaper = nil
+        try await waitFor("換片釋放舊物件") { oldWallpaper == nil && oldPlayer == nil && oldWindow == nil && oldItem == nil }
+        #expect(controller.wallpaper(for: key)?.player.rate == 0)
+        #expect(controller.wallpaper(for: key)?.view.video.videoGravity == .resizeAspect)
+        controller.togglePause()
+        try await waitFor("繼續播放有時間進展") { (controller.wallpaper(for: key)?.player.currentTime().seconds ?? 0) > 0.1 }
+        for stop in [false, true] {
+            var current = try #require(controller.wallpaper(for: key)) as Wallpaper?
+            weak var releasedWallpaper = current
+            weak var releasedPlayer = current?.player
+            weak var releasedWindow = current?.window
+            weak var releasedItem = current?.player.currentItem
+            if stop { controller.stop() } else { controller.clearVideo(key) }
+            #expect(current?.window.isVisible == false)
+            #expect(current?.player.items().isEmpty == true)
+            #expect(current?.player.rate == 0)
+            current = nil
+            try await waitFor("移除或停止釋放物件") { releasedWallpaper == nil && releasedPlayer == nil && releasedWindow == nil && releasedItem == nil }
+            if !stop { try await controller.selectVideo(first, for: key) }
+        }
+    }
+}
+
+@MainActor
+private final class ValidationGate {
+    var entered = false
+    var released = false
 }

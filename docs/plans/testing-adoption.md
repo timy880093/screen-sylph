@@ -141,7 +141,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 整合 PR：[#12](https://github.com/timy880093/screen-sylph/pull/12)；驗證 run：[46411249150](https://github.com/timy880093/screen-sylph/actions/runs/46411249150)
 
 整合 owner：核心結構與測試 worker；基準、命令、環境與實際結果見 [整合驗證](../qa/testing-foundation.md)
-本分支整合 #6／#7／#8，舊 PR 不在本任務合併或關閉；以下不代表已進入 main
+第一批 #6／#7／#8 已由 PR12 合入 main `5a703f3`，以下保留交付邊界，第二批變更見文末
 
 | 任務 | 已交付範圍 | 未完成／驗證門檻 |
 |---|---|---|
@@ -149,7 +149,17 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 | P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境，不勾完成 |
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
-| I1／I2／I3 | 無視窗 H.264 生成／解碼、有效／損壞／遺失檔案、可控驗證 closure | 含音軌／無影像軌、播放器循環、視窗釋放及連續三次穩定性尚未驗收 |
+| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪 CI、GUI 手動 workflow | 無視窗範圍見第二批證據；GUI 最小 runtime、循環、釋放及三次 GUI 穩定性未驗收，維持未勾選 |
 | P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | 隔離環境、GUI、硬體與效能由後續批次驗收，本次不操作桌面 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
+
+## 第二批整合
+
+整合 PR：[#16](https://github.com/timy880093/screen-sylph/pull/16)，owner：設定／播放整合 worker；精確基準、命令與 CI 見 [整合驗證](../qa/settings-playback-integration.md)
+
+- [x] Swift 6、Observation 設定介面、預覽與媒體測試的整合 CI：Unit 9 項、Integration 三輪各 11 項、mutation 與 GUI 僅編譯通過
+- [x] GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
+- [ ] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：缺少已配置的專機／VM
+
+P1／U1–U3 延續第一批完成狀態；P2／P3、I1–I3、UI1–UI3 與 H1–H3 的完整門檻尚未滿足，不以工具已交付或 GUI 編譯通過代替驗收

@@ -1,5 +1,6 @@
 import Testing
 
+@MainActor
 struct AppStateTests {
     @Test func selectionResultsMustBelongToCurrentOperation() {
         let fixture = TestSettings()
@@ -7,11 +8,15 @@ struct AppStateTests {
         let old = state.beginSelection(for: "display")
         let current = state.beginSelection(for: "display")
         #expect(!state.acceptSelection(path: "/stale.mp4", for: "display", token: old))
+        #expect(state.previewRevisions["display"] == nil)
         state.finishSelection(for: "display", token: old)
         #expect(state.pending["display"] == current)
         #expect(state.acceptSelection(path: "/new.mp4", for: "display", token: current))
+        #expect(!state.acceptSelection(path: "/new.mp4", for: "display", token: old))
+        #expect(state.previewRevisions["display"] == current)
         state.finishSelection(for: "display", token: current)
         #expect(state.paths["display"] == "/new.mp4")
+        #expect(state.previewRevisions["display"] == current)
         #expect(state.pending["display"] == nil)
     }
 
@@ -24,6 +29,7 @@ struct AppStateTests {
         #expect(!state.acceptSelection(path: "/late.mp4", for: "display", token: token))
         state.finishSelection(for: "display", token: token)
         #expect(state.paths["display"] == "/existing.mp4")
+        #expect(state.previewRevisions["display"] == nil)
         #expect(state.pending.isEmpty)
     }
 
@@ -46,5 +52,7 @@ struct AppStateTests {
         state.invalidateSelection(for: "first")
         #expect(!state.acceptSelection(path: "/first.mp4", for: "first", token: first))
         #expect(state.acceptSelection(path: "/second.mp4", for: "second", token: second))
+        #expect(state.previewRevisions["first"] == nil)
+        #expect(state.previewRevisions["second"] == second)
     }
 }
