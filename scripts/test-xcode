@@ -1,0 +1,35 @@
+#!/bin/zsh
+set -euo pipefail
+cd "${0:A:h:h}"
+plan=${1:-Unit}
+parallel=NO
+case "$plan" in
+  Unit) parallel=YES ;;
+  Integration) ;;
+  UI)
+    python3 scripts/gui-preflight.py
+    if [[ ${SCREENSYLPH_UI_TESTS:-} != 1 || ! -f /Users/Shared/ScreenSylphUITestEnvironment.json ]]; then
+      print -u2 'UI 測試僅允許在已配置標記的 VM／專用 Mac，不能在工作桌面執行'
+      exit 2
+    fi
+    ;;
+  *) print -u2 '用法：scripts/test-xcode [Unit|Integration|UI]'; exit 2 ;;
+esac
+if ! xcrun xcodebuild -version >/dev/null 2>&1; then
+  print -u2 '此測試需要完整 Xcode；CLT 請使用 scripts/test'
+  exit 2
+fi
+mkdir -p build/test-results
+result="build/test-results/${plan}-$(uuidgen).xcresult"
+xcodebuild -project ScreenSylph.xcodeproj -scheme "ScreenSylph${plan}Tests" \
+  -testPlan "$plan" -configuration Debug -destination 'platform=macOS' \
+  -derivedDataPath DerivedData -resultBundlePath "$result" \
+  -parallel-testing-enabled "$parallel" test
+
+xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
+import json, sys
+result = json.load(sys.stdin)
+if result.get("totalTestCount", 0) <= 0 or result.get("skippedTests", 0) > 0 or result.get("failedTests", 0) > 0:
+    sys.exit("測試結果包含零案例、跳過或失敗，請檢查 xcresult")
+print("測試案例數：", result["totalTestCount"])
+'

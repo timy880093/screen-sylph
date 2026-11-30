@@ -16,26 +16,14 @@ app="$build_dir/ScreenSylph.app"
 mkdir -p "$app/Contents/MacOS"
 binaries=()
 for arch in $archs; do
-  xcrun --sdk macosx swiftc -sdk "$sdk" -swift-version "$SS_SWIFT_MODE" -target "$arch-apple-macosx$SS_MIN_MACOS" -O Source/main.swift -o "$build_dir/$arch" -framework AppKit -framework AVFoundation -framework UniformTypeIdentifiers
+  xcrun --sdk macosx swiftc -sdk "$sdk" -swift-version "$SS_SWIFT_MODE" -target "$arch-apple-macosx$SS_MIN_MACOS" -O ScreenSylph/**/*.swift -o "$build_dir/$arch" -framework AppKit -framework AVFoundation -framework UniformTypeIdentifiers
   binaries+=("$build_dir/$arch")
 done
 xcrun lipo -create $binaries -output "$app/Contents/MacOS/ScreenSylph"
-cat > "$app/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>ScreenSylph</string>
-<key>CFBundleIdentifier</key><string>local.timmy.mp4wallpaper</string>
-<key>CFBundleName</key><string>ScreenSylph</string>
-<key>CFBundleDisplayName</key><string>ScreenSylph</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>$SS_APP_VERSION</string>
-<key>CFBundleVersion</key><string>$SS_BUILD_NUMBER</string>
-<key>LSUIElement</key><true/>
-<key>LSMinimumSystemVersion</key><string>$SS_MIN_MACOS</string>
-<key>NSHighResolutionCapable</key><true/>
-</dict></plist>
-PLIST
+cp ScreenSylph/Resources/Info.plist "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $SS_APP_VERSION" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $SS_BUILD_NUMBER" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion $SS_MIN_MACOS" "$app/Contents/Info.plist"
 xattr -cr "$app"
 codesign --force --sign - "$app"
 zsh scripts/verify-artifact "$app" "$mode"

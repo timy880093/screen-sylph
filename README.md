@@ -27,6 +27,9 @@ open ScreenSylph.app
 需要雙架構時執行 `zsh build.sh universal build/compatibility`；產物仍未公證，不是正式發布檔
 目前僅有 Apple Silicon 的既有使用驗證，Intel 與正式發布產物尚未完成實機驗收
 
+完整 Xcode 可開啟 `ScreenSylph.xcodeproj`，以共享 `ScreenSylph` scheme 建置或 Run；兩種入口共用 `ScreenSylph/` 原始碼與 Info.plist
+新增 Swift 檔案須同步加入 Xcode target；`build.sh` 自動包含該目錄的 Swift 檔案
+
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
 所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
 
@@ -52,3 +55,8 @@ open ScreenSylph.app
 ## 授權
 
 [MIT License](LICENSE)
+
+## 自動測試
+
+CLT 執行 `zsh scripts/test`；完整 Xcode 執行 `zsh scripts/test-xcode Unit` 或 `Integration`，兩者不操作桌面
+UI 僅在隔離 VM／專用 Mac 執行，工具鏈與操作見 [Tests/README.md](Tests/README.md)

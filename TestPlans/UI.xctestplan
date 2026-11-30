@@ -1,0 +1,32 @@
+{
+  "configurations": [
+    {
+      "id": "608236E5-FD0B-5D1D-8DAC-B64B45B10D93",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testTimeoutsEnabled": true,
+    "defaultTestExecutionTimeAllowance": 30,
+    "maximumTestExecutionTimeAllowance": 60,
+    "environmentVariableEntries": [
+      {
+        "key": "SCREENSYLPH_UI_TESTS",
+        "value": "1",
+        "isEnabled": true
+      }
+    ]
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:ScreenSylph.xcodeproj",
+        "identifier": "89930EC4EB34F0CEDCF16C08",
+        "name": "ScreenSylphUITests"
+      },
+      "parallelizable": false
+    }
+  ],
+  "version": 1
+}

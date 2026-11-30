@@ -11,6 +11,9 @@ build/
 *.xcresult/
 *.dSYM/
 
+# QA 原始證據留在本機；版本控制只保留驗收摘要
+/docs/qa/evidence/
+
 # Swift Package Manager 快取，保留 Package.resolved 與共享設定
 .build/
 
