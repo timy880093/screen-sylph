@@ -5,6 +5,7 @@
 - owner：核心結構與測試 worker；整合分支 `refactor/integrate-testing-foundation`
 - main 基準：`3b8369cbf7a0dde5ccca666dd0d9dc886a95c896`
 - 合入 #8 `70cb46daf992067697d2e6c4521d9aa5d9dc8d53`，包含 #6 `6061e51`、#7 `80393be`
+- 納入 #10 `351f3ab` 與 #11 `dfea5af` 的前置檢查、自我測試及 CI 語言分類
 - 保留發布工具鏈與 `config/build.env`；CLI 改編譯拆分後的原始碼，共用 Info.plist 並由發布設定覆寫版本與最低 OS
 - 正式 Bundle ID、`videos`／`fits` 及顯示器識別未變，無設定遷移
 
@@ -17,9 +18,9 @@
 | `zsh build.sh` | 通過，native 產物驗證通過 |
 | `zsh build.sh universal build/compatibility` | 通過，arm64／x86_64 產物驗證通過 |
 | `zsh scripts/test` | 通過，僅 CLT smoke |
-| Debug 測試入口 swiftc typecheck／Release 同旗標拒絕 | 待核對 |
+| Debug 測試入口 swiftc typecheck／Release 同旗標拒絕 | 通過，Debug typecheck 成功，Release 明確拒絕 |
 | Xcode Debug／Release、Unit、Integration、mutation、UI build-for-testing | 等本 PR CI；本機未安裝完整 Xcode，CLT 缺少 Testing 模組 |
-| `git diff --check`、plist 語法與共享設定未被忽略 | 待最終核對 |
+| `git diff --check`、plist 語法與共享設定未被忽略 | 通過 |
 
 CI 使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
 本機未執行 `tests/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定

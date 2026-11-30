@@ -21,7 +21,7 @@ CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上�
 |---|---|
 | 分配環境 | 提供專用 Mac 資產編號或既有 macOS VM 客體編號、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
 | 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟；專機僅清理明確屬於測試的資料，不重置整台 Mac |
-| 工具鏈 | 客體／專機內備妥 macOS 15+、完整 Xcode 16+，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；精確最低版本矩陣仍待測試基礎驗收 |
+| 工具鏈 | 客體／專機內備妥 macOS 15+、發布基準 Xcode 26.2，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；版本依 config/build.env 與測試基礎驗收 |
 | GUI 與權限 | 在該環境登入專用帳號，確認 GUI 可操作；管理者只在該環境核准測試需要的自動化權限，不改宿主安全、鎖定、睡眠或輔助使用設定 |
 | 隔離證據 | 記錄 App 與 XCTest runner 都在同一客體／專機執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
 | 標記 | 隔離確認後才依 foundation 的 `Tests/README.md` 配置 `/Users/Shared/ScreenSylphUITestEnvironment.json`；不得在工作 Mac 建立標記來使檢查通過 |
@@ -46,13 +46,13 @@ CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上�
 
 ## 本次盤點與阻擋（2026-11-30）
 
-- 分支基準：`origin/main` 的 `3b8369c`，參照 `origin/feat/testing-foundation` 的 P3／UI3 與 `Tests/README.md`；後續由主整合者接合，不修改共同計畫
+- 分支基準：`origin/main` 的 `3b8369c`，參照 `origin/feat/testing-foundation` 的 P3／UI3 與 `Tests/README.md`；已納入測試基礎整合分支，共同計畫由整合者維護
 - 本機為 arm64、macOS 15.7.4（24G517），選用 `/Library/Developer/CommandLineTools`；`xcrun xcodebuild -version` 回傳 72，沒有可用完整 Xcode
 - 本機未有隔離標記；PATH 未找到 `tart`、`prlctl`、`VBoxManage`，兩個 Applications 目錄未見 UTM／Parallels／VMware；僅代表本次檢查範圍未發現可用 macOS VM，不代表遠端設備不存在
 - GitHub repository runners API 回傳 `total_count: 0`，未提供專機／VM 的管理者、資產 ID 或連線資料；遠端環境未驗證，不能將工作 Mac 當替代環境
 - 已交付：唯讀配置檢查、記憶體資料自我測試、操作與還原交接步驟
 - 執行證據：`PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py` 三組測試通過，`python3 scripts/gui-preflight.py` 回傳 2 並列出阻擋，`zsh build.sh` 通過 native development 產物驗證；`git diff --check` 通過，共享專案與 `config/build.env` 未被忽略
-- 阻擋：實際專機／VM、完整 Xcode、GUI 權限與同環境證據、互斥部署及 foundation 整合；本分支尚無 `scripts/test-xcode`
+- 阻擋：實際專機／VM、完整 Xcode、GUI 權限與同環境證據及互斥部署；foundation 入口已整合，UI 執行前會呼叫本 preflight
 - 未驗收：任何 GUI 執行、實際權限提示、UI job／互斥效果、中斷清理／還原與三次穩定性；沒有操作宿主桌面或建立隔離標記
 
 環境交接後需補上資產／基線 ID、管理者、版本、runner 標籤、互斥配置、執行結果附件與未測原因，再由主整合者更新共同計畫；不要僅因本文件合併勾選 P3／UI3

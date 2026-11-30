@@ -8,6 +8,13 @@ scratch=$(mktemp -d "${TMPDIR:-/tmp}/screensylph-mutation.XXXXXX")
 mkdir -p build/test-results
 evidence="$PWD/build/test-results/mutation-$(uuidgen)"
 mkdir -p "$evidence"
+cleanup() {
+  if [[ -d "$scratch/build/test-results" ]]; then
+    ditto "$scratch/build/test-results" "$evidence/results"
+  fi
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
 xcrun swiftc -swift-version "$SS_SWIFT_MODE" -typecheck -D DEBUG -D SCREEN_SYLPH_TESTING \
   ScreenSylph/**/*.swift Tests/Support/TestLaunchConfiguration.swift
 if xcrun swiftc -swift-version "$SS_SWIFT_MODE" -typecheck -D SCREEN_SYLPH_TESTING \
@@ -16,13 +23,6 @@ if xcrun swiftc -swift-version "$SS_SWIFT_MODE" -typecheck -D SCREEN_SYLPH_TESTI
   exit 1
 fi
 grep -F '測試 App 僅支援 Debug' "$evidence/release-rejection.log" >/dev/null
-cleanup() {
-  if [[ -d "$scratch/build/test-results" ]]; then
-    ditto "$scratch/build/test-results" "$evidence/results"
-  fi
-  rm -rf "$scratch"
-}
-trap cleanup EXIT
 # 僅破壞暫存副本，失敗或中斷也不需要還原使用者工作目錄
 cp -R ScreenSylph ScreenSylph.xcodeproj Tests TestPlans scripts config "$scratch/"
 zsh "$scratch/scripts/test-xcode" Unit > "$evidence/baseline.log" 2>&1

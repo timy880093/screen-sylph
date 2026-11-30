@@ -20,3 +20,5 @@
 
 單元、整合、UI 與實機驗收依[分階段測試導入計畫](docs/plans/testing-adoption.md)執行；task ID、checkbox、依賴與驗收條件以該文件為準
 測試機制提前分批導入以支援專案結構驗收，不等待 Swift 6 或設定介面完成
+
+已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3／UI3／H3 與正式發布仍未驗收

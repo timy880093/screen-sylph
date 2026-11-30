@@ -24,6 +24,7 @@ Integration 使用不存在的顯示器識別測 controller，並真實產生／
 目前只有「空白選單→移除按鈕停用→選單結束」smoke，尚未完成 NSOpenPanel 可行性與完整流程
 CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
+環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
 在已建立、已登入 GUI 的 macOS VM 或專用測試 Mac 內，由環境管理者建立 `/Users/Shared/ScreenSylphUITestEnvironment.json`：
 
 ```json
