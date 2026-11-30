@@ -22,6 +22,24 @@ jobs:
         shell: zsh -e -o pipefail {0}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: 檢查已提交差異的空白
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [[ "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            BASE_SHA=$(git hash-object -w -t tree /dev/null)
+          else
+            git fetch --no-tags origin "$BASE_SHA" "$HEAD_SHA"
+          fi
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            git diff --check "$BASE_SHA...$HEAD_SHA"
+          else
+            git diff --check "$BASE_SHA" "$HEAD_SHA"
+          fi
       - name: 選取發布工具鏈
         run: |
           source config/build.env
@@ -38,9 +56,9 @@ jobs:
             esac
           done
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-gates-test.py
           zsh scripts/test-gui-lock
           zsh tests/release-preflight.sh
-          git diff --check
           if git check-ignore config/build.env; then exit 1; fi
       - name: 原生建置
         run: zsh build.sh
@@ -97,5 +115,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: integration-results
-          path: build/test-results/*.xcresult
+          path: build/test-results/
           if-no-files-found: warn

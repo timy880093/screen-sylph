@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""不需 Xcode；驗證結果拒絕與乾淨 checkout 的已提交空白錯誤"""
+
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location('results', Path(__file__).with_name('check-test-results.py'))
+results = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(results)
+
+
+class ResultTests(unittest.TestCase):
+    def fixture(self, plan):
+        suites = [{'nodeType': 'Test Suite', 'name': name, 'children': [
+            {'nodeType': 'Test Case', 'name': 'example()', 'result': 'Passed'}]}
+            for name in sorted(results.REQUIRED_SUITES[plan])]
+        return ({'totalTestCount': len(suites), 'skippedTests': 0, 'failedTests': 0, 'result': 'Passed'},
+                {'testNodes': [{'nodeType': 'Test Plan', 'children': [
+                    {'nodeType': 'Unit test bundle', 'children': suites}]}]})
+
+    def test_normal_and_missing_suite_with_other_tests_passed(self):
+        for plan in ('Unit', 'Integration'):
+            summary, tests = self.fixture(plan)
+            self.assertGreater(results.check(plan, summary, tests), 0)
+            suites = tests['testNodes'][0]['children'][0]['children']
+            for omitted in suites:
+                with self.subTest(plan=plan, omitted=omitted['name']):
+                    incomplete = {'testNodes': [suite for suite in suites if suite is not omitted]}
+                    with self.assertRaisesRegex(ValueError, omitted['name']):
+                        results.check(plan, dict(summary, totalTestCount=1), incomplete)
+
+    def test_suite_name_alone_is_not_execution(self):
+        for change in ({'children': []}, {'nodeType': 'Test Case'},
+                       {'children': [{'nodeType': 'Test Case', 'result': 'Skipped'}]}):
+            summary, tests = self.fixture('Unit')
+            suite = tests['testNodes'][0]['children'][0]['children'][0]
+            suite.update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                results.check('Unit', summary, tests)
+
+    def test_zero_skip_failure_and_missing_result(self):
+        for field, value in (('totalTestCount', 0), ('skippedTests', 1),
+                             ('failedTests', 1), ('result', 'Failed')):
+            summary, tests = self.fixture('Unit')
+            summary[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                results.check('Unit', summary, tests)
+        with self.assertRaises(KeyError):
+            results.check('Unit', {}, {})
+
+
+class CommittedWhitespaceTests(unittest.TestCase):
+    def test_committed_error_in_clean_checkout(self):
+        with tempfile.TemporaryDirectory(prefix='screensylph-diff-') as directory:
+            def git(*args, check=True):
+                return subprocess.run(['git', *args], cwd=directory, check=check,
+                                      capture_output=True, text=True)
+
+            git('init', '-q')
+            git('config', 'user.name', 'ScreenSylph Test')
+            git('config', 'user.email', 'test@example.invalid')
+            git('config', 'commit.gpgsign', 'false')
+            git('config', 'core.hooksPath', '/dev/null')
+            path = Path(directory) / 'sample.txt'
+            path.write_text('base\n')
+            git('add', '.')
+            git('commit', '-qm', 'base')
+            base = git('rev-parse', 'HEAD').stdout.strip()
+            for content, rejected in (('clean\n', False), ('trailing space \n', True)):
+                path.write_text(content)
+                git('commit', '-qam', 'change')
+                head = git('rev-parse', 'HEAD').stdout.strip()
+                self.assertEqual(git('status', '--porcelain').stdout, '')
+                self.assertEqual(git('diff', '--check').returncode, 0)
+                for span in (f'{base}...{head}', f'{base}..{head}'):
+                    result = git('diff', '--check', span, check=False)
+                    self.assertEqual(result.returncode != 0, rejected, result.stdout)
+                    if rejected:
+                        self.assertIn('sample.txt:1:', result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

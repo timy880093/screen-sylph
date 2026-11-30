@@ -26,7 +26,7 @@
 
 1. PR 作者為非平凡邏輯補可重現測試，修 bug 時確認測試能攔截原失敗；不要用覆蓋率百分比或案例數取代行為驗證
 2. 程式／建置修改至少完成下方本機快速檢查；只有 CLT 時列出完整 Xcode 的限制，由 PR CI 執行 Unit／Integration，不將 smoke 當替代
-3. 每個 PR 的最新待合併版本，`build` 與 `integration` 都必須成功；維護者確認 `.xcresult` 包含必要 suite，零案例、skip、取消、逾時及未執行不能算通過
+3. 每個 PR 的最新待合併版本，`build` 與 `integration` 都必須成功；`test-xcode` 自動核對必要 suite 有執行成功的案例，零案例、skip、取消、逾時及未執行不能算通過
 4. 若目標分支更新影響共同程式、測試或建置，作者先整合並重新通過檢查，不能沿用舊版結果
 5. 改到 GUI／播放器／系統整合時，PR 作者列出受影響驗收，維護者指定執行人與隔離環境；相關驗收阻擋時可留 draft，但不能宣告功能驗收完成。既有未驗收實作依 ROADMAP 追蹤，正式發布前必須完成支援範圍的驗收
 
@@ -43,7 +43,7 @@
 | CLI 與原生建置 | `zsh scripts/test`、`zsh build.sh` | CI；維持 CLT 建置入口 |
 | Xcode Debug／Release、UI／播放器測試編譯 | workflow 中的 `xcodebuild build`／`build-for-testing` | CI；僅證明組態與 target 可編譯，不代表 GUI 通過 |
 | 測試隔離與有效性 | `zsh scripts/test-mutation` | CI；含 Release 拒絕測試模式、正常／刻意破壞／還原三輪 Unit |
-| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
+| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`python3 scripts/test-gates-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
 | Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
 
 本階段決定保留每 PR 的局部 token mutation 與三輪 Integration：前者確認關鍵保護被破壞時測試會失敗，後者檢查跨次執行穩定性；兩者都不增加功能覆蓋，也不是 Apple 強制要求
@@ -88,7 +88,9 @@ GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署
 維護者需在 Settings → Branches 的 main 保護規則保留原有保護並加入 GitHub Actions 的 `integration` required check。完成前，合併者必須人工確認兩個 job 都成功，不能聲稱已由平台強制全部門檻
 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
 
-現有結果腳本拒絕零案例／skip／fail，但未自動檢查必要 suite 是否全部出現；CI 的 `git diff --check` 也未比較 PR 已提交的 base/head 差異。前者由 reviewer 核對 xcresult，後者由作者在本機明確比較 `git diff --check origin/main...HEAD`；兩項自動化補強尚未實作，不冒稱門檻完整
+`test-xcode` 使用 `xcresulttool get test-results summary` 與 `tests` JSON，拒絕零案例／skip／fail，並確認上表 Unit／Integration 必要 suite 各有案例且皆通過，不固定總案例數
+CI 取得完整歷史並 fetch 事件的 base／head SHA：PR 檢查 base 與 head 的 merge-base 到 head，main push 檢查 before 到 head；初次建立 main 時從空 tree 比較。已提交的空白錯誤也會阻擋，本機可用 `git diff --check origin/main...HEAD` 重現 PR 範圍
+`python3 scripts/test-gates-test.py` 不需 Xcode，可重現正常結果、漏 suite 但其他案例通過、空 suite／未執行與已提交空白錯誤的拒絕
 
 ## 不操作桌面的測試
 
@@ -139,7 +141,7 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 
 ## 結果與限制
 
-`test-xcode` 每次產生新的 `build/test-results/*.xcresult`；失敗保留結果，CI 上傳附件
+`test-xcode` 每次產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果，CI 上傳附件
 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
 UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
