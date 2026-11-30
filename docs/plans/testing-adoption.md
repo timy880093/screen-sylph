@@ -152,13 +152,13 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 證據：[CI run 46486010720](https://github.com/timy880093/screen-sylph/actions/runs/46486010720)（實作 `2b0a570`，macOS 15.8.2／Xcode 26.2）：`build`／`integration`、Unit 9 項、Integration 三輪各 11 項、mutation 與自測通過；附件保存真實 summary／tests JSON 與 xcresult，案例數僅記錄結果，不作固定門檻
   - 本機 macOS 15.7.4／CLT Swift 6.2.3：`zsh build.sh`、`zsh scripts/test`、4 項自測與 `git diff --check` 通過，共享專案設定未被忽略；完整 Xcode 由上述 CI 驗證。wt-review 獨立 tech lead＋QA 審查無 blocking finding，合併仍核對 [PR 最新 checks](https://github.com/timy880093/screen-sylph/pull/18/checks)
   - 本次不執行 GUI、硬體或本機映像操作；C2 保護設定與其餘未驗收項目維持未完成
-- [x] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：C2 保護設定 worker
+- [x] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：C2 保護設定 worker｜交付：[PR #19](https://github.com/timy880093/screen-sylph/pull/19)
   - 2026-12-01 02:53（Asia/Taipei）讀回 main：required checks 由 `[(build,15368)]` 變為 `[(build,15368),(integration,15368)]`，兩者皆綁定 GitHub Actions；來源由 main `6835069` 的 check-runs 核對
   - 僅以 [追加端點](https://docs.github.com/en/rest/branches/branch-protection#add-status-check-contexts) `POST /repos/timy880093/screen-sylph/branches/main/protection/required_status_checks/contexts` 送出 `{"contexts":["integration"]}`，不回寫整份 checks，以免覆蓋並行新增項目
   - 前後完整 protection JSON 僅 `required_status_checks.contexts`／`checks` 陣列有差異，原 checks 與 app 綁定皆保留；排除兩陣列後，以 `json.dumps(sort_keys=True,separators=(",",":"))` 正規化的 SHA-256 均為 `0bf5c27fb9828ad31a2f65b7ac57c8298bc1d5c9525eb65cbdd44d85835f88bc`
   - 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
   - 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
-  - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 PR 最新 `build`／`integration` 成功
+  - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
 - [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派
   - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
   - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
