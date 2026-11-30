@@ -59,17 +59,21 @@ struct MediaIntegrationTests {
     func supersededValidationCannotSaveOrReportError(fails: Bool) async throws {
         let settings = TestSettings()
         settings.store.save(paths: [display: "/existing.mp4"], fits: [:])
-        var state: AppState!
-        var current: UUID!
+        @MainActor
+        final class Selection {
+            var state: AppState!
+            var current: UUID!
+        }
+        let selection = Selection()
         let controller = WallpaperController(settings: settings.store, validateVideo: { _ in
-            current = state.beginSelection(for: self.display)
+            selection.current = selection.state.beginSelection(for: self.display)
             if fails { throw MediaFixture.FixtureError.encoding }
         })
-        state = controller.state
+        selection.state = controller.state
         defer { controller.stop() }
         try await controller.selectVideo(URL(fileURLWithPath: "/stale.mp4"), for: display)
-        #expect(state.pending[display] == current)
-        #expect(state.paths[display] == "/existing.mp4")
+        #expect(controller.state.pending[display] == selection.current)
+        #expect(controller.state.paths[display] == "/existing.mp4")
         #expect(settings.store.load().paths[display] == "/existing.mp4")
     }
 

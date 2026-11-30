@@ -24,11 +24,13 @@
 | `python3 scripts/gui-preflight-test.py` | 3 個測試通過 |
 | `git diff --check`、pbxproj plist 驗證、腳本語法 | 通過；共享設定未被忽略 |
 | 本機 Unit／Integration | 環境阻擋：CLT 缺少 Testing module 與完整 Xcode；未宣稱測試通過 |
-| PR CI build／integration | 待 PR 執行結果補記 |
+| PR CI build／integration | [首次 CI](https://github.com/timy880093/screen-sylph/actions/runs/46413123772) 通過：Xcode Debug／Release、Unit 9 案例、Integration 6 案例、mutation、UI 入口 build-for-testing；另補正日誌中的測試 actor 警告，最終狀態見 PR checks |
 
 ## 未測與整合注意
 
 - 本機不執行 DMG 掛載測試、宿主 GUI、睡眠、鎖定或正式設定操作；CI 既有發布測試另行驗證
 - 換片、暫停、重啟、拔插螢幕、睡眠喚醒、Spaces、Stage Manager 與跨 OS／Intel 實機未驗收
 - UI 分支合併時保留 AppState 的 MainActor 與 Observable，新增設定視窗沿用 MainActor；pbxproj 同時保留 UI sources 與 Swift 6 設定
+- UI XCTest 以 async setup／teardown 進入 MainActor，不假定 XCTest 同步生命週期的執行緒；舊 race 測試以 MainActor 參考物件避免捕捉後修改區域變數
 - 播放器測試分支合併時保留 `wallpaper(for:)` 接點，控制器與播放器測試沿用 MainActor；本分支不新增 UI 或播放器測試功能
+- UI 分支的 Swift 5 入口若使用 MainActor.assumeIsolated，整合 Swift 6 時可移除多餘包裝；CLI smoke 同時保留 SettingsStore.swift 精確來源及 SS_SWIFT_MODE
