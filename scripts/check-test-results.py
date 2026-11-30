@@ -9,7 +9,7 @@ REQUIRED_SUITES = {
     'Unit': {'AppStateTests', 'SettingsStoreTests'},
     'Integration': {'MediaIntegrationTests', 'VideoPreviewTests'},
     'IntegrationGUI': {'PlaybackWindowIntegrationTests'},
-    'UI': set(),
+    'UI': {'MenuBarUITests'},
 }
 
 
