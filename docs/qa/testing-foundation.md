@@ -19,11 +19,12 @@
 | `zsh build.sh universal build/compatibility` | 通過，arm64／x86_64 產物驗證通過 |
 | `zsh scripts/test` | 通過，僅 CLT smoke |
 | Debug 測試入口 swiftc typecheck／Release 同旗標拒絕 | 通過，Debug typecheck 成功，Release 明確拒絕 |
-| Xcode Debug／Release、Unit 9 項、mutation、UI build-for-testing | [run 46410263185 的 build job](https://github.com/timy880093/screen-sylph/actions/runs/46410263185/job/141819038848) 通過；該輪 Integration 的 shell 設定錯誤已修正 |
-| Integration 6 項（含 2 組過期驗證參數） | [run 46410920373](https://github.com/timy880093/screen-sylph/actions/runs/46410920373) 通過，無視窗且真實解碼 |
-| Unit 平行執行 | 已啟用，待最新 CI 確認 |
+| Xcode Debug／Release、Unit 9 項、mutation、UI build-for-testing | [整合 CI](https://github.com/timy880093/screen-sylph/actions/runs/46411249150)；Unit 平行啟用，mutation 移除保護後對應案例失敗，還原後通過 |
+| Integration 6 項（含 2 組過期驗證參數） | 同一 CI 通過，真實解碼、過期成功／失敗與斷線規則，不建立視窗 |
 | UI 未配置環境拒絕 | 本機 exit 2，未啟動 App 或 runner |
 | `git diff --check`、plist 語法與共享設定未被忽略 | 通過 |
+
+驗證程式基準：`4cabdfd212aa6de523215f4a61f26aa6f86374c9`；後續完成標記提交僅修改文件，最新 head 結果以 PR checks 為準
 
 CI 實際為 macOS 15.8.2（24H232）、arm64，使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
 本機未執行 `tests/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定

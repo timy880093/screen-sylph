@@ -1,6 +1,6 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜狀態：第一批測試架構實作中，隔離 GUI／實機階段尚未開始
+研究日期：2026-11-29｜狀態：P1／U1–U3 完成，P2 非 GUI 部分完成，隔離 GUI／實機尚未驗收
 
 ## 範圍與基準
 
@@ -64,7 +64,7 @@ Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正�
 ### 階段 0：基準與隔離，先行條件
 
 - [x] P0 盤點既有測試與查核官方實務，產出本計畫及可分派任務
-- [ ] P1 確認程式基準與工具鏈｜責任：維護者｜依賴：PR #6 合併或等效結構
+- [x] P1 確認程式基準與工具鏈｜責任：維護者｜依賴：PR #6 合併或等效結構
   - 交付：固定 macOS／Xcode／Swift 版本，記錄 CLI 與完整 Xcode 入口；驗收既有 CLI 測試及兩種建置仍通過
 - [ ] P2 建立測試資料隔離｜責任：App 啟動與 SettingsStore｜依賴：P1
   - 每例獨立 defaults suite、暫存目錄及合成媒體；UI 測試 App 使用獨立識別與顯示名稱，正式 Bundle ID／keys／顯示器識別不變
@@ -80,7 +80,7 @@ Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正�
 - [x] U1 建立無宿主 Swift Testing target 與 Unit test plan｜責任：Xcode／測試基礎｜依賴：P1
   - 先加入一例 AppState 測試，確認不執行 AppDelegate、不建立選單或視窗；保留 CLT 腳本，不把完整 Xcode 變成 `build.sh` 必要條件
   - 驗收：命令列與 Xcode Test 可執行、斷言失敗回傳非零；最低支援工具鏈明載
-- [ ] U2 遷移並補齊規則測試｜責任：Tests/Unit｜依賴：U1、P2
+- [x] U2 遷移並補齊規則測試｜責任：Tests/Unit｜依賴：U1、P2
   - 涵蓋舊設定讀回、保存／移除、暫停×睡眠組合、重啟不保留暫停、過期成功與失敗結果、移除／斷線／停止造成 token 失效
   - 規則只測可觀察結果；不存在檔案的真實 AVFoundation 案例移入整合測試，不宣稱純單元測試
   - 驗收：每例獨立且可單跑、並行執行不互相污染；刻意破壞一條規則時對應案例失敗，再還原；CLI 僅留相容性 smoke，避免完整雙份規則長期維護
@@ -138,16 +138,18 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 
 ## 第一批實作進度
 
+整合 PR：[#12](https://github.com/timy880093/screen-sylph/pull/12)；驗證 run：[46411249150](https://github.com/timy880093/screen-sylph/actions/runs/46411249150)
+
 整合 owner：核心結構與測試 worker；基準、命令、環境與實際結果見 [整合驗證](../qa/testing-foundation.md)
 本分支整合 #6／#7／#8，舊 PR 不在本任務合併或關閉；以下不代表已進入 main
 
 | 任務 | 已交付範圍 | 未完成／驗證門檻 |
 |---|---|---|
-| P1 | CLT 與完整 Xcode 入口、main 發布基準、Debug／Release 與 Universal CI | 本次 CI 待驗證；IDE Run 未測 |
+| P1 | CLT 與完整 Xcode 入口、main 發布基準、Debug／Release 與 Universal CI | 兩種建置與 CLI 通過；IDE Run 屬產品實機驗收，仍未測 |
 | P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境，不勾完成 |
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
-| U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | mutation 與新增案例須經本次 CI 驗證後才勾選 |
+| U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
 | I1／I2／I3 | 無視窗 H.264 生成／解碼、有效／損壞／遺失檔案、可控驗證 closure | 含音軌／無影像軌、播放器循環、視窗釋放及連續三次穩定性尚未驗收 |
-| P3／UI1–UI3／H1–H3 | 保留既有 UI 編譯入口與任務定義 | 隔離環境、GUI、硬體與效能由後續批次驗收，本次不操作桌面 |
+| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | 隔離環境、GUI、硬體與效能由後續批次驗收，本次不操作桌面 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
