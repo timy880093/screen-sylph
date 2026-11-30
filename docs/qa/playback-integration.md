@@ -22,7 +22,7 @@ zsh scripts/test-xcode Integration
 SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui
 ```
 
-預設 Integration plan 明確只選 `MediaIntegrationTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，正常 PR CI 僅編譯 GUI
+整合 PR16 的預設 Integration plan 明確選取 `MediaIntegrationTests` 與 `VideoPreviewTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，正常 PR CI 僅編譯 GUI
 最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；是否足以實際完成循環與視窗釋放仍待隔離環境執行，編譯不算證明
 GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostname 標記，失敗不 skip；不得在工作 Mac 建標記或執行 GUI suite
 UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 原子目錄鎖，建立 GUI 前取得，清理本例 GUI 後釋放；直接 Xcode Test 與不同 DerivedData 同樣受限，腳本不另持鎖
@@ -42,4 +42,4 @@ UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSy
 - 仍需已登入且有權限的專用 Mac／VM，實際驗證測試 runtime、播放器與視窗釋放、中斷清理、GUI 三次穩定性
 - 未測：重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作；需專用實機，測試中的 window 屬性斷言不能代替桌面操作
 
-不修改共同 ROADMAP 完成表，保留正式 Bundle ID、設定 keys 與顯示器識別
+共同 ROADMAP 與測試計畫由整合 PR16 更新；保留正式 Bundle ID、設定 keys 與顯示器識別

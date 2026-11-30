@@ -31,4 +31,4 @@
 | 深淺色 | 系統切換後標題、卡片、錯誤及控制皆清楚可辨 |
 | 螢幕與系統 | 拔插、睡眠喚醒、Spaces、Stage Manager、桌面滑鼠穿透及結束還原 |
 
-Swift 6 分支整合時須保留 @Observable 與 @MainActor、Xcode sources 註冊及 scripts/test 的 SettingsStore 精確來源；Swift 6 入口已具 MainActor，可移除本分支為 Swift 5 建置加入的 assumeIsolated 包裝
+整合 PR16 已保留 @Observable／@MainActor、previewRevisions、Xcode sources 與 CLI 精確來源；Swift 6 入口移除多餘的 assumeIsolated 包裝，最新整合證據見 settings-playback-integration.md

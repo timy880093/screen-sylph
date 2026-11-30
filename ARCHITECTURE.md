@@ -57,6 +57,9 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
 此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定
 
+Integration plan 僅選媒體與預覽案例，IntegrationGUI 才包含視窗播放器；UI 與 IntegrationGUI 在測試程序內以 GUIExclusiveAccess 共用原子目錄鎖，鎖的取得早於 GUI、釋放晚於本例 GUI 清理
+直接 Xcode Test 與不同 DerivedData 也受同一把鎖限制；強制中斷殘留鎖需人工確認沒有測試程序後清理，不能自動搶鎖
+
 測試 targets 直接編入所需產品原始碼，沒有為測試拆 package；專用測試 App 透過 AppDelegate 初始化注入獨立設定，正式入口仍使用既有 defaults
 
 ## 建置與發布

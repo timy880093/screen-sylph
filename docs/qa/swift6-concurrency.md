@@ -30,7 +30,7 @@
 
 - 本機不執行 DMG 掛載測試、宿主 GUI、睡眠、鎖定或正式設定操作；CI 既有發布測試另行驗證
 - 換片、暫停、重啟、拔插螢幕、睡眠喚醒、Spaces、Stage Manager 與跨 OS／Intel 實機未驗收
-- UI 分支合併時保留 AppState 的 MainActor 與 Observable，新增設定視窗沿用 MainActor；pbxproj 同時保留 UI sources 與 Swift 6 設定
-- UI XCTest 以 async setup／teardown 進入 MainActor，不假定 XCTest 同步生命週期的執行緒；舊 race 測試以 MainActor 參考物件避免捕捉後修改區域變數
-- 播放器測試分支合併時保留 `wallpaper(for:)` 接點，控制器與播放器測試沿用 MainActor；本分支不新增 UI 或播放器測試功能
-- UI 分支的 Swift 5 入口若使用 MainActor.assumeIsolated，整合 Swift 6 時可移除多餘包裝；CLI smoke 同時保留 SettingsStore.swift 精確來源及 SS_SWIFT_MODE
+- PR16 已整合 AppState 的 MainActor／Observable，設定視窗沿用 MainActor，pbxproj 同時保留 UI sources 與 Swift 6 設定
+- UI XCTest 以 async setup／teardown 進入 MainActor，不假定 XCTest 同步生命週期的執行緒；PR16 的真實延遲 race 使用 MainActor ValidationGate，避免捕捉後修改區域變數
+- PR16 保留 `wallpaper(for:)` 接點、GUI 共用鎖與 MainActor 播放器測試；執行範圍見 [整合驗證](settings-playback-integration.md)
+- PR16 已移除 Swift 5 入口的多餘 MainActor.assumeIsolated 包裝；CLI smoke 同時保留 SettingsStore.swift 精確來源及 SS_SWIFT_MODE
