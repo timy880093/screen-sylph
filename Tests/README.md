@@ -1,32 +1,16 @@
-# 開發測試規範與操作
+# 測試規範與操作
 
-本文件是 ScreenSylph 測試門檻、執行時機、責任與指令的唯一操作規範；[研究依據](../docs/research/xcode-testing-standard.md)區分官方建議與專案決策
-2026-12-01 定案：採 Swift Testing、XCTest／XCUIAutomation 與 Instruments，沿用四份 test plan，不增加第三方測試／mock 框架或為測試拆 package
+任務狀態見[測試計畫](../docs/plans/testing-adoption.md#定案後收尾順序)，選型依據見[研究](../docs/research/xcode-testing-standard.md)
 
-## 依環境選擇操作
+## 本機快速檢查
 
-最低 macOS 15，CLI 與 Xcode 共用 Swift 6 語言模式；工具鏈基準見 [config/build.env](../config/build.env)
-
-| 環境 | 可執行項目 | 限制 |
-|---|---|---|
-| 工作 Mac，僅 CLT | 下方 CLT 快速檢查 | 不能執行 Swift Testing，不以 smoke 代替 Unit／Integration |
-| 工作 Mac，完整 Xcode | 下方 Xcode 快速檢查 | 不執行 UI／IntegrationGUI，不操作桌面 |
-| CI disposable runner | [每個 PR 必跑的 CI](#每個-pr-必跑的-ci) | 包含 DMG 映像操作，不能整套搬到工作 Mac 執行 |
-| 已驗收的隔離 VM／專用 Mac | [隔離環境的 UI 測試](#隔離環境的-ui-測試)、播放器 GUI 測試 | 需管理者確認環境與權限；硬體與效能仍須專用實機 |
-
-### CLT 快速檢查
-
-在 repo 根目錄執行，不需設定 `DEVELOPER_DIR`：
+僅 CLT：
 
 ```sh
 zsh build.sh && zsh scripts/test
 ```
 
-CLI 只保護編譯、連結與舊設定載入；完整規則集中於 Swift Testing，不能以最佳化編譯 CLI 的 assert 測試
-
-### Xcode 開發者操作
-
-已安裝完整 Xcode 時，用程序級工具鏈設定，不修改全域 xcode-select：
+完整 Xcode（版本依 `config/build.env`，路徑可調整，不改全域 xcode-select）：
 
 ```sh
 source config/build.env
@@ -35,133 +19,71 @@ zsh scripts/worktree-setup --release
 zsh build.sh && zsh scripts/test && zsh scripts/test-xcode Unit && zsh scripts/test-xcode Integration
 ```
 
-- Xcode 不在此路徑時，將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍依 `config/build.env`
-- 上述是開發快速檢查，不是完整 CI 或實機驗收
-- `ScreenSylph` scheme 按 ⌘U 只跑 Unit；`ScreenSylphIntegrationTests` 跑無視窗 Integration，兩者通過仍不等於整個 CI 通過
-- 不要在工作 Mac 選 `ScreenSylphUITests` 或 `ScreenSylphIntegrationGUITests` 執行 Test
-- 完整 Xcode 可另跑 `zsh scripts/test-mutation`：在暫存副本破壞過期選片保護，確認對應案例失敗後還原，證據保存於 `build/test-results`
-
-## 框架與案例分工
-
-| 範圍 | 指定方法 | 覆蓋邊界 |
-|---|---|---|
-| Unit：AppState／SettingsStore | Swift Testing；同一規則的輸入組合用參數化 | 完整測狀態與設定邊界，每例使用 UUID defaults；不啟動 App |
-| Integration：媒體／controller／縮圖 | Swift Testing＋真實合成 AVFoundation 素材 | 驗證元件合作；用可控制完成順序的驗證 closure 測競態，真實解碼案例仍走正式驗證路徑 |
-| IntegrationGUI：播放器／視窗 | Swift Testing，在隔離桌面直接呼叫產品碼 | 循環、換片與釋放；不能以 mock 播放器或編譯結果替代 |
-| UI：關鍵使用者流程 | XCTest＋XCUIAutomation | 經真實控制項驗證選片、取消、錯誤、移除與重啟；不在 UI 重複窮舉全部狀態組合 |
-| 效能 | Instruments 固定實機基準；基準建立後才用 XCTest metrics 自動判定 | 先完成 H3 的播放／資源量測；目前沒有自動門檻或 Performance plan |
-| CLI／測試工具 | 沿用 assert、shell／Python／Swift 自我測試 | CLI 只保護 CLT 編譯連結與設定相容；自測保護 preflight／互斥／錯誤拒絕，不複製完整產品規則 |
-
-- 非同步測試直接 `await`，競態用可觀察的等待點控制順序；等待播放器／UI 使用條件與期限，不用固定 sleep 猜完成或重試掩蓋首次失敗
-- AppKit 與 MainActor 狀態測試依產品隔離需求標記 actor；`.serialized` 與 MainActor 都不取代 GUI 的跨程序鎖
-- 取消案例須有有效素材控制組、確認工作已開始、檢查可辨識的取消結果與有期限結束；任意解碼錯誤不能算取消成功，關閉／換片後不發布舊結果另由 GUI 驗收
-- 相同需求可在不同層保護不同故障：Unit 測 token 規則、Integration 測真實操作順序、UI 測操作接線；同一層的等價輸入不另複製一套測試
-- 不設任意覆蓋率百分比或全面 snapshot／mutation 門檻；先保護使用者可觀察行為與曾發生的回歸
-
-框架與分工已定案，現有案例尚未全部滿足上述驗收；缺口與完成狀態只維護於[測試導入計畫](../docs/plans/testing-adoption.md#定案後收尾順序)
+- CLI 只測編譯／連結與舊設定相容，不能替代 Swift Testing；缺完整 Xcode 時由 PR CI 驗證
+- Xcode `ScreenSylph` scheme 的 ⌘U 只跑 Unit；`ScreenSylphIntegrationTests` 跑無視窗 Integration
+- 工作 Mac 不跑 `ScreenSylphUITests`／`ScreenSylphIntegrationGUITests`，也不跑含映像操作的 DMG 測試
 
 ## 完成開發與合併門檻
 
-1. PR 作者為非平凡邏輯補可重現測試，修 bug 時確認測試能攔截原失敗；不要用覆蓋率百分比或案例數取代行為驗證
-2. 程式／建置修改至少完成上方對應環境的快速檢查；只有 CLT 時列出完整 Xcode 的限制，由 PR CI 執行 Unit／Integration，不將 smoke 當替代
-3. 每個 PR 的最新待合併版本，`build` 與 `integration` 都必須成功；`test-xcode` 自動核對必要 suite 有執行成功的案例，零案例、skip、取消、逾時及未執行不能算通過
-4. 若目標分支更新影響共同程式、測試或建置，作者先整合並重新通過檢查，不能沿用舊版結果
-5. 改到 GUI／播放器／系統整合時，PR 作者列出受影響驗收，維護者指定執行人與隔離環境；相關驗收阻擋時可留 draft，但不能宣告功能驗收完成。既有未驗收實作依 ROADMAP 追蹤，正式發布前必須完成支援範圍的驗收
-
-| 角色 | 責任 |
-|---|---|
-| PR 作者（人或代理） | 程式、測試與失敗修復 |
-| CI runner | 自動執行檢查 |
-| 維護者 | 審查證據及合併 |
-| QA／環境管理者 | 隔離桌面、權限及硬體操作 |
-| 發布負責人 | 確認最終下載產物 |
-
-個人開發可兼任，但 PR／驗收紀錄需寫出實際負責人；缺少設備或人員就記為阻擋
+- PR 作者補非平凡邏輯與回歸測試，跑上述對應檢查；維護者核對最新 `build`／`integration` 皆成功才合併。main 變更影響共同程式、測試或建置時須整合重驗
+- 零案例、漏必要 suite、skip、取消、失敗、逾時或未執行均不算通過；不固定總案例數、不用重試掩蓋首次失敗
+- GUI／播放器／系統變更由作者列驗收項，維護者指定 QA／環境管理者與隔離環境；記錄實際負責人、證據及未測原因。缺環境列阻擋，可留 draft，不宣稱功能驗收完成
+- 正式發布由發布負責人＋QA 驗證最終下載產物；CI 綠燈或 GUI 僅編譯不替代實機驗收
 
 ## 每個 PR 必跑的 CI
 
-目前 [build workflow](../.github/workflows/build.yml) 對所有 PR 與 main push 執行，含純文件 PR，不依檔案路徑略過
+[build workflow](../.github/workflows/build.yml) 涵蓋所有 PR（含文件）與 main push
 
-| 集合 | 現有指令／入口 | 執行者與判定 |
-|---|---|---|
-| Unit | `zsh scripts/test-xcode Unit` | CI；AppStateTests、SettingsStoreTests 都需出現 |
-| 無視窗 Integration | `zsh scripts/test-xcode Integration` | CI 連跑三輪，首次失敗即停；MediaIntegrationTests、VideoPreviewTests 都需出現 |
-| CLI 與原生建置 | `zsh scripts/test`、`zsh build.sh` | CI；維持 CLT 建置入口 |
-| Xcode Debug／Release、UI／播放器測試編譯 | workflow 中的 `xcodebuild build`／`build-for-testing` | CI；僅證明組態與 target 可編譯，不代表 GUI 通過 |
-| 測試隔離與有效性 | `zsh scripts/test-mutation` | CI；含 Release 拒絕測試模式、正常／刻意破壞／還原三輪 Unit |
-| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`python3 scripts/test-gates-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
-| Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
+| 集合 | 指令／判定 |
+|---|---|
+| Unit | `zsh scripts/test-xcode Unit`；AppStateTests、SettingsStoreTests 必須有成功案例 |
+| 無視窗 Integration | `zsh scripts/test-xcode Integration` 連跑三輪，首次失敗即停；MediaIntegrationTests、VideoPreviewTests 必須有成功案例 |
+| CLI／建置 | `zsh scripts/test`、`zsh build.sh`、Xcode Debug／Release build；UI／IntegrationGUI 僅 build-for-testing |
+| mutation | `zsh scripts/test-mutation`；Release 拒絕測試模式，Unit 正常／破壞 token 保護／還原三輪 |
+| 工具自測 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`python3 scripts/test-gates-test.py`、`zsh tests/release-preflight.sh` |
+| Universal／DMG | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh`；只在 disposable CI runner，後者含映像操作 |
 
-本階段決定保留每 PR 的局部 token mutation 與三輪 Integration：前者確認關鍵保護被破壞時測試會失敗，後者檢查跨次執行穩定性；兩者都不增加功能覆蓋，也不是 Apple 強制要求
-目前沒有足以支持降低頻率的成本與穩定性資料，不另建夜間排程；要調整時另以 PR 提供量測與替代執行責任。mutation 內的 Release 隔離檢查維持每 PR 執行
+三輪 Integration 與局部 mutation 維持每 PR 執行；調整頻率須另提 PR，附成本／穩定性量測與替代執行責任，目前無夜間排程
+
+## 測試邊界
+
+- Unit／Integration 用 Swift Testing，UI 用 XCTest／XCUIAutomation，效能用 Instruments；不新增測試框架、mock 框架、package 或任意覆蓋率門檻
+- Unit 無 App host、不載入 AppDelegate，平行執行；Integration／UI 串行，每例使用 UUID defaults 與合成媒體
+- Integration 用不存在的顯示器識別測 controller，走真實 AVFoundation、不建視窗；驗證 closure 只用於控制競態。視窗／循環／資源釋放屬 IntegrationGUI，不用 mock 取代
+- 非同步測試以條件與期限等待，不用固定 sleep；取消案例須有成功控制組、生成已開始的證據與明確取消結果，解碼錯誤不算取消成功
+- GUI 以跨程序鎖互斥，MainActor／`.serialized` 不取代它；一般失敗清理本例資料，強制中止殘留只能依測試前綴定向處理
 
 ## 不在一般 PR CI 執行的驗收
 
-「不是每 PR 自動執行」不代表可以不測；目前沒有夜間 schedule，也沒有宣稱已可用的隔離 GUI runner
-
-| 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
-|---|---|---|---|
-| 選單／設定 UI、自動選片流程 | 相關 UI 變更驗收、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在管理者核准的 VM／專機 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
-| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在隔離 GUI 環境 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
-| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA／有設備的維護者 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
-| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，固定雙螢幕專機 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
-| 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
-
-- 隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記
-- 專用 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite
-- GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署、指定負責人與失敗處理，不能將建議排程寫成已存在
-
-## 規範與自動強制的落差
-
-- 2026-12-01 查核紀錄：main 的 `build` 與 `integration` 都是 required checks，綁定 GitHub Actions（app_id `15368`）；管理員同樣受保護，strict false、rulesets 為空
-- 合併前仍須核對最新待合併版本的成功結果；目標分支更新後的重驗責任與非 CI 驗收依上方規範，遠端設定證據見 [C2 交付紀錄](../docs/plans/testing-adoption.md#c2-保護設定查核)
-- 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
-
-自動判定方式：
-
-- 測試結果：`test-xcode` 讀取 `xcresulttool get test-results summary` 與 `tests` JSON；拒絕零案例／skip／fail，必要 suite 各有案例且皆通過，不固定總案例數
-- 已提交差異：CI 取得完整歷史並 fetch base／head SHA；PR 比較 merge-base 到 head，main push 比較 before 到 head，初次建立 main 則從空 tree 比較
-- 本機重現：`git diff --check origin/main...HEAD` 檢查 PR 範圍的空白；`python3 scripts/test-gates-test.py` 不需 Xcode，可驗證正常結果、漏 suite、空 suite／未執行與已提交空白錯誤的判定
-
-## 無視窗測試的覆蓋邊界
-
-- Unit 直接編入所需產品原始碼，不載入 AppDelegate；每例獨立，啟用平行執行以檢查資料互不污染
-- Integration／UI 維持串行 runner；Integration plan 選取 MediaIntegrationTests 與 VideoPreviewTests，CI 連跑三輪
-- Integration 以不存在的顯示器識別測 controller，真實產生／解碼短 MP4，不建立 NSWindow、不發送全機事件
-- 視窗播放器屬於 IntegrationGUI；無視窗測試不能證明桌布視窗、循環、滑鼠穿透或實機螢幕行為正確
-- 每例使用 UUID defaults 與媒體目錄；一般失敗自動清理，強制停止可能留資料，只能依測試前綴定向清除
+| 項目 | 時機、責任與入口 |
+|---|---|
+| 設定 UI | UI 變更、發布候選版及首次環境配置，由 QA／作者驗證；`SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`，完整流程依[設定驗收](../docs/qa/settings-interface.md) |
+| 視窗播放器 | 播放／視窗／生命週期變更及發布候選版，由 QA／作者跑 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；初始需三次獨立成功 |
+| 硬體／桌面 | 播放／顯示器／電源／視窗變更、發布候選版或新增 OS／機型，由 QA／硬體操作人員在專用實機依 H1／H2 驗收；模擬通知不能替代 |
+| 效能 | 播放熱路徑／資源管理變更及發布候選版，由效能／QA 依[固定採樣](../docs/qa/release-performance-readiness.md)量測；尚無自動門檻，以首次有效實機資料建立基準 |
+| 正式發布 | 每個候選產物由發布負責人＋QA 依[發布文件](../docs/RELEASE.md)驗收；`release-preflight` 僅查前置條件 |
 
 ## 隔離環境的 UI 測試
 
-UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行；NSOpenPanel 可行性與完整流程仍未驗收
-CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
+目前 UI 僅有空白選單／結束與設定共用暫停 smoke，NSOpenPanel、完整流程及隔離 GUI 執行尚未驗收
 
-環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
-在已建立、已登入 GUI 的 macOS VM 或專用測試 Mac 內，由環境管理者建立 `/Users/Shared/ScreenSylphUITestEnvironment.json`：
+環境管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認 VM／專機、完整 Xcode、GUI 登入、自動化權限與獨占使用後，在該環境建立 `/Users/Shared/ScreenSylphUITestEnvironment.json`：
 
 ```json
 {"kind":"macos-vm","hostname":"填入該客體的 hostname"}
 ```
 
-- 專用實機使用 `dedicated-mac`；hostname 必須等於該機 `ProcessInfo.processInfo.hostName`，可用 `swift -e 'import Foundation; print(ProcessInfo.processInfo.hostName)'` 查詢
-- 標記只是管理者對隔離環境的明確配置，不是虛擬化偵測或安全邊界；不得為了跳過檢查在工作 Mac 建立標記
-- 客體需自行備妥完整 Xcode、GUI session 及系統要求的自動化權限；腳本不修改權限、不停用鎖定
+- 專機用 `dedicated-mac`；hostname 須等於 `ProcessInfo.processInfo.hostName`，可用 `swift -e 'import Foundation; print(ProcessInfo.processInfo.hostName)'` 查詢
+- 標記不是隔離偵測或授權，不得在工作 Mac 建立以跳過檢查；入口先跑唯讀 preflight，缺標記／hostname 不符即失敗，不改權限或鎖定
+- App 與 runner 必須在同一客體／專機；UI／IntegrationGUI 在 GUI 前取得共用鎖、清理後釋放，直接 Xcode Test 也適用。強制中止後須人工確認沒有測試程序才能清鎖，不自動搶鎖
+- 測試 App 為 `local.timmy.mp4wallpaper.tests.app`，只接受 Debug 與有效 session UUID；正式 App 不編入 TestLaunchConfiguration，Release 測試 App 拒絕建置
+- UI plan 只對 runner 設啟用值；每例使用 `ScreenSylphUITests.<UUID>` 網域，不讀正式選片，重啟案例沿用同一 session
+- 已部署 runner 且審核 commit 後，可用 `gh workflow run playback-gui.yml --ref <分支或標籤>`，核對 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI
+- 不在有持久權限的 self-hosted runner 自動執行未受信任 PR；新增排程須另行部署並指定失敗處理責任
 
-```sh
-SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
-```
+## 結果與查核
 
-- 測試 runner 與測試 App 必須都在客體／專用 Mac 執行，同一 GUI session 只允許一份 GUI job；UI 與 IntegrationGUI 在測試程序建立 GUI 前原子取得共用目錄鎖，完成本例 GUI 清理後釋放，直接 Xcode Test 也適用
-- 共享鎖可用 `zsh scripts/test-gui-lock` 無 GUI 驗證；播放器套件與手動 workflow 見 [播放整合測試](../docs/qa/playback-integration.md)
-- 未找到環境標記或 hostname 不符會失敗，不會跳過後回報通過；UI plan 只對 runner 設定啟用值
-- 測試 App 使用 `local.timmy.mp4wallpaper.tests.app`，只接受 Debug 與有效的 session UUID；正式 App 不編入 TestLaunchConfiguration，Release 測試 App 建置會被拒絕
-- 每次測試以 `ScreenSylphUITests.<UUID>` 網域啟動，不能讀取正式選片；未來重啟案例須沿用同一個 session
-
-## 結果與限制
-
-- `test-xcode` 每次產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果，CI 上傳附件
-- 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
-- UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
-- 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
-
-任務狀態與後續範圍統一維護於[導入計畫](../docs/plans/testing-adoption.md)，不因技術決策定案而勾選尚未驗收的實作
+- 結果在 `build/test-results/`：`.xcresult` 與成功完成後的 `-summary.json`／`-tests.json`；失敗保留，CI 上傳附件
+- UI 逾時預設 30 秒、上限 60 秒，元素等待 5 秒；失敗只結束測試 App
+- PR 空白檢查用 `git diff --check origin/main...HEAD`；CI 比較 PR merge-base→head、main push before→head，首次 main 從空 tree 比較
+- main required checks 的歷史查核見 [C2](../docs/plans/testing-adoption.md#c2-保護設定查核)；現況用 `gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks` 讀回
