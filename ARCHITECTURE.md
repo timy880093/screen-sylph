@@ -11,10 +11,10 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | 位置 | 責任 |
 |---|---|
 | `ScreenSylph/App/` | `main` 啟動、`AppDelegate` 接收系統通知，`AppState` 持有選片、顯示模式、暫停與選片操作識別 |
-| `ScreenSylph/MenuBar/` | 選單內容、選片視窗與錯誤提示，將動作交給 controller |
+| `ScreenSylph/MenuBar/` | 選單內容與設定入口，將動作交給 controller |
 | `ScreenSylph/Displays/` | `displayKey` 保留 UUID／ID 識別；`WallpaperController` 協調螢幕、驗證選片與播放器生命週期 |
 | `ScreenSylph/Playback/` | `Wallpaper` 管理單螢幕桌布視窗、靜音循環播放與釋放；`VideoView` 更新影片圖層範圍 |
-| `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults 格式，可注入測試專用網域 |
+| `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults；`SettingsWindowController` 管理 AppKit 設定視窗、共用選片視窗與錯誤提示，SwiftUI 呈現螢幕卡片與靜態縮圖 |
 | `ScreenSylph/Resources/` | 兩種建置共用的 Info.plist，不放私人影片 |
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
 | `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
@@ -33,9 +33,11 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 目前採簡單的狀態、介面與 controller 分工，不導入 MVVM、Combine、依賴注入框架或獨立 package
 選單只呈現狀態並轉送動作，現在加 ViewModel 會重複包裝 `AppState` 與 `WallpaperController`
 
-下一階段 SwiftUI 設定介面可用 Observation 觀察共用狀態，AppKit 繼續負責桌布視窗與系統通知
+SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移除、完整顯示與暫停操作交回既有 `WallpaperController`，AppKit 繼續負責視窗與系統通知
+`SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，穩定識別沿用 `displayKey`；關閉視窗移除 hosting view，重開取得最新狀態
+`VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer，不碰桌布播放；換片或關閉後的取消結果不套回畫面
 只有當設定畫面出現獨立的編輯草稿、驗證或多個畫面專屬衍生狀態時，才新增該畫面的 ViewModel；SwiftUI 本身不要求 MVVM
-目前不預先加 Observation 或改為 Swift 6，避免把介面與並行遷移混入專案結構調整
+目前仍使用 Swift 5 語言模式，Swift 6 遷移由獨立分支處理
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
 上述責任分類與是否採用 MVVM 是本專案的取捨，並非 Apple 規定的唯一目錄或架構

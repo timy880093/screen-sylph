@@ -1,5 +1,7 @@
 import Foundation
+import Observation
 
+@Observable
 final class AppState {
     var paths: [String: String]
     var fits: [String: Bool]

@@ -1,8 +1,10 @@
 import AppKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller: WallpaperController
     private var menuBar: MenuBarController?
+    private var settingsWindow: SettingsWindowController?
 
     init(settings: SettingsStore = SettingsStore()) {
         controller = WallpaperController(settings: settings)
@@ -10,7 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        menuBar = MenuBarController(controller: controller)
+        let settingsWindow = SettingsWindowController(controller: controller)
+        self.settingsWindow = settingsWindow
+        menuBar = MenuBarController(controller: controller, settingsWindow: settingsWindow)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(self, selector: #selector(sleepNow), name: NSWorkspace.screensDidSleepNotification, object: nil)
@@ -18,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         screensChanged()
     }
 
-    @objc func screensChanged() { controller.screensChanged() }
+    @objc func screensChanged() {
+        controller.screensChanged()
+        settingsWindow?.screensChanged()
+    }
     @objc func sleepNow() { controller.sleepNow() }
     @objc func wakeNow() { controller.wakeNow() }
 

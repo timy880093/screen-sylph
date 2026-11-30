@@ -1,0 +1,60 @@
+import SwiftUI
+import AVFoundation
+
+@MainActor
+struct VideoPreview: View {
+    let path: String?
+    let fit: Bool
+    let aspectRatio: CGFloat
+    @State private var image: CGImage?
+    @State private var failed = false
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let image {
+                GeometryReader { geometry in
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .aspectRatio(contentMode: fit ? .fit : .fill)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                }
+            } else if path == nil {
+                Label("選擇影片後顯示預覽", systemImage: "film")
+                    .foregroundStyle(.white)
+            } else if failed {
+                Label("無法產生預覽，請重新選擇影片", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.white)
+            } else {
+                ProgressView("正在載入預覽…").tint(.white).foregroundStyle(.white)
+            }
+        }
+        .aspectRatio(aspectRatio, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(path == nil ? "尚未設定影片預覽" : failed ? "影片預覽無法載入" : "影片靜態預覽")
+        .task(id: path) {
+            image = nil
+            failed = false
+            guard let path else { return }
+            do {
+                let result = try await Self.thumbnail(url: URL(fileURLWithPath: path))
+                try Task.checkCancellation()
+                image = result
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+    }
+
+    static func thumbnail(url: URL) async throws -> CGImage {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 960, height: 540)
+        defer { generator.cancelAllCGImageGeneration() }
+        let result = try await generator.image(at: .zero)
+        try Task.checkCancellation()
+        return result.image
+    }
+}

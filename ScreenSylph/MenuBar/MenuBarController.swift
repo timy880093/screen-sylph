@@ -1,12 +1,14 @@
 import AppKit
-import UniformTypeIdentifiers
 
+@MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let controller: WallpaperController
+    private let settingsWindow: SettingsWindowController
     private var status: NSStatusItem!
 
-    init(controller: WallpaperController) {
+    init(controller: WallpaperController, settingsWindow: SettingsWindowController) {
         self.controller = controller
+        self.settingsWindow = settingsWindow
         super.init()
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "play.rectangle.on.rectangle", accessibilityDescription: "ScreenSylph")
@@ -26,6 +28,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         menu.removeAllItems()
         menu.addItem(item("ScreenSylph"))
+        let settings = item("設定…", #selector(openSettings))
+        settings.keyEquivalent = ","
+        menu.addItem(settings)
         menu.addItem(.separator())
         for (index, screen) in NSScreen.screens.enumerated() {
             let key = displayKey(screen)
@@ -54,24 +59,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc func chooseVideo(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        let panel = NSOpenPanel()
-        panel.title = "選擇這台螢幕的 MP4 桌布"
-        panel.allowedContentTypes = [.mpeg4Movie]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        Task { @MainActor in
-            do {
-                try await controller.selectVideo(url, for: key)
-            } catch {
-                let alert = NSAlert()
-                alert.messageText = "無法使用這支影片"
-                alert.informativeText = error.localizedDescription
-                alert.runModal()
-            }
-        }
+        settingsWindow.chooseVideo(for: key)
     }
+
+    @objc func openSettings() { settingsWindow.show() }
 
     @objc func toggleFit(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
