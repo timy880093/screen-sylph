@@ -85,27 +85,30 @@ struct MediaIntegrationTests {
         }
     }
 
-    @Test func removalAndStopInvalidatePendingOperations() {
+    @Test(arguments: ["remove", "stop", "disconnect"])
+    func lifecycleInvalidatesRealPendingSelection(action: String) async throws {
         let settings = TestSettings()
-        let controller = WallpaperController(settings: settings.store)
-        let removed = controller.state.beginSelection(for: display)
-        controller.clearVideo(display)
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: removed))
-        #expect(settings.store.load().paths.isEmpty)
-        let stopped = controller.state.beginSelection(for: display)
-        controller.stop()
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: stopped))
-    }
-
-    @Test func disconnectedDisplayInvalidatesPendingOperation() {
-        let settings = TestSettings()
-        let controller = WallpaperController(settings: settings.store)
-        defer { controller.stop() }
-        let token = controller.state.beginSelection(for: display)
-        // 沒有已存影片，不會為目前工作桌面的螢幕建立視窗
-        controller.screensChanged()
+        let media = try MediaFixture()
+        let url = try await media.video()
+        var entered = false
+        var released = false
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            entered = true
+            try await waitFor("釋放生命週期驗證") { released }
+            try await WallpaperController.validateVideo(url)
+        })
+        let pending = Task { try await controller.selectVideo(url, for: display) }
+        defer { released = true; pending.cancel(); controller.stop() }
+        try await waitFor("生命週期驗證已進入") { entered }
+        switch action {
+        case "remove": controller.clearVideo(display)
+        case "stop": controller.stop()
+        default: controller.screensChanged()
+        }
+        released = true
+        try await pending.value
         #expect(controller.state.pending.isEmpty)
-        #expect(!controller.state.acceptSelection(path: "/late.mp4", for: display, token: token))
+        #expect(controller.state.paths.isEmpty)
         #expect(settings.store.load().paths.isEmpty)
     }
 
@@ -161,6 +164,7 @@ struct PlaybackWindowIntegrationTests {
         weak var oldWallpaper = wallpaper
         weak var oldPlayer = wallpaper?.player
         weak var oldWindow = wallpaper?.window
+        weak var oldItem = wallpaper?.player.currentItem
         try await waitFor("播放器 readyToPlay") { wallpaper?.player.currentItem?.status == .readyToPlay }
         #expect(wallpaper?.player.isMuted == true)
         #expect(wallpaper?.window.isVisible == true)
@@ -184,7 +188,7 @@ struct PlaybackWindowIntegrationTests {
         #expect(wallpaper?.player.items().isEmpty == true)
         #expect(wallpaper?.player.rate == 0)
         wallpaper = nil
-        try await waitFor("換片釋放舊物件") { oldWallpaper == nil && oldPlayer == nil && oldWindow == nil }
+        try await waitFor("換片釋放舊物件") { oldWallpaper == nil && oldPlayer == nil && oldWindow == nil && oldItem == nil }
         #expect(controller.wallpaper(for: key)?.player.rate == 0)
         #expect(controller.wallpaper(for: key)?.view.video.videoGravity == .resizeAspect)
         controller.togglePause()
@@ -194,12 +198,13 @@ struct PlaybackWindowIntegrationTests {
             weak var releasedWallpaper = current
             weak var releasedPlayer = current?.player
             weak var releasedWindow = current?.window
+            weak var releasedItem = current?.player.currentItem
             if stop { controller.stop() } else { controller.clearVideo(key) }
             #expect(current?.window.isVisible == false)
             #expect(current?.player.items().isEmpty == true)
             #expect(current?.player.rate == 0)
             current = nil
-            try await waitFor("移除或停止釋放物件") { releasedWallpaper == nil && releasedPlayer == nil && releasedWindow == nil }
+            try await waitFor("移除或停止釋放物件") { releasedWallpaper == nil && releasedPlayer == nil && releasedWindow == nil && releasedItem == nil }
             if !stop { try await controller.selectVideo(first, for: key) }
         }
     }
