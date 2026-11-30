@@ -91,6 +91,13 @@ final class MenuBarUITests: XCTestCase {
         app.menuItems["設定…"].click()
         XCTAssertTrue(window.waitForExistence(timeout: 5))
         XCTAssertEqual(window.buttons["settings.pause"].label, "繼續全部播放")
+        status.click()
+        app.menuItems["繼續全部播放"].click()
+        let resumed = NSPredicate(format: "label == %@", "暫停全部播放")
+        expectation(for: resumed, evaluatedWith: window.buttons["settings.pause"])
+        waitForExpectations(timeout: 5)
+        status.click()
+        XCTAssertTrue(app.menuItems["暫停全部播放"].exists)
     }
 
     private struct Environment: Decodable { let kind: String; let hostname: String }
