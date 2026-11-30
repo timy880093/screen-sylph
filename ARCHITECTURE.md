@@ -1,6 +1,6 @@
 # 現有架構
 
-目前為 Swift 5 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
+目前為 Swift 6 語言模式的 AppKit 選單列 App，使用 AVFoundation 播放，無第三方依賴
 正式 Xcode App target 與 `build.sh` 共用原始碼及 Info.plist，最低 macOS 15；命令列入口保留 Command Line Tools 支援
 Xcode 的 Debug 使用 `-Onone`，Release 與命令列使用 `-O`，兩者皆採本機 ad-hoc 簽署、不啟用 App Sandbox
 
@@ -19,7 +19,7 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
 | `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
 
-系統通知與選單動作在主執行緒操作狀態，非同步影片檢查在 MainActor 回寫
+系統通知、選單、設定介面與 AppState 在 MainActor 操作，非同步影片檢查完成後回到同一 actor 驗證 token
 選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
 每次選片有獨立識別，後續選片、移除、螢幕斷線或結束 App 會使舊結果失效，舊操作也不能清除新操作的等待狀態
 還原選片時維持只檢查檔案可讀性
@@ -36,8 +36,9 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移除、完整顯示與暫停操作交回既有 `WallpaperController`，AppKit 繼續負責視窗與系統通知
 `SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，穩定識別沿用 `displayKey`；關閉視窗移除 hosting view，重開取得最新狀態
 `VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer，不碰桌布播放；換片或關閉後的取消結果不套回畫面
+成功選片才更新記憶體內的 previewRevisions，讓同路徑替換內容也重建預覽；失敗或過期 token 不刷新，不新增設定 key
 只有當設定畫面出現獨立的編輯草稿、驗證或多個畫面專屬衍生狀態時，才新增該畫面的 ViewModel；SwiftUI 本身不要求 MVVM
-目前仍使用 Swift 5 語言模式，Swift 6 遷移由獨立分支處理
+CLI 與 Xcode 共用 Swift 6 模式；AppState、controller、視窗與介面位於 MainActor，真實影片驗證維持 nonisolated async 且只接收 URL
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
 上述責任分類與是否採用 MVVM 是本專案的取捨，並非 Apple 規定的唯一目錄或架構

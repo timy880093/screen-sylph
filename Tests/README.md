@@ -8,7 +8,7 @@ zsh scripts/test-xcode Unit         # 發布基準 Xcode 26.2、無 App host
 zsh scripts/test-xcode Integration  # 真實 AVFoundation、無視窗
 ```
 
-最低 macOS 15，維持 Swift 5 語言模式，不要求先做 Swift 6 遷移
+最低 macOS 15，CLI 與 Xcode 均使用 Swift 6 語言模式
 `ScreenSylph` scheme 的預設 Test 僅跑 Unit；Integration 與 UI 有獨立 scheme／test plan
 CLI 僅保留編譯／連結及舊設定載入 smoke；完整規則集中於 Swift Testing，不能以最佳化編譯 CLI 的 assert 測試
 完整 Xcode 執行 `zsh scripts/test-mutation`，在暫存副本移除過期選片保護，確認對應案例失敗、還原後通過，證據保存於 build/test-results
