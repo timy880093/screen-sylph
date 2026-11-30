@@ -145,6 +145,7 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 `test-xcode` 每次產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果，CI 上傳附件
 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
 UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
+UI 失敗 teardown 在終止測試 App 前附加 macOS、測試 bundle 可取得的 Xcode 建置與 XCTest 版本；只有 launch 已返回且測試 App 仍在前景／背景執行時，才附加該 App 的 AX `debugDescription`，不擷取桌面截圖或查詢其他 App。未啟動／已退出時保留環境附件與原失敗，不為取證重啟 App；實際附件內容與 AX 可存取性仍待隔離環境驗收
 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
 
 任務狀態與後續範圍統一維護於[導入計畫](../docs/plans/testing-adoption.md)，不因技術決策定案而勾選尚未驗收的實作

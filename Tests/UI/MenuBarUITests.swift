@@ -5,6 +5,7 @@ final class MenuBarUITests: XCTestCase {
     private var app: XCUIApplication!
     private var suite: String!
     private var guiAccess: GUIExclusiveAccess?
+    private var didLaunch = false
 
     override func setUp() async throws {
         try await MainActor.run {
@@ -24,14 +25,36 @@ final class MenuBarUITests: XCTestCase {
             app = XCUIApplication(bundleIdentifier: "local.timmy.mp4wallpaper.tests.app")
             app.launchEnvironment["SCREENSYLPH_TEST_SESSION"] = session
             app.launch()
+            didLaunch = true
         }
     }
 
     override func tearDown() async throws {
         await MainActor.run {
-            app?.terminate()
-            if let suite { UserDefaults.standard.removePersistentDomain(forName: suite) }
-            guiAccess = nil
+            defer {
+                app?.terminate()
+                if let suite { UserDefaults.standard.removePersistentDomain(forName: suite) }
+                guiAccess = nil
+            }
+            guard (testRun?.totalFailureCount ?? 0) > 0 else { return }
+            let bundle = Bundle(for: Self.self)
+            let environment = XCTAttachment(string: """
+                macOS: \(ProcessInfo.processInfo.operatingSystemVersionString)
+                測試建置 Xcode: \(bundle.object(forInfoDictionaryKey: "DTXcode") as? String ?? "不可取得")
+                測試建置 Xcode build: \(bundle.object(forInfoDictionaryKey: "DTXcodeBuild") as? String ?? "不可取得")
+                XCTest: \(Bundle(for: XCTestCase.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "不可取得")
+                測試 App launch 已返回: \(didLaunch)
+                """)
+            environment.name = "UI 失敗環境"
+            environment.lifetime = .keepAlways
+            add(environment)
+            // 不對未啟動或已退出的 App 解析 AX，也不另建其他 App 查詢
+            guard didLaunch, let app,
+                  app.state == .runningBackground || app.state == .runningForeground else { return }
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "測試 App AX"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
         }
     }
 
