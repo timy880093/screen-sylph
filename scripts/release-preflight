@@ -1,0 +1,42 @@
+#!/bin/zsh
+# 僅檢查本機前置條件，不簽章、不連線、不建立產物
+set -euo pipefail
+cd "${0:A:h:h}"
+source config/build.env
+[[ $# -eq 0 ]] || { print -u2 '用法：zsh scripts/release-preflight'; exit 1; }
+blocked=0
+fail() { print -r -- "阻擋：$1"; blocked=1; }
+export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer}
+if zsh scripts/worktree-setup --release; then
+  print '通過：發布工具鏈'
+else
+  fail '發布工具鏈不符合 config/build.env'
+fi
+for tool in notarytool stapler; do
+  xcrun --find "$tool" >/dev/null 2>&1 || fail "缺少 $tool"
+done
+# 不輸出 identity 名稱、雜湊或 Keychain 錯誤內容
+if identities=$(security find-identity -v -p codesigning 2>/dev/null); then
+  if [[ -n "${SIGNING_IDENTITY:-}" ]]; then
+    if [[ "$SIGNING_IDENTITY" != 'Developer ID Application: '* ]] || ! print -r -- "$identities" | grep -F -- "\"$SIGNING_IDENTITY\"" >/dev/null; then
+      fail '指定的有效 Developer ID Application identity 不存在'
+    else
+      print '通過：指定的有效 Developer ID Application identity 存在'
+    fi
+  elif print -r -- "$identities" | grep -F '"Developer ID Application: ' >/dev/null; then
+    print '通過：有有效 Developer ID Application identity；正式發布仍需指定 SIGNING_IDENTITY'
+  else
+    fail '沒有有效 Developer ID Application identity'
+  fi
+else
+  fail '無法讀取有效簽章 identity 清單'
+fi
+unset identities
+if state=$(git status --porcelain); then
+  [[ -z "$state" ]] || fail 'Git 工作目錄尚未提交'
+else
+  fail '無法檢查 Git 工作目錄'
+fi
+[[ ! -e "dist/$SS_APP_VERSION-$SS_BUILD_NUMBER" ]] || fail '同版本發布目錄已存在；不得覆寫'
+print '未驗證：私鑰存取權、公證 profile／服務、正式產物與實機驗收；本檢查通過不代表可以發布'
+exit "$blocked"
