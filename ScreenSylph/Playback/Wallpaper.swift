@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 
+@MainActor
 final class Wallpaper {
     let window: NSWindow
     let player = AVQueuePlayer()

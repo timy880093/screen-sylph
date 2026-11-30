@@ -1,5 +1,6 @@
 import Testing
 
+@MainActor
 struct AppStateTests {
     @Test func selectionResultsMustBelongToCurrentOperation() {
         let fixture = TestSettings()

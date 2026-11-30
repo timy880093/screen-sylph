@@ -1,6 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
+@MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let controller: WallpaperController
     private var status: NSStatusItem!

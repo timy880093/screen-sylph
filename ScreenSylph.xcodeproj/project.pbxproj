@@ -57,7 +57,7 @@
 		9F8BFC8D36E206DBD3E4039A = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("85E1C1333F650210E2366ADF", "925E78F4834DF0ACC3742E21", "F500102B580B118C6FE94529", "577468AF04223554A3647FE6", "2341CE982814C1CAE549EED9", "A22FC6318040FF77105CE94F",); runOnlyForDeploymentPostprocessing = "0"; };
 		3264725A84FAF0F7DD676084 = { isa = "XCConfigurationList"; defaultConfigurationIsVisible = "0"; defaultConfigurationName = "Debug"; buildConfigurations = ("F3CDF62628FA76F8BDE93F79", "F42C48FFCEA333B04DACD316",); };
 		18C4BA354C361322C2495043 = { path = "TestLaunchConfiguration.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
-		E6DE6C99132752C914FEF632 = { isa = "XCBuildConfiguration"; buildSettings = { CLANG_ENABLE_MODULES = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = "wholemodule"; SWIFT_OPTIMIZATION_LEVEL = "-O"; MACOSX_DEPLOYMENT_TARGET = "15.0"; SDKROOT = "macosx"; SWIFT_VERSION = "5.0"; }; name = "Release"; };
+		E6DE6C99132752C914FEF632 = { isa = "XCBuildConfiguration"; buildSettings = { CLANG_ENABLE_MODULES = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = "wholemodule"; SWIFT_OPTIMIZATION_LEVEL = "-O"; MACOSX_DEPLOYMENT_TARGET = "15.0"; SDKROOT = "macosx"; SWIFT_VERSION = "6.0"; }; name = "Release"; };
 		79364856785E7389429E0FC9 = { isa = "XCConfigurationList"; defaultConfigurationIsVisible = "0"; defaultConfigurationName = "Debug"; buildConfigurations = ("43353E8E5C41E36F147C5039", "DB2F2DEBAED3E6ACC0188F7D",); };
 		83A443DC934C457E963EFA70 = { isa = "PBXBuildFile"; fileRef = "773321A445AD66779F7B1AE9"; };
 		53A0A829A0A0014ECBAAB148 = { isa = "PBXBuildFile"; fileRef = "096ADF997EC34B0106930BD8"; };
@@ -76,7 +76,7 @@
 		3CE224E07ECE47710A70666E = { path = "main.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
 		0AB92157E05E42CB143A4190 = { isa = "PBXFrameworksBuildPhase"; buildActionMask = "2147483647"; files = (); runOnlyForDeploymentPostprocessing = "0"; };
 		9ECD90AF61AB4EA3363DBDC1 = { isa = "PBXBuildFile"; fileRef = "F46BDEDB3A7D21109A53FEE4"; };
-		89E1FD6268CC0F221A2BE178 = { isa = "XCBuildConfiguration"; buildSettings = { SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG"; ONLY_ACTIVE_ARCH = "YES"; CLANG_ENABLE_MODULES = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; MACOSX_DEPLOYMENT_TARGET = "15.0"; SWIFT_VERSION = "5.0"; SDKROOT = "macosx"; }; name = "Debug"; };
+		89E1FD6268CC0F221A2BE178 = { isa = "XCBuildConfiguration"; buildSettings = { SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG"; ONLY_ACTIVE_ARCH = "YES"; CLANG_ENABLE_MODULES = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; MACOSX_DEPLOYMENT_TARGET = "15.0"; SWIFT_VERSION = "6.0"; SDKROOT = "macosx"; }; name = "Debug"; };
 		2F70E9C1A060D0B325589239 = { path = "ScreenSylphUnitTests.xctest"; isa = "PBXFileReference"; includeInIndex = "0"; explicitFileType = "wrapper.cfbundle"; sourceTree = "BUILT_PRODUCTS_DIR"; };
 		2CD6DE8867645C0DFC21EA06 = { path = "Displays"; isa = "PBXGroup"; children = ("F873997C25F5F9E609D716DE", "096ADF997EC34B0106930BD8",); sourceTree = "<group>"; };
 		709D7C9365C962D7250E81ED = { isa = "XCConfigurationList"; defaultConfigurationIsVisible = "0"; defaultConfigurationName = "Debug"; buildConfigurations = ("F1A826AB1836E9604757EAF3", "885E7556BA629D42CC7D2D9B",); };

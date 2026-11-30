@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 final class AppState {
     var paths: [String: String]
     var fits: [String: Bool]
