@@ -1,5 +1,8 @@
 # 高星數 macOS App 結構比較
 
+本文件是 2026-11-29 的歷史研究，保留當時的固定 commit 證據，不代表目前程式規模或待辦清單
+現行採用結論見 [ARCHITECTURE 的已採用決策](../../ARCHITECTURE.md#已採用的開發決策)，測試操作見 [Tests/README](../../Tests/README.md)，交付與未驗收狀態見[測試導入計畫](../plans/testing-adoption.md)
+
 查詢日期：2026-11-29
 範圍：6 個與選單列、顯示器、影片或 SwiftUI 介面相關的公開 App，檢查預設分支原始碼、目錄與 Xcode 設定
 星數取自當日 GitHub repository API，是篩選依據而非架構品質評分；下方原始碼連結固定至查詢時的 commit
@@ -23,44 +26,16 @@ Plash 雖有 4,046 stars、產品用途接近，但[查詢時的公開樹](https
 - Stats 有 [`Tests` unit-test target](https://github.com/exelban/stats/blob/fa4235cd83f19f05d9369dd10c3d2ca8ab880fc6/Stats.xcodeproj/project.pbxproj)，[`KitTests`](https://github.com/exelban/stats/blob/fa4235cd83f19f05d9369dd10c3d2ca8ab880fc6/Tests/Kit.swift) 以 XCTest 檢查版本比較與單位格式等規則；CodeEdit 的 [`CodeEditTests/Features/`](https://github.com/CodeEditApp/CodeEdit/tree/fa2aebd86373211c78626074b53ab75010767575/CodeEditTests/Features) 對應功能組織測試
 - Aerial 雖有測試 target 與 `Tests/`，但 [`PreferencesTests.swift`](https://github.com/JohnCoates/Aerial/blob/6b4aa82ab3d5e247a198d86c3d645fcf68c98fec/Tests/PreferencesTests.swift) 整段測試被註解；不能用資料夾存在推論測試有效，也未在本次執行這些外部專案的測試
 
-## 對 ScreenSylph 的建議
+## 當時建議與後續採用結論
 
-以下是依目前 9 個 Swift 來源檔、共 327 行（不含測試），以及下一階段設定介面需求所作的專案判斷，不是外部專案的共同規定，也尚未實作
+當時以 9 個 Swift 來源檔、共 327 行（不含測試）及尚未實作的設定介面為前提；這些是歷史背景，不是現況統計或外部專案的共同規定
 
-採淺層的功能／責任分組，保留單一 App target。最有價值的目錄調整是將 `Displays/` 與 `Playback/` 收攏成 `Wallpaper/`：目前 `WallpaperController` 不只管理顯示器，也協調選片驗證、設定保存與播放，放在 Displays 容易誤導責任邊界；`DisplayIdentity` 目前供桌布與螢幕選單共用，暫不必另立系統共用層
+2026-12-01 定案後，建議的處理如下；不另建立搬移任務，完整責任與抽象條件只維護於 ARCHITECTURE
 
-```text
-ScreenSylph/
-├── App/
-│   ├── main.swift
-│   ├── AppDelegate.swift
-│   └── AppState.swift
-├── MenuBar/
-│   └── MenuBarController.swift
-├── Wallpaper/
-│   ├── WallpaperController.swift
-│   ├── Wallpaper.swift
-│   ├── VideoView.swift
-│   └── DisplayIdentity.swift
-├── Settings/
-│   └── SettingsStore.swift
-└── Resources/
-    └── Info.plist
-```
-
-- `AppState` 暫留 App：共用狀態已有明確位置，不為對齊別人的命名而改型別或新增一層 Model
-- `SettingsStore` 現在可維持原位；下一階段真正新增 Settings 畫面時，再將儲存移至 `Persistence/SettingsStore.swift`，讓 `Settings/` 聚焦畫面。這是語意選擇，Ice 將設定 managers 與 panes 放在同一功能底下也成立
-- `Resources/Info.plist` 不必移動；目前只有一份共用設定，沒有依環境／多產品拆出 `Configuration/` 與一組 xcconfig 的需求
-- 不新增 `Features/`、`Core/`、`Shared/` 空殼層，不引入 package、TCA 或依賴注入框架；目前功能數量與重用需求不足以抵銷維護成本
-- MVVM 採畫面需要時局部加入：後續設定畫面若有編輯草稿、獨立驗證或複雜衍生狀態，再設 SettingsViewModel；桌布視窗、螢幕事件與播放器資源管理仍由 controller 負責
-
-目錄收攏時必須同步更新 `scripts/test` 中的 `Displays/`、`Playback/` 固定路徑、Xcode group／檔案參照與 ARCHITECTURE 目錄表；`build.sh` 的遞迴來源搜尋可保留，搬移後仍須重跑建置與測試
-
-實作優先順序：正式的 `ScreenSylphTests` target 與分責任測試檔，高於純粹更名；其次才是 Wallpaper 目錄收攏；同步 Xcode 資料夾則依新增檔案漏加 target 與協作衝突的實際情況採用。這些建議不取代 ROADMAP 的排程，也不改變既有 Bundle ID、設定 key、顯示器識別與命令列建置要求
-
-正式測試 target 的設計依 ROADMAP 第 3 階段採 Swift Testing 驗證規則、XCTest 驗證 UI，沿用既有測試案例並保留 `scripts/test` 的 CLT 入口；目前 CI 已有完整 Xcode 建置。單一 App target 不排斥另外建立 test target，也不預設必須抽出 package
-
-導入時需先決定無宿主測試或 App 宿主測試的來源與啟動配置；測試設定使用獨立 UserDefaults 網域。若測試會啟動 App，還須隔離啟動還原流程，避免讀取正式選片並開始播放。此行為尚未建立 test target 實測，不視為已完成的隔離保證
+- 已採用：淺層責任分組、AppState 共用狀態、小型 controller 與按實際需求增加抽象；不導入整套 MVVM 或架構框架
+- 未採用：將 `Displays/` 與 `Playback/` 合併為 `Wallpaper/`，以及把 `SettingsStore` 移至 `Persistence/`；現行決策沿用既有目錄，設定畫面與儲存同屬 `Settings/`，兩項搬移均非承諾欠項
+- 已交付：SwiftUI／Observation 設定介面、Swift 6、無宿主 Swift Testing targets、獨立 test plans 與 CLI 入口；測試 App 使用獨立設定，未為測試拆 package
+- 仍待驗收：GUI 啟動／中斷清理、播放器生命週期與硬體行為；test targets 已建立不等於隔離 GUI 或產品驗收通過，狀態以測試導入計畫為準
 
 ## 資料邊界
 

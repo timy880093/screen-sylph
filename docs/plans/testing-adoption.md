@@ -27,9 +27,9 @@
 以上為官方能力與本專案取捨，並非 Apple 規定必須採用某個目錄、MVVM 或測試數量比例
 不為測試引入架構框架或獨立 package；只在真實案例需要控制外部依賴時，以少量初始化參數或 closure 增加替換點
 
-## 目標結構與執行邊界
+## 現有結構與執行邊界
 
-以下目錄與 targets 已建立於測試架構分支；是否驗收完成以 checkbox 與下方實作狀態為準
+以下目錄與 targets 已合入 main；是否驗收完成以 checkbox 與下方實作狀態為準
 
 ```text
 Tests/
@@ -45,7 +45,7 @@ TestPlans/
   UI.xctestplan
 ```
 
-| 測試集合 | 預定 target／工具 | 執行環境 | 預設啟用 |
+| 測試集合 | 現有 target／工具 | 執行環境 | 預設啟用 |
 |---|---|---|---|
 | CLI smoke | 現有 swiftc 腳本 | CLT、本機或 CI | 是；保留命令列建置能力 |
 | Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode、本機或 CI | 是；不啟動 AppDelegate 或桌布 |
@@ -54,9 +54,8 @@ TestPlans/
 | UI | ScreenSylphUITests／XCTest，測試專用 App configuration | VM 內已登入的 GUI session 或專用測試 Mac | 否；通過環境前置檢查才執行 |
 | 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
-Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正式 App；先以小實驗確認編譯與執行方式，不為了 `@testable import` 預先抽 package
-整合宿主不得自動還原正式設定或建立正式桌布；是否需要宿主由 I1 實測決定
-搬移 `Tests/main.swift` 時同步更新 `scripts/test`、Xcode references、CI 與文件路徑
+Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime 仍待 I1 實測
+CLI 入口已移至 `Tests/CLI/main.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
 
 ## 任務與完成定義
 
@@ -151,7 +150,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 驗收：`python3 scripts/test-gates-test.py` 重現正常結果、suite 遺漏但其他案例成功、空 suite／skip／fail 與已提交空白錯誤；實際格式與必要 suite 執行由 PR CI 的 Xcode 26.2 結果確認
   - 證據：[CI run 46486010720](https://github.com/timy880093/screen-sylph/actions/runs/46486010720)（實作 `2b0a570`，macOS 15.8.2／Xcode 26.2）：`build`／`integration`、Unit 9 項、Integration 三輪各 11 項、mutation 與自測通過；附件保存真實 summary／tests JSON 與 xcresult，案例數僅記錄結果，不作固定門檻
   - 本機 macOS 15.7.4／CLT Swift 6.2.3：`zsh build.sh`、`zsh scripts/test`、4 項自測與 `git diff --check` 通過，共享專案設定未被忽略；完整 Xcode 由上述 CI 驗證。wt-review 獨立 tech lead＋QA 審查無 blocking finding，合併仍核對 [PR 最新 checks](https://github.com/timy880093/screen-sylph/pull/18/checks)
-  - 本次不執行 GUI、硬體或本機映像操作；C2 保護設定與其餘未驗收項目維持未完成
+  - C1 未執行 GUI、硬體或本機映像操作；C2 後續交付見下項，其餘未驗收項目維持未完成
 - [x] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：C2 保護設定 worker｜交付：[PR #19](https://github.com/timy880093/screen-sylph/pull/19)
   - 2026-12-01 02:53（Asia/Taipei）讀回 main：required checks 由 `[(build,15368)]` 變為 `[(build,15368),(integration,15368)]`，兩者皆綁定 GitHub Actions；來源由 main `6835069` 的 check-runs 核對
   - 僅以 [追加端點](https://docs.github.com/en/rest/branches/branch-protection#add-status-check-contexts) `POST /repos/timy880093/screen-sylph/branches/main/protection/required_status_checks/contexts` 送出 `{"contexts":["integration"]}`，不回寫整份 checks，以免覆蓋並行新增項目
@@ -159,7 +158,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
   - 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
   - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
-- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：V1 preview worker｜初版：[PR #21](https://github.com/timy880093/screen-sylph/pull/21)
+- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：V1 preview worker｜部分交付：[PR #21](https://github.com/timy880093/screen-sylph/pull/21)／[PR #23](https://github.com/timy880093/screen-sylph/pull/23)
   - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
   - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
   - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
@@ -167,7 +166,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 已補本機 probe 證據：函式結束、已進入 callback 全部結束、generator 確實被觀察後弱參照歸零；記錄取消到各觀察點的時間，不設效能門檻，正式測試仍須最新 PR CI 驗證
   - 未完成：底層取消停止延遲與解碼器資源量測；自然完成時間及 generator 不再存活不能直接替代這些證據，保留在 V1，不轉移給 H3。具體結果及可由 hosted CI 重現的範圍見[設定介面驗收](../qa/settings-interface.md#生成中取消的證據邊界)
 
-先完成 C1／C2／V1；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
+C1／C2 已完成，接續補齊 V1 未驗收部分；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度
