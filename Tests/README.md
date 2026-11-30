@@ -84,8 +84,8 @@ GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署
 
 ## 規範與自動強制的落差
 
-2026-12-01 唯讀查核 GitHub：main branch protection 只要求 `build`、strict 為 false，rulesets 為空；本次文件修改不變更遠端設定
-維護者需在 Settings → Branches 的 main 保護規則保留原有保護並加入 GitHub Actions 的 `integration` required check。完成前，合併者必須人工確認兩個 job 都成功，不能聲稱已由平台強制全部門檻
+2026-12-01 已讀回 GitHub main branch protection：`build` 與 `integration` 都是 required checks，均綁定 GitHub Actions（app_id `15368`），管理員同樣受保護；strict 維持 false，rulesets 為空
+平台已強制兩個 job；合併前仍須核對最新待合併版本的成功結果，目標分支更新後的重驗責任與非 CI 驗收仍依上方規範。遠端變更與保護保留證據見[測試導入計畫 C2](../docs/plans/testing-adoption.md#定案後收尾順序)
 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
 
 `test-xcode` 使用 `xcresulttool get test-results summary` 與 `tests` JSON，拒絕零案例／skip／fail，並確認上表 Unit／Integration 必要 suite 各有案例且皆通過，不固定總案例數
