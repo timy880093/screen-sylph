@@ -1,5 +1,8 @@
 # 測試基礎整合驗證
 
+本文件保留 PR #12 的歷史驗證；Swift 6 與 Observation 設定介面已由 [PR #16 後續整合](settings-playback-integration.md)，下方語言模式、案例數與 CI 結果僅代表 PR #12 當時基準
+現行操作依 [Tests/README](../../Tests/README.md)，完成狀態依[測試導入計畫](../plans/testing-adoption.md)；設定介面與測試基礎已實作不代表 GUI／硬體驗收完成
+
 ## 基準與範圍
 
 - PR：[#12](https://github.com/timy880093/screen-sylph/pull/12)；owner：核心結構與測試 worker；整合分支 `refactor/integrate-testing-foundation`
@@ -29,10 +32,10 @@
 CI 實際為 macOS 15.8.2（24H232）、arm64，使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
 本機未執行 `tests/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定
 
-## 後續可用介面與缺口
+## PR #12 當時的交接介面與缺口
 
 - SwiftUI：沿用 `AppState` 的 paths／fits／errors／pending／paused／sleeping，以及 controller 的 selectVideo／toggleFit／togglePause／clearVideo；尚未導入 Observation
-- Swift 6：目前為 Swift 5；非同步選片由 MainActor 執行，狀態與 controller 尚未全面 actor 隔離，不宣稱並行遷移完成
+- Swift 6：當時為 Swift 5；非同步選片由 MainActor 執行，狀態與 controller 尚未全面 actor 隔離，不宣稱並行遷移完成
 - 播放器測試：`WallpaperController(settings:validateVideo:)` 可控制驗證完成順序；正式預設仍為真實 AVFoundation；`MediaFixture` 提供 UUID 合成媒體目錄
 - P2 已有非 GUI session、sentinel 與清理規則案例；實際 App 的 GUI 啟動、中斷、重啟仍需隔離環境
 - 未驗收：實際換片／暫停／重啟、拔插螢幕、睡眠喚醒、Spaces、Stage Manager、桌面滑鼠穿透、播放器循環與資源釋放、正式簽章公證及硬體效能

@@ -60,7 +60,7 @@ SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
 上述責任分類與抽象條件是本專案的取捨，並非 Apple 規定的唯一架構；並行設定依 [Swift SE-0461](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md)，不以工具鏈版本推測 feature flag 已啟用
-高星數 App 的原始碼比較與尚未實作的調整建議見[結構研究](docs/research/swift-app-structure.md)
+高星數 App 的固定版本比較與當時建議見 [2026-11-29 歷史研究](docs/research/swift-app-structure.md)；採用與未採用的結論以上方現行決策為準，不將歷史建議視為待辦
 
 ## 設定與檔案
 
