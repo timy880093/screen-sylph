@@ -11,6 +11,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
 ```
 
 檢查項目：macOS、既有標記格式／hostname、目前 console 使用者、非 root、完整 Xcode 入口及 foundation 腳本是否存在
+CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上述自我測試，不執行 GUI preflight 或 GUI 測試
 回傳 0 僅表示這些配置吻合；不能證明 VM／專機身份、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
 標記與環境變數都只是操作確認，不是安全邊界；工具不接受替換標記路徑或偽造 hostname 的參數
 

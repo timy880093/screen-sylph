@@ -30,7 +30,14 @@ jobs:
         run: zsh scripts/worktree-setup --release
       - name: 腳本語法與空白
         run: |
-          for script in build.sh scripts/* tests/*.sh; do zsh -n "$script"; done
+          for script in build.sh scripts/* tests/*.sh; do
+            [[ -f "$script" ]] || continue
+            case "$script" in
+              *.py) python3 -m py_compile "$script" ;;
+              *) zsh -n "$script" ;;
+            esac
+          done
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
           git diff --check
           if git check-ignore config/build.env; then exit 1; fi
       - name: 原生建置
