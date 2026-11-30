@@ -1,0 +1,58 @@
+# 隔離 GUI runner 操作與交接
+
+## 交付邊界
+
+本次僅交付 P3／UI3 的唯讀配置檢查與操作指南，沒有建立隔離環境、UI job 或完成產品流程驗收，P3／UI3 仍為未完成
+一般本機執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
+
+```sh
+python3 scripts/gui-preflight.py
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
+```
+
+檢查項目：macOS、既有標記格式／hostname、目前 console 使用者、非 root、完整 Xcode 入口及 foundation 腳本是否存在
+CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上述自我測試，不執行 GUI preflight 或 GUI 測試
+回傳 0 僅表示這些配置吻合；不能證明 VM／專機身份、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
+標記與環境變數都只是操作確認，不是安全邊界；工具不接受替換標記路徑或偽造 hostname 的參數
+
+## 環境管理者準備與還原
+
+| 步驟 | 必要證據與限制 |
+|---|---|
+| 分配環境 | 提供專用 Mac 資產編號或既有 macOS VM 客體編號、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
+| 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟；專機僅清理明確屬於測試的資料，不重置整台 Mac |
+| 工具鏈 | 客體／專機內備妥 macOS 15+、完整 Xcode 16+，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；精確最低版本矩陣仍待測試基礎驗收 |
+| GUI 與權限 | 在該環境登入專用帳號，確認 GUI 可操作；管理者只在該環境核准測試需要的自動化權限，不改宿主安全、鎖定、睡眠或輔助使用設定 |
+| 隔離證據 | 記錄 App 與 XCTest runner 都在同一客體／專機執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
+| 標記 | 隔離確認後才依 foundation 的 `Tests/README.md` 配置 `/Users/Shared/ScreenSylphUITestEnvironment.json`；不得在工作 Mac 建立標記來使檢查通過 |
+| runner | 建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
+| 互斥 | 每個 GUI 環境只配置一個 runner service；以環境 ID 作為所有 GUI jobs 共用的 concurrency group，`cancel-in-progress: false`；人工測試須先停止派工並確認無執行中 job，再獨占該環境 |
+
+互斥規則目前是部署要求，尚無 workflow 或全機鎖實作；既有 `test-xcode UI` 可直接呼叫，不能宣稱腳本已防止跨終端並行
+開始前確認沒有其他 GUI 測試；若無法確認排他使用，維持 blocked
+不在持有持久權限的 self-hosted runner 自動執行未受信任 PR，第一階段僅人工審核 commit 後觸發
+
+## 首次執行與結果
+
+1. 將測試基礎與本工具整合至同一 commit，在隔離環境內跑唯讀檢查；版本與權限仍需人工核對
+2. 只有環境管理者完成上述驗收及互斥確認後，才在該環境內依 `Tests/README.md` 執行 `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`
+3. 保存 commit、環境 ID／基線、macOS／Xcode、起迄時間、命令、退出碼與 `build/test-results/*.xcresult`；截圖只含合成素材與測試桌面，失敗記錄 AX tree 或存取阻擋原因
+4. 首次失敗不以重試覆蓋；連續三次獨立通過才記為初始穩定性證據，零案例／全部 skip 不能算通過；目前 UI smoke 不代表原生選片或完整流程完成
+5. 正常結束確認測試 App 已退出；中斷時由管理者僅結束該次測試程序，按本次 session UUID 定向處理測試網域與素材，保留結果，不使用全域 kill 或刪除正式設定
+6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，專機先盤點殘留，不自動重置或繼續測試
+
+缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
+睡眠、鎖定、Spaces、Stage Manager、實體拔插與 GPU 效能另由專用實機驗收；本工具與 VM smoke 均不能替代
+
+## 本次盤點與阻擋（2026-11-30）
+
+- 分支基準：`origin/main` 的 `3b8369c`，參照 `origin/feat/testing-foundation` 的 P3／UI3 與 `Tests/README.md`；後續由主整合者接合，不修改共同計畫
+- 本機為 arm64、macOS 15.7.4（24G517），選用 `/Library/Developer/CommandLineTools`；`xcrun xcodebuild -version` 回傳 72，沒有可用完整 Xcode
+- 本機未有隔離標記；PATH 未找到 `tart`、`prlctl`、`VBoxManage`，兩個 Applications 目錄未見 UTM／Parallels／VMware；僅代表本次檢查範圍未發現可用 macOS VM，不代表遠端設備不存在
+- GitHub repository runners API 回傳 `total_count: 0`，未提供專機／VM 的管理者、資產 ID 或連線資料；遠端環境未驗證，不能將工作 Mac 當替代環境
+- 已交付：唯讀配置檢查、記憶體資料自我測試、操作與還原交接步驟
+- 執行證據：`PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py` 三組測試通過，`python3 scripts/gui-preflight.py` 回傳 2 並列出阻擋，`zsh build.sh` 通過 native development 產物驗證；`git diff --check` 通過，共享專案與 `config/build.env` 未被忽略
+- 阻擋：實際專機／VM、完整 Xcode、GUI 權限與同環境證據、互斥部署及 foundation 整合；本分支尚無 `scripts/test-xcode`
+- 未驗收：任何 GUI 執行、實際權限提示、UI job／互斥效果、中斷清理／還原與三次穩定性；沒有操作宿主桌面或建立隔離標記
+
+環境交接後需補上資產／基線 ID、管理者、版本、runner 標籤、互斥配置、執行結果附件與未測原因，再由主整合者更新共同計畫；不要僅因本文件合併勾選 P3／UI3
