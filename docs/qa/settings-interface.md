@@ -35,11 +35,13 @@
 
 ## 生成中取消的證據邊界
 
-- `cancellationAfterFrameProcessingStartsRejectsThumbnail` 使用 `MediaFixture.video()` 的 64 × 48 合成影片，先經相同 Core Image composition 與產品函式成功取得影格，再進行取消組
-- 開始證據是 AVFoundation 呼叫影格處理 callback；callback 以有限閘門保留尚未完成的影格，測試確認函式未完成才 `Task.cancel()`，接著放行原影格。不是在呼叫前取消，也不靠固定 sleep 猜進度
-- 開始及放行後完成各有 5 秒條件式期限；callback 最多等待 15 秒，失敗清理也會放行。取消組只接受 `CancellationError`，解碼錯誤、callback 逾時或成功回傳影格均不能算通過
-- 產品只增加預設 nil 的 composition 參數作為測試接點，`image(at:)`、尺寸設定、取消檢查及 defer 清理維持原邏輯；無新增播放器、設定或框架
-- 本機 CLT：`zsh build.sh`、`zsh scripts/test` 通過；另以 ignored `build/v1-evidence` 的 assert probe 實際執行相同合成素材／callback 閘門，控制組與明確取消結果通過。暫存副本移除 `thumbnail` 的 `Task.checkCancellation()` 後，同 probe 以 `notCancelled` 失敗，能攔截回傳取消結果的回歸。此 probe 不替代 Swift Testing，完整 Xcode 26.2 Unit／Integration 由 [PR #21 CI](https://github.com/timy880093/screen-sylph/pull/21/checks) 驗證，真實 xcresult／summary／tests JSON 保存在 CI 附件，合併須核對最新 head 的兩項 required checks
-- 已證明放行後產品函式有期限地結束且不回傳取消結果；原有 defer 會呼叫 `cancelAllCGImageGeneration()`，但未量測取消到解碼停止的延遲，也未觀察 generator／解碼器資源實際釋放。不宣稱立即停止或存在洩漏，V1 保留未完成
-- UI2 的載入中關閉／換片後不發布舊縮圖，以及關閉畫面的資源釋放仍需 QA 在已配置 VM／專用 Mac 驗收；本次不操作工作桌面
-- wt-review：獨立 tech lead／Swift 並行與資深 QA review 無 blocking finding；QA 建議的負向 probe 已執行，未以 review 代替 CI 或 GUI 驗收
+- `cancellationAfterFrameProcessingStartsRejectsThumbnail` 使用 `MediaFixture.video()` 的 1920 × 1080 合成影片，先經相同 Core Image composition 與產品函式成功取得 960 × 540 影格，再進行取消組
+- AVFoundation 真實影格 callback 內直接呼叫 `Task.cancel()`，接著正常 `finish` 原影格；此時函式還在等待 `image(at:)`。取消 handle 在 MainActor yield 前裝入，未使用人工閘門／放行或固定 sleep 猜進度
+- 取消組只接受 `CancellationError`；另外確認已進入的 callback 全部結束、實際觀察過 generator 的弱參照歸零。生成與生命週期各沿用 5 秒測試期限，防止卡住／持有回歸，不是效能 SLA；逾時、解碼錯誤或成功回傳取消影格均失敗
+- 產品保留原有 `image(at:)`、取消檢查與 defer 清理，只增加預設不執行工作的生成結束觀察 closure。弱參照在生成結束後才交給 MainActor 測試觀察，避免把非 Sendable 的 generator 提前跨隔離域共用
+- 日誌記錄取消到函式結束、callback 結束及弱參照歸零的觀察上界；觀察上界包含輪詢及斷言時間，不可當精準解碼器釋放時間。callback 結束是測試提供的影格處理工作結束，弱參照歸零只證明 `AVAssetImageGenerator` 物件不再存活
+- 本機 CLT 暫存 probe：先在產品副本的生成結束處加入弱參照觀察，無閘門的三次取消到函式結束為 6.94／3.61／3.83 ms，callback 均結束且弱參照歸零；正式邏輯 probe 同樣通過。值僅為這個合成素材的觀察，未據此制定回歸門檻
+- 負向 probe：暫存副本移除 `thumbnail` 的取消檢查會以 `notCancelled` 失敗；刻意額外持有 generator 則因弱參照未歸零而逾時。原始產品碼還原後通過，探針／原始輸出只保留在 ignored `build/v1-lifecycle`
+- 本機 `zsh build.sh`、`zsh scripts/test` 通過；完整 Xcode 26.2 Unit／Integration 由 PR CI 執行，需核對最新 head 的 required checks、三輪真實結果與 CI 附件，CLT probe 不替代 Swift Testing。上述案例無 App host／視窗，可在既有 hosted macOS CI 重現，不需專用硬體
+- V1 已補生成中取消與可觀察物件生命週期證據，但總項仍未完成：底層取消停止延遲與解碼器資源量測尚未驗收，未證明底層解碼器全部資源釋放，也不宣稱立即停止或洩漏。底層停止延遲缺口仍留在 V1；H3 另負責長時間資源趨勢，UI2 載入中關閉／換片後不發布舊縮圖及畫面釋放仍需核准 VM／專用 Mac 驗收
+- wt-review 的 tech lead／Swift 並行與 QA 均未發現程式 blocking；驗收狀態 finding 已修正，依原 V1 合約保留總項未完成，不另加「必須主動中斷解碼」的產品需求

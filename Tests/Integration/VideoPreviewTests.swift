@@ -75,64 +75,88 @@ struct VideoPreviewTests {
 
     @Test func cancellationAfterFrameProcessingStartsRejectsThumbnail() async throws {
         let media = try MediaFixture()
-        let url = try await media.video()
-        // 控制組先走相同素材、composition 與產品函式，排除測試接點本身無法生成影格
+        let url = try await media.video(width: 1920, height: 1080)
+        // 同素材先成功生成；取消組在真實 callback 內取消，不以人工放行時間充當停止延遲
         for cancel in [false, true] {
-            let gate = PreviewFrameGate()
-            defer { gate.release() }
-            let asset = AVURLAsset(url: url)
+            let observation = PreviewFrameObservation()
+            let lifetime = PreviewGeneratorLifetime()
             let composition = try await AVVideoComposition.videoComposition(
-                with: asset, applyingCIFiltersWithHandler: { request in
-                    gate.process(request)
+                with: AVURLAsset(url: url), applyingCIFiltersWithHandler: { request in
+                    observation.process(request, cancel: cancel)
                 })
-            var completed = false
+            var completedAt: ContinuousClock.Instant?
             let task = Task { @MainActor in
-                defer { completed = true }
-                return try await VideoPreview.thumbnail(url: url, composition: composition)
+                defer { completedAt = .now }
+                return try await VideoPreview.thumbnail(url: url, composition: composition) {
+                    lifetime.observe($0)
+                }
             }
+            // Task 同在 MainActor，尚未 yield；callback 開始前必定已裝入取消 handle
+            observation.setTask(task)
             defer {
                 task.cancel()
-                gate.release()
+                observation.setTask(nil)
             }
-            try await waitForPreview("影格處理開始") { gate.started }
-            try #require(!completed, "取消前生成必須仍在進行")
-            if cancel { task.cancel() }
-            gate.release()
-            try await waitForPreview("放行影格後生成結束") { completed }
+            try await waitForPreview("生成結束") { completedAt != nil }
+            let completed = try #require(completedAt)
             if cancel {
                 await #expect(throws: CancellationError.self) { _ = try await task.value }
             } else {
                 let image = try await task.value
-                try #require(image.width == 64 && image.height == 48)
+                try #require(image.width == 960 && image.height == 540)
             }
+            try #require(lifetime.observed, "必須實際觀察過 generator，不能把未收到參照當作已釋放")
+            try await waitForPreview("callback 結束與 generator 弱參照釋放") {
+                observation.callbacksFinished && lifetime.generator == nil
+            }
+            if let cancelled = observation.cancelledAt {
+                // 僅記錄量測值，不把合成素材單次耗時當成解碼停止或效能門檻
+                print("預覽取消：函式結束 \(cancelled.duration(to: completed))；callback 全部結束 \(cancelled.duration(to: observation.lastCallbackEndedAt!))；弱參照釋放觀察上界 \(cancelled.duration(to: .now))")
+            }
+            #expect((observation.cancelledAt != nil) == cancel)
         }
     }
 }
 
-// callback 由 AVFoundation 呼叫；僅在解出真實影格後設閘，不阻塞 MainActor
-private final class PreviewFrameGate: Sendable {
-    private let state = Mutex((started: false, released: false))
-    private let group = DispatchGroup()
+private final class PreviewFrameObservation: Sendable {
+    private struct State {
+        var task: Task<CGImage, any Error>?
+        var started = 0
+        var ended = 0
+        var cancelledAt: ContinuousClock.Instant?
+        var lastCallbackEndedAt: ContinuousClock.Instant?
+    }
+    private let state = Mutex(State())
 
-    init() { group.enter() }
-    var started: Bool { state.withLock { $0.started } }
+    func setTask(_ task: Task<CGImage, any Error>?) { state.withLock { $0.task = task } }
+    var cancelledAt: ContinuousClock.Instant? { state.withLock { $0.cancelledAt } }
+    var lastCallbackEndedAt: ContinuousClock.Instant? { state.withLock { $0.lastCallbackEndedAt } }
+    var callbacksFinished: Bool { state.withLock { $0.started > 0 && $0.started == $0.ended } }
 
-    func process(_ request: AVAsynchronousCIImageFilteringRequest) {
-        state.withLock { $0.started = true }
-        // 有限等待讓測試失敗或取消時也不會永久佔住 AVFoundation callback
-        guard group.wait(timeout: .now() + 15) == .success else {
-            request.finish(with: MediaFixture.FixtureError.timeout)
-            return
+    func process(_ request: AVAsynchronousCIImageFilteringRequest, cancel: Bool) {
+        state.withLock {
+            $0.started += 1
+            if cancel, $0.cancelledAt == nil {
+                $0.cancelledAt = .now
+                $0.task?.cancel()
+            }
         }
         request.finish(with: request.sourceImage, context: nil)
-    }
-
-    func release() {
         state.withLock {
-            guard !$0.released else { return }
-            $0.released = true
-            group.leave()
+            $0.ended += 1
+            $0.lastCallbackEndedAt = .now
         }
+    }
+}
+
+@MainActor
+private final class PreviewGeneratorLifetime {
+    private(set) weak var generator: AVAssetImageGenerator?
+    private(set) var observed = false
+
+    func observe(_ generator: AVAssetImageGenerator) {
+        self.generator = generator
+        observed = true
     }
 }
 
