@@ -116,6 +116,8 @@ CLI 入口已移至 `Tests/CLI/main.swift`，由 `scripts/test` 編譯；現行�
   - 預覽回歸：檔案放回原路徑或同路徑內容替換後重新選片，畫面確實刷新；載入中關閉／換片不發布舊縮圖
   - 驗收：實際經選單／對話框動作，核對可見狀態與必要播放證據；只保存合成影片與測試桌面的截圖；逾時停止該例並清理測試 App
 - [ ] UI3 建立專用 UI job 與操作指南｜責任：CI／QA｜依賴：UI2
+  - 工具交付：手動 `ui-gui.yml`、共用 GUI concurrency、工具鏈核對、每輪日誌與既有結果門檻；[操作契約](../qa/isolated-gui-runner.md#手動-ui-job-操作契約)明定 SHA 審查與首次失敗停止
+  - 尚未部署或觸發：缺少隔離 VM／專機；UI1／UI2 完整流程、實際 UI job 互斥、失敗附件與三輪穩定性均未驗收，本項與依賴維持未勾選
   - 先手動觸發於隔離 runner，確認穩定再考慮 PR 自動執行；未受信任 PR 不自動在有持久權限的 self-hosted runner 執行
   - 驗收：同一 GUI session 不並行跑多份測試，失敗有 `.xcresult`／截圖／原因；不支援的 case 明列 blocked，不能全部 skip 後宣稱通過
 

@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback workflow；未建立隔離環境或完成 GUI 產品流程驗收，P3／UI3 仍為未完成
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；未建立隔離環境或完成 GUI 產品流程驗收，P3／UI3 仍為未完成
 一般本機執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -32,7 +32,7 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 鎖由測試程序持有至本例 GUI 清理結束，直接 Xcode Test、另一個 xcodebuild 或不同 DerivedData 都無法繞過；腳本只做 preflight，不另持有同一路徑鎖
 正常／拋錯會釋放鎖；程序強制中止可能留鎖，管理者確認沒有測試程序或測試 App 後才可清除，不自動搶鎖
 適用範圍為這兩個已接線的測試入口，不阻止手動啟動 App、其他未接線工具或蓄意移除鎖；同機不同案例可輪流取得鎖，但不能同時進入 GUI 區段
-`.github/workflows/playback-gui.yml` 僅手動觸發並用共用 concurrency group 串行派工；尚無專用 UI workflow，所有後續 GUI workflow 都必須遵守相同部署要求
+`playback-gui.yml` 與 `ui-gui.yml` 僅手動觸發，共用 `screensylph-isolated-gui` concurrency group 且不取消執行中工作；兩者使用同一組 runner 標籤，所有後續 GUI workflow 都必須遵守相同部署要求
 `zsh scripts/test-gui-lock` 用 UUID 暫存鎖與子程序驗證 UI／playback 兩方向競爭、拒絕後原持有者仍持鎖、正常與拋錯釋放，完全不載入 AppKit；不能當作實際 GUI runner 的互斥或中斷清理驗收
 開始前仍須確認沒有手動或其他工具占用 GUI；若無法確認排他使用，維持 blocked
 不在持有持久權限的 self-hosted runner 自動執行未受信任 PR，第一階段僅人工審核 commit 後觸發
@@ -48,6 +48,21 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 
 缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
 睡眠、鎖定、Spaces、Stage Manager、實體拔插與 GPU 效能另由專用實機驗收；本工具與 VM smoke 均不能替代
+
+## 手動 UI job 操作契約
+
+由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
+目前使用者沒有隔離 VM／專機，因此不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
+
+1. 管理者完成上方環境與權限驗收，核對 repository runner 為 online、idle 且標籤吻合，確認沒有手動測試占用桌面；無法確認即 blocked
+2. 維護者準備指向已審查 commit 且不再改動的分支／標籤，記錄完整 SHA；不得把未受信任 PR ref 派到持久 runner，也不要在審查後移動 ref
+3. 手動執行 `gh workflow run ui-gui.yml --ref <已審查且固定的分支或標籤>`；workflow 須先存在預設分支，沒有 runner 時不執行此命令
+4. 用 `gh run list --workflow ui-gui.yml` 找到本次 run，再以 `gh run view <run-id> --json headSha,event,status,conclusion,url` 核對 `event` 為 `workflow_dispatch`、`headSha` 等於審查 SHA，並比對 artifact 日誌的 `git rev-parse HEAD`；不符就停止該 run，結果不得採信
+5. job 以程序級 `DEVELOPER_DIR` 選取 config/build.env 的 Xcode，透過 `worktree-setup --release` 核對 Xcode build、Swift 與 SDK，再走 `test-xcode UI` 的唯讀 preflight、序列執行及既有結果檢查；零案例、skip、漏 MenuBarUITests、失敗或取消均不算通過
+6. 每次 dispatch 只跑一輪、不重試；初始穩定性需同一 SHA 連續三次獨立成功，每輪結束並確認清理後才派下一輪，首次失敗即停並保留證據，修復後以新紀錄重新驗收，不用重跑掩蓋失敗
+7. 下載 `ui-gui-results-<run-id>-<attempt>`，保存每輪 UUID `.xcresult`、同名 `.log`、成功後的 summary／tests JSON 與工具鏈日誌；XCTest 失敗環境／App AX 附件位於 xcresult，細節見 Tests/README.md。啟動前失敗可能沒有 xcresult，應保留日誌與 Actions 失敗原因；中斷仍依上方清理規則處理
+
+僅上傳測試輸出，不上傳私人影片、正式設定或憑證；本機證據放 ignored `build/` 或 `/tmp`，不提交 raw QA。job 未新增 PR 自動執行、夜間排程、runner 安裝或權限升級
 
 ## 本次盤點與阻擋（2026-11-30）
 

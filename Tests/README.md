@@ -79,7 +79,7 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 | 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
 
 隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記
-專用 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite
+專用 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite；UI 使用獨立 `ui-gui.yml`，逐輪執行、SHA 核對與 artifact 契約見 [runner 指南](../docs/qa/isolated-gui-runner.md#手動-ui-job-操作契約)
 GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署、指定負責人與失敗處理，不能將建議排程寫成已存在
 
 ## 規範與自動強制的落差
@@ -88,7 +88,7 @@ GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署
 平台已強制兩個 job；合併前仍須核對最新待合併版本的成功結果，目標分支更新後的重驗責任與非 CI 驗收仍依上方規範。遠端變更與保護保留證據見[測試導入計畫 C2](../docs/plans/testing-adoption.md#定案後收尾順序)
 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
 
-`test-xcode` 使用 `xcresulttool get test-results summary` 與 `tests` JSON，拒絕零案例／skip／fail，並確認上表 Unit／Integration 必要 suite 各有案例且皆通過，不固定總案例數
+`test-xcode` 使用 `xcresulttool get test-results summary` 與 `tests` JSON，拒絕零案例／skip／fail，並確認上表 Unit／Integration 必要 suite 與 UI 的 MenuBarUITests 各有案例且皆通過，不固定總案例數
 `test-playback-gui` 沿用同一結果檢查，必要 suite 為 `PlaybackWindowIntegrationTests`；每輪附件與失敗診斷見[播放整合測試](../docs/qa/playback-integration.md)
 CI 取得完整歷史並 fetch 事件的 base／head SHA：PR 檢查 base 與 head 的 merge-base 到 head，main push 檢查 before 到 head；初次建立 main 時從空 tree 比較。已提交的空白錯誤也會阻擋，本機可用 `git diff --check origin/main...HEAD` 重現 PR 範圍
 `python3 scripts/test-gates-test.py` 不需 Xcode，可重現正常結果、漏 suite 但其他案例通過、空 suite／未執行與已提交空白錯誤的拒絕
@@ -142,7 +142,7 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 
 ## 結果與限制
 
-`test-xcode` 每次產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果，CI 上傳附件
+`test-xcode` 每次保存含 commit 與 preflight／啟動診斷的 UUID `.log`；進入 Xcode 測試後產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果，CI 上傳附件
 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
 UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
 UI 失敗 teardown 在終止測試 App 前附加 macOS、測試 bundle 可取得的 Xcode 建置與 XCTest 版本；只有 launch 已返回且測試 App 仍在前景／背景執行時，才附加該 App 的 AX `debugDescription`，不擷取桌面截圖或查詢其他 App。未啟動／已退出時保留環境附件與原失敗，不為取證重啟 App；實際附件內容與 AX 可存取性仍待隔離環境驗收

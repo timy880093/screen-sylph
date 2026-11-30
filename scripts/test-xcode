@@ -2,13 +2,18 @@
 set -euo pipefail
 cd "${0:A:h:h}"
 plan=${1:-Unit}
+mkdir -p build/test-results
+result="build/test-results/${plan}-$(uuidgen).xcresult"
+# preflight 與啟動失敗也保留日誌，pipefail 保留原始失敗
+{
+git rev-parse HEAD 2>/dev/null || print 'SHA 不可用（非 Git 副本；來源請核對外層執行紀錄）'
 parallel=NO
 case "$plan" in
   Unit) parallel=YES ;;
   Integration) ;;
   UI)
     python3 scripts/gui-preflight.py
-    if [[ ${SCREENSYLPH_UI_TESTS:-} != 1 || ! -f /Users/Shared/ScreenSylphUITestEnvironment.json ]]; then
+    if [[ ${SCREENSYLPH_UI_TESTS:-} != 1 ]]; then
       print -u2 'UI 測試僅允許在已配置標記的 VM／專用 Mac，不能在工作桌面執行'
       exit 2
     fi
@@ -19,8 +24,6 @@ if ! xcrun xcodebuild -version >/dev/null 2>&1; then
   print -u2 '此測試需要完整 Xcode；CLT 請使用 scripts/test'
   exit 2
 fi
-mkdir -p build/test-results
-result="build/test-results/${plan}-$(uuidgen).xcresult"
 xcodebuild -project ScreenSylph.xcodeproj -scheme "ScreenSylph${plan}Tests" \
   -testPlan "$plan" -configuration Debug -destination 'platform=macOS' \
   -derivedDataPath DerivedData -resultBundlePath "$result" \
@@ -29,3 +32,4 @@ xcodebuild -project ScreenSylph.xcodeproj -scheme "ScreenSylph${plan}Tests" \
 xcrun xcresulttool get test-results summary --path "$result" > "${result%.xcresult}-summary.json"
 xcrun xcresulttool get test-results tests --path "$result" > "${result%.xcresult}-tests.json"
 python3 scripts/check-test-results.py "$plan" "${result%.xcresult}-summary.json" "${result%.xcresult}-tests.json"
+} 2>&1 | tee "${result%.xcresult}.log"

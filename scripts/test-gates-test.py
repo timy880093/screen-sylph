@@ -25,7 +25,7 @@ class ResultTests(unittest.TestCase):
                     {'nodeType': 'Unit test bundle', 'children': suites}]}]})
 
     def test_normal_and_missing_suite_with_other_tests_passed(self):
-        for plan in ('Unit', 'Integration', 'IntegrationGUI'):
+        for plan in ('Unit', 'Integration', 'IntegrationGUI', 'UI'):
             summary, tests = self.fixture(plan)
             self.assertGreater(results.check(plan, summary, tests), 0)
             suites = tests['testNodes'][0]['children'][0]['children']
@@ -56,15 +56,19 @@ class ResultTests(unittest.TestCase):
 
 
 class PlaybackEntryTests(unittest.TestCase):
-    def run_entry(self, directory, *, preflight=0, build=0, enabled='1', summary=None, tests=None):
+    entry = 'test-playback-gui'
+    plan = 'IntegrationGUI'
+    enabled_key = 'SCREENSYLPH_PLAYBACK_GUI'
+
+    def run_entry(self, directory, *, preflight=0, build=0, enabled='1', summary=None, tests=None, real_git=False):
         root = Path(directory)
         source = Path(__file__).resolve().parent.parent
-        for relative in ('scripts/test-playback-gui', 'scripts/check-test-results.py',
+        for relative in (f'scripts/{self.entry}', 'scripts/check-test-results.py',
                          'Tests/Support/MediaFixture.swift'):
             target = root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / relative, target)
-        good_summary, good_tests = ResultTests().fixture('IntegrationGUI')
+        good_summary, good_tests = ResultTests().fixture(self.plan)
         (root / 'summary.json').write_text(json.dumps(good_summary if summary is None else summary))
         (root / 'tests.json').write_text(json.dumps(good_tests if tests is None else tests))
         # 只在暫存副本替換命令，不建立隔離標記、不呼叫 Xcode 或 GUI
@@ -86,12 +90,19 @@ xcodebuild() {
   print -u2 'fixture build diagnostic'
   return "$BUILD_EXIT"
 }
-xcrun() { cat "$4.json"; }
-source "$1"
+xcrun() {
+  [[ "$1" == xcodebuild ]] && return 0
+  cat "$4.json"
+}
+entry_path=$1
+shift
+source "$entry_path"
 '''
-        env = dict(os.environ, PREFLIGHT_EXIT=str(preflight), BUILD_EXIT=str(build),
-                   SCREENSYLPH_PLAYBACK_GUI=enabled)
-        return subprocess.run(['zsh', '-c', harness, 'self-check', str(root / 'scripts/test-playback-gui')],
+        if real_git:
+            harness = harness.replace('git() { print fixture-commit; }', '')
+        env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(root), PREFLIGHT_EXIT=str(preflight), BUILD_EXIT=str(build),
+                   **{self.enabled_key: enabled})
+        return subprocess.run(['zsh', '-c', harness, 'self-check', str(root / f'scripts/{self.entry}'), self.plan],
                               env=env, capture_output=True, text=True)
 
     def test_success_retains_results_and_serial_gui_selection(self):
@@ -100,10 +111,13 @@ source "$1"
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             root = Path(directory)
             args = (root / 'build-args.txt').read_text()
-            self.assertIn('-testPlan IntegrationGUI', args)
+            self.assertIn(f'-testPlan {self.plan}', args)
             self.assertIn('-parallel-testing-enabled NO', args)
             output = root / 'build/test-results'
-            for suffix in ('.xcresult', '-summary.json', '-tests.json', '-fixture.swift', '.log'):
+            suffixes = ('.xcresult', '-summary.json', '-tests.json', '.log')
+            if self.plan == 'IntegrationGUI':
+                suffixes += ('-fixture.swift',)
+            for suffix in suffixes:
                 self.assertEqual(len(list(output.glob('*' + suffix))), 1, suffix)
             log = next(output.glob('*.log')).read_text()
             self.assertIn('fixture-commit', log)
@@ -122,6 +136,22 @@ source "$1"
                 self.assertEqual((root / 'build-args.txt').exists(),
                                  'preflight' not in options and 'enabled' not in options)
                 self.assertEqual(len(list((root / 'build/test-results').glob('*.log'))), 1)
+
+
+class UIEntryTests(PlaybackEntryTests):
+    entry = 'test-xcode'
+    plan = 'UI'
+    enabled_key = 'SCREENSYLPH_UI_TESTS'
+
+    def test_mutation_copy_without_git_still_runs_unit(self):
+        self.plan = 'Unit'
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_entry(directory, real_git=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            root = Path(directory)
+            self.assertIn('-testPlan Unit', (root / 'build-args.txt').read_text())
+            log = next((root / 'build/test-results').glob('*.log')).read_text()
+            self.assertIn('SHA 不可用', log)
 
 
 class CommittedWhitespaceTests(unittest.TestCase):
