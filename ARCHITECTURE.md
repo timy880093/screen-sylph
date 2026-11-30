@@ -19,14 +19,15 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
 | `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
 
-系統通知、選單、設定介面與 AppState 在 MainActor 操作，非同步影片檢查完成後回到同一 actor 驗證 token
-選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
-每次選片有獨立識別，後續選片、移除、螢幕斷線或結束 App 會使舊結果失效，舊操作也不能清除新操作的等待狀態
-還原選片時維持只檢查檔案可讀性
-`WallpaperController(settings:validateVideo:)` 預設走真實 AVFoundation；測試可替換驗證 closure 控制完成順序，成功／失敗仍共用 token 與保存流程
+### 選片與播放流程
 
-桌布視窗位於桌面層級上方，忽略滑鼠事件並加入所有 Spaces
-換片、斷線與結束 App 都停止對應播放器並釋放持有；睡眠與手動暫停共同決定是否播放
+- 系統通知、選單、設定介面與 AppState 在 MainActor 操作；非同步影片檢查完成後回到同一 actor 驗證 token
+- 選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定
+- 每次選片有獨立識別；後續選片、移除、螢幕斷線或結束 App 會使舊結果失效，舊操作也不能清除新操作的等待狀態
+- 還原選片時只檢查檔案可讀性
+- `WallpaperController(settings:validateVideo:)` 預設走真實 AVFoundation；測試可替換驗證 closure 控制完成順序，成功／失敗仍共用 token 與保存流程
+- 桌布視窗位於桌面層級上方，忽略滑鼠事件並加入所有 Spaces
+- 換片、斷線與結束 App 都停止對應播放器並釋放持有；睡眠與手動暫停共同決定是否播放
 
 ## 已採用的開發決策
 
@@ -38,11 +39,13 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 - SettingsStore 封裝既有 UserDefaults，Wallpaper 持有並清理單螢幕播放資源；初始化參數與驗證 closure 作為現有測試替換點
 - 不導入整套 MVVM、Clean Architecture、TCA、Combine 或 DI 框架；目前增加 ViewModel 會重複包裝 AppState 與 WallpaperController
 
-SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移除、完整顯示與暫停操作交回既有 `WallpaperController`，AppKit 繼續負責視窗與系統通知
-`SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，穩定識別沿用 `displayKey`；關閉視窗移除 hosting view，重開取得最新狀態
-`VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer，不碰桌布播放；換片或關閉後的取消結果不套回畫面
-成功選片才更新記憶體內的 previewRevisions，讓同路徑替換內容也重建預覽；失敗或過期 token 不刷新，不新增設定 key
-外部建立的 Observable 物件由 view 接收並讀取即可，不為觀察更新另建 `@StateObject`；只有 SwiftUI 自己擁有的實例才由 `@State` 管理生命週期
+### 設定視窗與縮圖
+
+- SwiftUI 以 Observation 觀察共用 `AppState`，操作沿用上方 controller 分工
+- `SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，識別沿用 `displayKey`；關閉時移除 hosting view，重開取得最新狀態
+- `VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer、不碰桌布播放；換片或關閉後的取消結果不套回畫面
+- 成功選片才更新記憶體內的 `previewRevisions`，讓同路徑替換內容也重建預覽；失敗或過期 token 不刷新，不新增設定 key
+- 外部建立的 Observable 物件由 view 接收並讀取，不另建 `@StateObject`；只有 SwiftUI 自己擁有的實例才由 `@State` 管理生命週期
 
 ### Swift 6 並行規則
 
@@ -55,7 +58,12 @@ SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移
 
 ### 增加抽象的條件
 
-只有畫面出現獨立編輯草稿、提交／取消或複雜畫面專屬狀態，才新增該畫面的 ViewModel；有第二種實作或測試確實需要控制外部依賴，才增加 protocol；有實際共用需求才拆 package
+| 要新增什麼 | 何時才需要 |
+|---|---|
+| ViewModel | 畫面有獨立編輯草稿、提交／取消，或複雜的畫面專屬狀態 |
+| protocol | 有第二種實作，或測試確實需要控制外部依賴 |
+| package | 有實際共用需求 |
+
 目前資料夾用於責任分類，沒有建立額外 Swift module；不為測試先拆 package，也不替每個型別建立 protocol
 
 目錄對應與狀態分工參考 Apple 的 [Xcode 檔案與目錄管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project/)及 [SwiftUI 模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)
@@ -71,19 +79,28 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 | `videos` | 顯示器識別碼 → 影片絕對路徑 |
 | `fits` | 顯示器識別碼 → 是否完整顯示 |
 
-暫停狀態僅保存在記憶體，不跨啟動保存
-目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
-此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定
+- 暫停狀態僅保存在記憶體，不跨啟動保存
+- 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
+- 現有架構沿用原本的 Bundle ID、設定 key 與顯示器識別方式，既有設定不需遷移
 
-Integration plan 僅選媒體與預覽案例，IntegrationGUI 才包含視窗播放器；UI 與 IntegrationGUI 在測試程序內以 GUIExclusiveAccess 共用原子目錄鎖，鎖的取得早於 GUI、釋放晚於本例 GUI 清理
-直接 Xcode Test 與不同 DerivedData 也受同一把鎖限制；強制中斷殘留鎖需人工確認沒有測試程序後清理，不能自動搶鎖
+## 測試隔離
 
-測試 targets 直接編入所需產品原始碼，沒有為測試拆 package；專用測試 App 透過 AppDelegate 初始化注入獨立設定，正式入口仍使用既有 defaults
+- Integration plan 僅選媒體與預覽案例，IntegrationGUI 才包含視窗播放器
+- UI 與 IntegrationGUI 以 `GUIExclusiveAccess` 共用原子目錄鎖；在進入 GUI 前取得，完成本例 GUI 清理後釋放
+- 直接 Xcode Test 與不同 DerivedData 也受同一把鎖限制；強制中斷殘留鎖需人工確認沒有測試程序後清理，不能自動搶鎖
+- 測試 targets 直接編入所需產品原始碼，不為測試拆 package；專用測試 App 透過 AppDelegate 初始化注入獨立設定，正式入口仍使用既有 defaults
+
+執行環境、指令與驗收責任見 [測試規範](Tests/README.md)
 
 ## 建置與發布
 
-`config/build.env` 保存產品版本、最低系統、語言模式與發布工具鏈基準；`build.sh` 支援原生與 Universal App，維持開發用 ad-hoc 簽章
-`worktree-setup --release` 嚴格檢查發布工具鏈；CI 共用這個檢查，不修改全域 xcode-select
-`verify-artifact` 驗證 bundle、Mach-O 架構與最低系統、簽章；`package-dmg` 封裝 App 與 Applications 捷徑
-`release` 負責 Developer ID 簽章、公證與票證附加，再產生 DMG 及 checksum，不自動上傳 GitHub
+| 設定／工具 | 責任 |
+|---|---|
+| `config/build.env` | 保存產品版本、最低系統、語言模式與發布工具鏈基準 |
+| `build.sh` | 建置原生與 Universal App，維持開發用 ad-hoc 簽章 |
+| `worktree-setup --release` | 嚴格檢查發布工具鏈，CI 共用；不修改全域 xcode-select |
+| `verify-artifact` | 驗證 bundle、Mach-O 架構與最低系統、簽章 |
+| `package-dmg` | 封裝 App 與 Applications 捷徑 |
+| `release` | Developer ID 簽章、公證與票證附加，再產生 DMG 及 checksum，不自動上傳 GitHub |
+
 詳細操作與未完成驗收只維護於 [發布文件](docs/RELEASE.md)

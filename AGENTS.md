@@ -24,5 +24,9 @@
 
 ## 文件邊界
 
-README 僅放使用與建置資訊；ARCHITECTURE 記錄現有設計；ROADMAP 放已排定工作與驗收；BACKLOG 放未承諾的候選功能
+- README：使用與建置資訊
+- ARCHITECTURE：現有設計
+- ROADMAP：已排定工作與驗收
+- BACKLOG：未承諾的候選功能
+
 詳細規範只維護於所屬文件；其他文件可保留讀者需要的摘要與檢查項，避免重複完整規則，各文件應能獨立理解

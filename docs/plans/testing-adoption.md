@@ -1,62 +1,37 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜決策更新：2026-12-01｜狀態：P1／U1–U3 完成，P2 非 GUI 部分完成，隔離 GUI／實機尚未驗收
+研究日期：2026-11-29｜決策更新：2026-12-01
 
 ## 範圍與基準
 
-第一批整合由 `3b8369cbf7a0dde5ccca666dd0d9dc886a95c896` 建立，經 PR #12 合入；第二批經 PR #16 合入 main `2c347dc`，交付邊界見文末
-保留 main 的發布工具鏈；本文件追蹤已交付與待驗收工作，技術規範以 [ARCHITECTURE](../../ARCHITECTURE.md) 與 [Tests/README](../../Tests/README.md) 為準
-測試 App 的 Bundle ID／UserDefaults 隔離不能隔離宿主桌面、鍵盤焦點、睡眠或鎖定
+- 本文件維護任務、依賴、驗收條件與交付證據；技術規範以 [ARCHITECTURE](../../ARCHITECTURE.md) 與 [Tests/README](../../Tests/README.md) 為準
+- 保留 main 的發布工具鏈；各批基準與 PR 見文末[交付紀錄](#交付紀錄)
+- 測試 App 的 Bundle ID／UserDefaults 隔離不能隔離宿主桌面、鍵盤焦點、睡眠或鎖定
 
-## 研究結論與專案決策
+## 定案後收尾順序
 
-| 一手來源 | 可採用的實務 | 本專案決策 |
-|---|---|---|
-| [Apple Testing](https://developer.apple.com/documentation/xcode/testing) | 大量快速且隔離的單元測試，較少整合測試及關鍵 UI 流程；Swift Testing 與 XCTest UI 測試分工 | 先保護狀態與設定，再測真實播放器，最後才做 GUI；不以 UI 測試取代所有規則測試 |
-| [Apple Test plans](https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback) | 用 test plan 選擇不同測試集合與配置 | 採 Unit、Integration、IntegrationGUI、UI 四份計畫，預設只跑 Unit；硬體驗收不放進一般 test action |
-| [Swift Testing 並行控制](https://developer.apple.com/documentation/testing/parallelization) | 預設並行；suite 的 serialized 不會阻止其他 suite 同時執行 | 每個案例有獨立 defaults／暫存路徑；UI 與會建立視窗的測試在專用 runner 整批互斥，不能只靠 MainActor 或 serialized |
-| [XCUIApplication](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication) 與 [等待元素](https://developer.apple.com/documentation/xcuiautomation/xcuielement/waitforexistence(timeout:)) | 透過啟動參數／環境安排前置條件，等待可觀察狀態 | 以條件與期限等待 UI／解碼結果，不用固定 sleep 猜完成；失敗保存結果，不無限重試 |
-| [macOS agent App state](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/state-swift.property) | agent App 的前景狀態有例外 | 選單列 App 先做可行性驗證，不把 runningForeground 或一般視窗存在當唯一啟動條件 |
-| [Apple macOS VM](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon) | Apple silicon 可執行 macOS 客體 | GUI runner 與 App 都放在 VM 內；VM 不作為實體顯示器、GPU 效能與真實電源管理的替代證據 |
+此批只收尾 ROADMAP 與必要測試，BACKLOG 保留候選；未填 owner 的任務尚未分派
+狀態只更新本節與「任務與完成定義」的 checkbox；文末交付紀錄保留當次證據，不另維護一份現況
 
-成熟專案的實作對照（固定查核版本，未執行其測試）：
+1. 接續 V1，補齊縮圖生成中取消的測試
+2. P3 隔離環境可同時準備；未就緒的 GUI／硬體／效能項目保持阻擋
+3. 環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 驗收；UI2 包含同路徑預覽與取消回歸
 
-- [CodeEdit Test Plan](https://github.com/CodeEditApp/CodeEdit/blob/fa2aebd86373211c78626074b53ab75010767575/CodeEditTestPlan.xctestplan) 分列 unit／UI targets 並明列 skippedTests；[workflow](https://github.com/CodeEditApp/CodeEdit/blob/fa2aebd86373211c78626074b53ab75010767575/.github/workflows/tests.yml) 使用 self-hosted macOS runner。本專案借鏡測試集合與阻擋透明化，不複製整套 CI 或額外依賴
-- [UTM 測試指南](https://github.com/utmapp/UTM/blob/3d4b8d8cb1ce93a8b1a9610695c12487685f0c15/Tests/README.md) 分開 unit、UI 與 VM lifecycle，採測試識別及獨立 DerivedData；[測試啟動保護](https://github.com/utmapp/UTM/blob/3d4b8d8cb1ce93a8b1a9610695c12487685f0c15/Platform/UTMTestSupport.swift) 限制 DEBUG／測試 Bundle ID 才接受測試行為。本專案借鏡啟動前隔離，不複製容器清理機制
+- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派
+  - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
+  - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
+  - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
 
-以上為官方能力與本專案取捨，並非 Apple 規定必須採用某個目錄、MVVM 或測試數量比例
-不為測試引入架構框架或獨立 package；只在真實案例需要控制外部依賴時，以少量初始化參數或 closure 增加替換點
+完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充；不能以程式已寫好或編譯通過勾選產品驗收
 
-## 目標結構與執行邊界
+### 已完成前置工作
 
-以下目錄與 targets 已建立於測試架構分支；是否驗收完成以 checkbox 與下方實作狀態為準
-
-```text
-Tests/
-  CLI/main.swift                 # 保留 CLT 的少量相容性 smoke checks
-  Unit/                         # AppState、SettingsStore
-  Integration/                  # 真實媒體驗證、播放器與視窗生命週期
-  UI/                           # XCTest + XCUIAutomation
-  Support/                      # 確有共用需求的 fixtures／設定隔離
-TestPlans/
-  Unit.xctestplan
-  Integration.xctestplan
-  IntegrationGUI.xctestplan
-  UI.xctestplan
-```
-
-| 測試集合 | 預定 target／工具 | 執行環境 | 預設啟用 |
-|---|---|---|---|
-| CLI smoke | 現有 swiftc 腳本 | CLT、本機或 CI | 是；保留命令列建置能力 |
-| Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode、本機或 CI | 是；不啟動 AppDelegate 或桌布 |
-| Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode、本機或 hosted CI | 主 scheme 不啟用；每 PR 獨立 job 必跑 |
-| IntegrationGUI | 同一 Integration target，單獨選取播放器視窗 suite | 隔離 VM／專用測試 Mac；最小 AppKit runtime 待實測 | 否；專用環境手動執行 |
-| UI | ScreenSylphUITests／XCTest，測試專用 App configuration | VM 內已登入的 GUI session 或專用測試 Mac | 否；通過環境前置檢查才執行 |
-| 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
-
-Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正式 App；先以小實驗確認編譯與執行方式，不為了 `@testable import` 預先抽 package
-整合宿主不得自動還原正式設定或建立正式桌布；是否需要宿主由 I1 實測決定
-搬移 `Tests/main.swift` 時同步更新 `scripts/test`、Xcode references、CI 與文件路徑
+- [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
+  - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成
+- [x] C1 自動核對測試集合與 PR 差異｜責任：CI／測試維護者｜owner：C1 CI worker｜交付：[PR #18](https://github.com/timy880093/screen-sylph/pull/18)
+  - 已交付必要 suite 核對與已提交差異的空白檢查；驗收條件與證據見 [C1 交付紀錄](#c1-測試門檻驗證)
+- [x] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：C2 保護設定 worker｜交付：[PR #19](https://github.com/timy880093/screen-sylph/pull/19)
+  - 已強制 `build`／`integration`，保留原保護；變更與讀回證據見 [C2 交付紀錄](#c2-保護設定查核)
 
 ## 任務與完成定義
 
@@ -139,58 +114,102 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 
 本計畫將 ROADMAP 第 3 階段的測試機制提前分批導入，以支援第 1 階段驗收；Swift 6 遷移、設定介面與 MVVM 決策不綁在測試任務內
 
-## 定案後收尾順序
+## 研究結論與專案決策
 
-此批只收尾 ROADMAP 與必要測試，BACKLOG 保留候選；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
+| 一手來源 | 可採用的實務 | 本專案決策 |
+|---|---|---|
+| [Apple Testing](https://developer.apple.com/documentation/xcode/testing) | 大量快速且隔離的單元測試，較少整合測試及關鍵 UI 流程；Swift Testing 與 XCTest UI 測試分工 | 先保護狀態與設定，再測真實播放器，最後才做 GUI；不以 UI 測試取代所有規則測試 |
+| [Apple Test plans](https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback) | 用 test plan 選擇不同測試集合與配置 | 採 Unit、Integration、IntegrationGUI、UI 四份計畫，預設只跑 Unit；硬體驗收不放進一般 test action |
+| [Swift Testing 並行控制](https://developer.apple.com/documentation/testing/parallelization) | 預設並行；suite 的 serialized 不會阻止其他 suite 同時執行 | 每個案例有獨立 defaults／暫存路徑；UI 與會建立視窗的測試在專用 runner 整批互斥，不能只靠 MainActor 或 serialized |
+| [XCUIApplication](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication) 與 [等待元素](https://developer.apple.com/documentation/xcuiautomation/xcuielement/waitforexistence(timeout:)) | 透過啟動參數／環境安排前置條件，等待可觀察狀態 | 以條件與期限等待 UI／解碼結果，不用固定 sleep 猜完成；失敗保存結果，不無限重試 |
+| [macOS agent App state](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/state-swift.property) | agent App 的前景狀態有例外 | 選單列 App 先做可行性驗證，不把 runningForeground 或一般視窗存在當唯一啟動條件 |
+| [Apple macOS VM](https://developer.apple.com/documentation/virtualization/running-macos-in-a-virtual-machine-on-apple-silicon) | Apple silicon 可執行 macOS 客體 | GUI runner 與 App 都放在 VM 內；VM 不作為實體顯示器、GPU 效能與真實電源管理的替代證據 |
 
-- [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
-  - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成
-- [x] C1 自動核對測試集合與 PR 差異｜責任：CI／測試維護者｜owner：C1 CI worker｜交付：[PR #18](https://github.com/timy880093/screen-sylph/pull/18)
-  - `test-xcode` 核對必要 suite 名稱；故意漏選其中一個 suite、其餘案例通過時仍須失敗，不用固定總案例數判定
-  - CI 的空白檢查改為比較 PR base／head；main push 也需有明確比較範圍，不能只檢查乾淨 checkout
-  - 驗收：`python3 scripts/test-gates-test.py` 重現正常結果、suite 遺漏但其他案例成功、空 suite／skip／fail 與已提交空白錯誤；實際格式與必要 suite 執行由 PR CI 的 Xcode 26.2 結果確認
-  - 證據：[CI run 46486010720](https://github.com/timy880093/screen-sylph/actions/runs/46486010720)（實作 `2b0a570`，macOS 15.8.2／Xcode 26.2）：`build`／`integration`、Unit 9 項、Integration 三輪各 11 項、mutation 與自測通過；附件保存真實 summary／tests JSON 與 xcresult，案例數僅記錄結果，不作固定門檻
-  - 本機 macOS 15.7.4／CLT Swift 6.2.3：`zsh build.sh`、`zsh scripts/test`、4 項自測與 `git diff --check` 通過，共享專案設定未被忽略；完整 Xcode 由上述 CI 驗證。wt-review 獨立 tech lead＋QA 審查無 blocking finding，合併仍核對 [PR 最新 checks](https://github.com/timy880093/screen-sylph/pull/18/checks)
-  - 本次不執行 GUI、硬體或本機映像操作；C2 保護設定與其餘未驗收項目維持未完成
-- [x] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：C2 保護設定 worker｜交付：[PR #19](https://github.com/timy880093/screen-sylph/pull/19)
-  - 2026-12-01 02:53（Asia/Taipei）讀回 main：required checks 由 `[(build,15368)]` 變為 `[(build,15368),(integration,15368)]`，兩者皆綁定 GitHub Actions；來源由 main `6835069` 的 check-runs 核對
-  - 僅以 [追加端點](https://docs.github.com/en/rest/branches/branch-protection#add-status-check-contexts) `POST /repos/timy880093/screen-sylph/branches/main/protection/required_status_checks/contexts` 送出 `{"contexts":["integration"]}`，不回寫整份 checks，以免覆蓋並行新增項目
-  - 前後完整 protection JSON 僅 `required_status_checks.contexts`／`checks` 陣列有差異，原 checks 與 app 綁定皆保留；排除兩陣列後，以 `json.dumps(sort_keys=True,separators=(",",":"))` 正規化的 SHA-256 均為 `0bf5c27fb9828ad31a2f65b7ac57c8298bc1d5c9525eb65cbdd44d85835f88bc`
-  - 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
-  - 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
-  - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
-- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派
-  - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
-  - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
-  - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
+成熟專案的實作對照（固定查核版本，未執行其測試）：
 
-先完成 C1／C2／V1；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
-不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
+- [CodeEdit Test Plan](https://github.com/CodeEditApp/CodeEdit/blob/fa2aebd86373211c78626074b53ab75010767575/CodeEditTestPlan.xctestplan) 分列 unit／UI targets 並明列 skippedTests；[workflow](https://github.com/CodeEditApp/CodeEdit/blob/fa2aebd86373211c78626074b53ab75010767575/.github/workflows/tests.yml) 使用 self-hosted macOS runner。本專案借鏡測試集合與阻擋透明化，不複製整套 CI 或額外依賴
+- [UTM 測試指南](https://github.com/utmapp/UTM/blob/3d4b8d8cb1ce93a8b1a9610695c12487685f0c15/Tests/README.md) 分開 unit、UI 與 VM lifecycle，採測試識別及獨立 DerivedData；[測試啟動保護](https://github.com/utmapp/UTM/blob/3d4b8d8cb1ce93a8b1a9610695c12487685f0c15/Platform/UTMTestSupport.swift) 限制 DEBUG／測試 Bundle ID 才接受測試行為。本專案借鏡啟動前隔離，不複製容器清理機制
 
-## 第一批實作進度
+以上為官方能力與本專案取捨，並非 Apple 規定必須採用某個目錄、MVVM 或測試數量比例
+不為測試引入架構框架或獨立 package；只在真實案例需要控制外部依賴時，以少量初始化參數或 closure 增加替換點
+
+## 目標結構與執行邊界
+
+以下目錄與 targets 已建立；是否驗收完成以任務 checkbox 為準
+
+```text
+Tests/
+  CLI/main.swift                 # 保留 CLT 的少量相容性 smoke checks
+  Unit/                         # AppState、SettingsStore
+  Integration/                  # 真實媒體驗證、播放器與視窗生命週期
+  UI/                           # XCTest + XCUIAutomation
+  Support/                      # 確有共用需求的 fixtures／設定隔離
+TestPlans/
+  Unit.xctestplan
+  Integration.xctestplan
+  IntegrationGUI.xctestplan
+  UI.xctestplan
+```
+
+| 測試集合 | target／工具 | 執行環境 | 預設啟用 |
+|---|---|---|---|
+| CLI smoke | 現有 swiftc 腳本 | CLT、本機或 CI | 是；保留命令列建置能力 |
+| Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode、本機或 CI | 是；不啟動 AppDelegate 或桌布 |
+| Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode、本機或 hosted CI | 主 scheme 不啟用；每 PR 獨立 job 必跑 |
+| IntegrationGUI | 同一 Integration target，單獨選取播放器視窗 suite | 隔離 VM／專用測試 Mac；最小 AppKit runtime 待實測 | 否；專用環境手動執行 |
+| UI | ScreenSylphUITests／XCTest，測試專用 App configuration | VM 內已登入的 GUI session 或專用測試 Mac | 否；通過環境前置檢查才執行 |
+| 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
+
+Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正式 App；先以小實驗確認編譯與執行方式，不為了 `@testable import` 預先抽 package
+整合宿主不得自動還原正式設定或建立正式桌布；是否需要宿主由 I1 實測決定
+搬移 `Tests/main.swift` 時同步更新 `scripts/test`、Xcode references、CI 與文件路徑
+
+## 交付紀錄
+
+以下保留各批的版本、命令、驗證結果與當時缺口，供追溯；接手工作請回到上方任務定義與收尾順序
+
+### 第一批交付紀錄
+
+第一批基準：`3b8369cbf7a0dde5ccca666dd0d9dc886a95c896`
 
 整合 PR：[#12](https://github.com/timy880093/screen-sylph/pull/12)；驗證 run：[46411249150](https://github.com/timy880093/screen-sylph/actions/runs/46411249150)
 
 整合 owner：核心結構與測試 worker；基準、命令、環境與實際結果見 [整合驗證](../qa/testing-foundation.md)
-第一批 #6／#7／#8 已由 PR12 合入 main `5a703f3`，以下保留交付邊界，第二批變更見文末
+第一批 #6／#7／#8 已由 PR12 合入 main `5a703f3`，以下保留該批交付時的驗證邊界
 
-| 任務 | 已交付範圍 | 未完成／驗證門檻 |
+| 任務 | 已交付範圍 | 當次驗證邊界 |
 |---|---|---|
 | P1 | CLT 與完整 Xcode 入口、main 發布基準、Debug／Release 與 Universal CI | 兩種建置與 CLI 通過；IDE Run 屬產品實機驗收，仍未測 |
-| P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境，不勾完成 |
-| U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
+| P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境 |
+| U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 該批 CI 證據見上方 run；完整門檻依任務定義 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
-| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪 CI、GUI 手動 workflow | 無視窗範圍見第二批證據；GUI 最小 runtime、循環、釋放及三次 GUI 穩定性未驗收，維持未勾選 |
+| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪 CI、GUI 手動 workflow | 無視窗範圍見第二批證據；GUI 最小 runtime、循環、釋放及三次 GUI 穩定性未驗收 |
 | P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | 隔離環境、GUI、硬體與效能由後續批次驗收，本次不操作桌面 |
 
-操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
+### 第二批交付紀錄
 
-## 第二批整合
+第二批合入 main `2c347dc`
 
 整合 PR：[#16](https://github.com/timy880093/screen-sylph/pull/16)，owner：設定／播放整合 worker；精確基準、命令與 CI 見 [整合驗證](../qa/settings-playback-integration.md)
 
-- [x] Swift 6、Observation 設定介面、預覽與媒體測試的整合 CI：Unit 9 項、Integration 三輪各 11 項、mutation 與 GUI 僅編譯通過
-- [x] GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
-- [ ] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：缺少已配置的專機／VM
+- 已驗證：Swift 6、Observation 設定介面、預覽與媒體測試的整合 CI：Unit 9 項、Integration 三輪各 11 項、mutation 與 GUI 僅編譯通過
+- 已驗證：GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
+- 未驗收：產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：缺少已配置的專機／VM
 
-P1／U1–U3 延續第一批完成狀態；P2／P3、I1–I3、UI1–UI3 與 H1–H3 的完整門檻尚未滿足，不以工具已交付或 GUI 編譯通過代替驗收
+### C1 測試門檻驗證
+
+- `test-xcode` 核對必要 suite 名稱；故意漏選其中一個 suite、其餘案例通過時仍須失敗，不用固定總案例數判定
+- CI 的空白檢查改為比較 PR base／head；main push 也需有明確比較範圍，不能只檢查乾淨 checkout
+- 驗收：`python3 scripts/test-gates-test.py` 重現正常結果、suite 遺漏但其他案例成功、空 suite／skip／fail 與已提交空白錯誤；實際格式與必要 suite 執行由 PR CI 的 Xcode 26.2 結果確認
+- 證據：[CI run 46486010720](https://github.com/timy880093/screen-sylph/actions/runs/46486010720)（實作 `2b0a570`，macOS 15.8.2／Xcode 26.2）：`build`／`integration`、Unit 9 項、Integration 三輪各 11 項、mutation 與自測通過；附件保存真實 summary／tests JSON 與 xcresult，案例數僅記錄結果，不作固定門檻
+- 本機 macOS 15.7.4／CLT Swift 6.2.3：`zsh build.sh`、`zsh scripts/test`、4 項自測與 `git diff --check` 通過，共享專案設定未被忽略；完整 Xcode 由上述 CI 驗證。wt-review 獨立 tech lead＋QA 審查無 blocking finding，合併仍核對 [PR 最新 checks](https://github.com/timy880093/screen-sylph/pull/18/checks)
+- 該次未執行 GUI、硬體或本機映像操作；當時 C2 尚未完成，其後查核見下節
+
+### C2 保護設定查核
+
+- 2026-12-01 02:53（Asia/Taipei）讀回 main：required checks 由 `[(build,15368)]` 變為 `[(build,15368),(integration,15368)]`，兩者皆綁定 GitHub Actions；來源由 main `6835069` 的 check-runs 核對
+- 僅以 [追加端點](https://docs.github.com/en/rest/branches/branch-protection#add-status-check-contexts) `POST /repos/timy880093/screen-sylph/branches/main/protection/required_status_checks/contexts` 送出 `{"contexts":["integration"]}`，不回寫整份 checks，以免覆蓋並行新增項目
+- 前後完整 protection JSON 僅 `required_status_checks.contexts`／`checks` 陣列有差異，原 checks 與 app 綁定皆保留；排除兩陣列後，以 `json.dumps(sort_keys=True,separators=(",",":"))` 正規化的 SHA-256 均為 `0bf5c27fb9828ad31a2f65b7ac57c8298bc1d5c9525eb65cbdd44d85835f88bc`
+- 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
+- 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
+- 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
