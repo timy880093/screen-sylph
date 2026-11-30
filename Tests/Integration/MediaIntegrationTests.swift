@@ -164,7 +164,6 @@ struct PlaybackWindowIntegrationTests {
         weak var oldWallpaper = wallpaper
         weak var oldPlayer = wallpaper?.player
         weak var oldWindow = wallpaper?.window
-        weak var oldItem = wallpaper?.player.currentItem
         try await waitFor("播放器 readyToPlay") { wallpaper?.player.currentItem?.status == .readyToPlay }
         #expect(wallpaper?.player.isMuted == true)
         #expect(wallpaper?.window.isVisible == true)
@@ -183,6 +182,7 @@ struct PlaybackWindowIntegrationTests {
         } catch { }
         #expect(controller.wallpaper(for: key) === wallpaper)
         #expect(settings.store.load().paths[key] == first.path)
+        weak var oldItem = try #require(wallpaper?.player.currentItem)
         try await controller.selectVideo(second, for: key)
         #expect(wallpaper?.window.isVisible == false)
         #expect(wallpaper?.player.items().isEmpty == true)
@@ -205,7 +205,13 @@ struct PlaybackWindowIntegrationTests {
             #expect(current?.player.rate == 0)
             current = nil
             try await waitFor("移除或停止釋放物件") { releasedWallpaper == nil && releasedPlayer == nil && releasedWindow == nil && releasedItem == nil }
-            if !stop { try await controller.selectVideo(first, for: key) }
+            if !stop {
+                try await controller.selectVideo(first, for: key)
+                try await waitFor("stop 前播放器 ready 且播放有時間進展") {
+                    guard let player = controller.wallpaper(for: key)?.player else { return false }
+                    return player.currentItem?.status == .readyToPlay && player.currentTime().seconds > 0.1
+                }
+            }
         }
     }
 }

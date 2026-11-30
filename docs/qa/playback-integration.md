@@ -34,6 +34,7 @@ UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSy
 
 ## 證據與未完成
 
+- I2 斷言補強：換片前才擷取非空 currentItem 的弱參照，避免將循環自然離隊當成換片釋放；stop 前等待重選的播放器 ready 且播放時間進展，確認清理涵蓋已開始播放的資源。兩項仍需隔離 GUI 實跑，I2 維持未驗收
 - 本機 macOS 15.7.4，只有 CLT；`zsh build.sh` native development 通過，`git diff --check` 與腳本語法通過
 - 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面
 - [PR #14](https://github.com/timy880093/screen-sylph/pull/14)，程式提交 `6395ff4` 的 [CI integration job](https://github.com/timy880093/screen-sylph/actions/runs/46413520254/job/141830461792) 通過：三次各 6 個測試（含成功／失敗兩組及 remove／stop／disconnect 三組參數），耗時 3.293／2.320／2.494 秒；GUI `build-for-testing` 通過，附件 `integration-results` 含三份獨立 `.xcresult`
