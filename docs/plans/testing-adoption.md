@@ -145,10 +145,11 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 
 - [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
   - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成
-- [ ] C1 自動核對測試集合與 PR 差異｜責任：CI／測試維護者｜owner：待分派
+- [ ] C1 自動核對測試集合與 PR 差異｜責任：CI／測試維護者｜owner：C1 CI worker
   - `test-xcode` 核對必要 suite 名稱；故意漏選其中一個 suite、其餘案例通過時仍須失敗，不用固定總案例數判定
   - CI 的空白檢查改為比較 PR base／head；main push 也需有明確比較範圍，不能只檢查乾淨 checkout
-  - 驗收：正常結果、suite 遺漏與已提交空白錯誤都有可重現檢查；完成前沿用 Tests/README 的人工核對
+  - 驗收：`python3 scripts/test-gates-test.py` 重現正常結果、suite 遺漏但其他案例成功、空 suite／skip／fail 與已提交空白錯誤；實際格式與必要 suite 執行由 PR CI 的 Xcode 26.2 結果確認
+  - 本機 macOS 15.7.4 僅有 CLT，完整 Xcode 測試阻擋；本次不執行 GUI、硬體或本機映像操作，完成狀態待獨立 review 與最新 `build`／`integration` 通過後更新
 - [ ] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：待分派
   - 保留 main 既有保護，加入 `integration` required check；讀回遠端設定確認 `build`／`integration` 都生效，完成前由合併者人工確認
 - [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派

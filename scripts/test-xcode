@@ -26,10 +26,6 @@ xcodebuild -project ScreenSylph.xcodeproj -scheme "ScreenSylph${plan}Tests" \
   -derivedDataPath DerivedData -resultBundlePath "$result" \
   -parallel-testing-enabled "$parallel" test
 
-xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
-import json, sys
-result = json.load(sys.stdin)
-if result.get("totalTestCount", 0) <= 0 or result.get("skippedTests", 0) > 0 or result.get("failedTests", 0) > 0:
-    sys.exit("測試結果包含零案例、跳過或失敗，請檢查 xcresult")
-print("測試案例數：", result["totalTestCount"])
-'
+xcrun xcresulttool get test-results summary --path "$result" > "${result%.xcresult}-summary.json"
+xcrun xcresulttool get test-results tests --path "$result" > "${result%.xcresult}-tests.json"
+python3 scripts/check-test-results.py "$plan" "${result%.xcresult}-summary.json" "${result%.xcresult}-tests.json"
