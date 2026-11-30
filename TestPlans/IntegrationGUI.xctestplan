@@ -1,0 +1,34 @@
+{
+  "configurations": [
+    {
+      "id": "1203245C-29EA-5A15-BD97-6874BF071D62",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "testTimeoutsEnabled": true,
+    "defaultTestExecutionTimeAllowance": 30,
+    "maximumTestExecutionTimeAllowance": 60,
+    "environmentVariableEntries": [
+      {
+        "key": "SCREENSYLPH_PLAYBACK_GUI",
+        "value": "1"
+      }
+    ]
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:ScreenSylph.xcodeproj",
+        "identifier": "5DB791A184863369FBDB4E38",
+        "name": "ScreenSylphIntegrationTests"
+      },
+      "parallelizable": false,
+      "selectedTests": [
+        "PlaybackWindowIntegrationTests"
+      ]
+    }
+  ],
+  "version": 1
+}

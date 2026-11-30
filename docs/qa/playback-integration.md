@@ -1,0 +1,45 @@
+# 播放整合測試交付與驗收
+
+基準：2026-11-30 `origin/main` 的 `5a703f3`，分支 `feat/playback-integration-tests`
+
+## 測試範圍
+
+| 集合 | 正式呼叫路徑與斷言 | 執行邊界 |
+|---|---|---|
+| Integration | AVFoundation 橫／直式 H.264、解碼、音軌 MP4、純音訊拒絕、遺失與損壞素材、設定保存；兩個 `selectVideo` 真實先後呼叫，在第一個驗證暫停後完成第二個，分測過期成功與失敗 | 無視窗；不存在的顯示器 key，不啟動 AppDelegate |
+| IntegrationGUI | `selectVideo` 建立正式 Wallpaper；readyToPlay、至少兩次 looper 循環、靜音、暫停／繼續、暫停中換片、fit、無效選片保留設定與原播放器；換片／移除／stop 後視窗不可見、queue 清空、weak wallpaper/player/window 釋放 | 僅專用 Mac／macOS VM，尚未實際執行 |
+
+素材每例在 UUID 暫存目錄重建：15 fps、15 frame、64×48 或 48×64 H.264；音訊為一秒 8 kHz 單聲道 16-bit PCM 方波，AVMutableComposition 匯出音軌 MP4；不提交影片
+音軌數量、無影像軌與正式驗證皆有斷言，內容生成方式保存在 `MediaFixture`，失敗 `.xcresult` 保留測試位置與逾時原因
+條件輪詢有期限，10 ms 等待只讓出執行緒，不能單靠時間經過判成功；writer/exporter 失敗或逾時取消，controller 以 defer stop，素材與 defaults 由各例 owner 清理
+強制終止程序無法執行 defer，需管理者確認程序退出後按 `ScreenSylphMedia-`／`ScreenSylphTests.` 前綴定向盤點；不能刪正式資料
+
+## 入口與隔離
+
+```sh
+zsh scripts/test-xcode Integration
+# 以下僅在管理者已驗收的隔離 GUI 環境內執行
+SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui
+```
+
+預設 Integration plan 明確只選 `MediaIntegrationTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，正常 PR CI 僅編譯 GUI
+最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；是否足以實際完成循環與視窗釋放仍待隔離環境執行，編譯不算證明
+GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostname 標記，失敗不 skip；不得在工作 Mac 建標記或執行 GUI suite
+UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 原子目錄鎖，建立 GUI 前取得，清理本例 GUI 後釋放；直接 Xcode Test 與不同 DerivedData 同樣受限，腳本不另持鎖
+無 GUI 自我測試 `zsh scripts/test-gui-lock` 使用 UUID 暫存路徑，驗證兩方向跨程序競爭、拒絕不移除原鎖及正常／拋錯釋放，Swift 6 編譯通過；強制中斷殘留鎖需人工確認沒有程序後清理，不自動搶鎖，真實 GUI 與中斷清理仍未驗收
+隔離部署與人工驗收遵循 [runner 交接](isolated-gui-runner.md)，同一 GUI 環境只部署一個 runner service
+
+`isolated-playback` workflow 僅 `workflow_dispatch`，管理者先審核所選分支 commit，才在 `screensylph-isolated-gui` 專用 runner 執行；不自動執行 PR
+所有 GUI workflows 共用 concurrency group `screensylph-isolated-gui` 並不取消執行中的工作；每次測試產生獨立 `.xcresult`，三次是穩定性門檻而非失敗重試，第一次失敗即停止
+
+## 證據與未完成
+
+- 本機 macOS 15.7.4，只有 CLT；`zsh build.sh` native development 通過，`git diff --check` 與腳本語法通過
+- 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面
+- [PR #14](https://github.com/timy880093/screen-sylph/pull/14)，程式提交 `6395ff4` 的 [CI integration job](https://github.com/timy880093/screen-sylph/actions/runs/46413520254/job/141830461792) 通過：三次各 6 個測試（含成功／失敗兩組及 remove／stop／disconnect 三組參數），耗時 3.293／2.320／2.494 秒；GUI `build-for-testing` 通過，附件 `integration-results` 含三份獨立 `.xcresult`
+- 本機 `zsh scripts/test` 與 `gui-preflight-test.py` 三組自我測試通過；上述三次穩定性只適用無視窗集合
+- I1 媒體與可控競態已實作；I2 GUI 案例、I3 手動 workflow 已實作但未驗收；三次無視窗結果不得冒充三次 GUI 穩定性
+- 仍需已登入且有權限的專用 Mac／VM，實際驗證測試 runtime、播放器與視窗釋放、中斷清理、GUI 三次穩定性
+- 未測：重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作；需專用實機，測試中的 window 屬性斷言不能代替桌面操作
+
+不修改共同 ROADMAP 完成表，保留正式 Bundle ID、設定 keys 與顯示器識別

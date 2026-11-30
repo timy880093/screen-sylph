@@ -1,0 +1,28 @@
+name: isolated-playback
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screensylph-isolated-gui
+  cancel-in-progress: false
+jobs:
+  playback:
+    runs-on: [self-hosted, macOS, screensylph-isolated-gui]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: 隔離播放器三次獨立驗收（首次失敗即停止）
+        env:
+          SCREENSYLPH_PLAYBACK_GUI: '1'
+        run: |
+          set -e
+          for iteration in 1 2 3; do
+            zsh scripts/test-playback-gui
+          done
+      - name: 保存首次失敗與成功結果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playback-gui-results
+          path: build/test-results/
