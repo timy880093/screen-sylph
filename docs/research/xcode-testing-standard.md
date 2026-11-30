@@ -5,7 +5,8 @@
 ## 結論與適用邊界
 
 官方提供測試分層、框架與 CI 機制，這次查核未找到適用所有 Xcode App 的固定「每個 PR 必跑清單」、強制覆蓋率或統一負責人名單
-本專案應以官方能力為基礎，自行指定合併門檻、執行時機、角色與證據；不得把 mutation、三輪重跑或專用硬體要求寫成 Apple 強制規定
+2026-12-01 已定案：框架與操作規範見 [Tests/README](../../Tests/README.md)，架構與 Swift 6 規則見 [ARCHITECTURE](../../ARCHITECTURE.md)，未完成工作見[測試導入計畫](../plans/testing-adoption.md#定案後收尾順序)
+以下記錄官方依據與選擇理由；mutation、三輪執行、責任分派與專用硬體要求均為專案決策，不是 Apple 強制規定
 
 | 一手依據 | 可採用的原則 | ScreenSylph 決策 |
 |---|---|---|
@@ -16,6 +17,8 @@
 | [Swift：ParallelizationTrait](https://docs.swift.org/latest/documentation/testing/parallelizationtrait/)、[Apple WWDC24](https://developer.apple.com/videos/play/wwdc2024/10195/) | Swift Testing 預設平行；serialized 只約束套件內，不阻止無關套件或其他程序 | Unit 用獨立 UUID 設定／素材；GUI 必須另外做程序間互斥，不把 MainActor／serialized 當全機鎖 |
 | [Apple：Xcode Cloud actions](https://developer.apple.com/documentation/xcode/configuring-your-xcode-cloud-workflow-s-actions) | `build-for-testing` 與實際執行是不同階段，測試結果包可保留為 artifacts | UI 僅編譯應標「未執行」；保存 `.xcresult`，一般 CI 綠燈不能宣稱 GUI 已驗收 |
 | [Apple：Writing and running performance tests](https://developer.apple.com/documentation/xcode/writing-and-running-performance-tests) | 用 XCTest 記錄關鍵程式碼 metrics 與基準，組態應接近實際執行條件 | 用固定實機／素材量測播放 CPU、記憶體、能源；沒有有效基準前不設任意門檻 |
+| [Apple：模型資料管理](https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/)、[NSHostingView](https://developer.apple.com/documentation/swiftui/nshostingview) | Observable 模型與介面分離，SwiftUI 可整合於 AppKit；外部注入的模型可直接被 view 觀察 | 保留共用 AppState、小型 controller 與 AppKit／SwiftUI 分工，不為 Observation 增加第二份狀態或整套 MVVM |
+| [Swift：SE-0461](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0461-async-function-isolation.md) | Swift 6.2 非隔離 async 的新預設受 feature flag 控制 | 明確 MainActor 與現有 nonisolated 驗證邊界維持；改設定須同步 CLI／Xcode 並重新驗證，編譯器隔離不能替代 await 前後的 token 規則 |
 | [GitHub：Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)、[Status checks](https://docs.github.com/en/pull-requests/reference/status-checks) | 只有被設定為 required 的 check 會阻擋合併；skipped job 也可能顯示成功 | 同時要求 `build` 與 `integration`，腳本另拒絕零案例／非預期 skip，核對必要 suites；文件要求不能代替遠端設定 |
 | [GitHub：Secure use](https://docs.github.com/en/actions/reference/security/secure-use)、[Adding self-hosted runners](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/add-runners) | self-hosted 不保證每次乾淨隔離；公開 repo 的不受信任 PR 可危及持久 runner | 普通 PR 留 hosted runner；GUI 專機僅執行已審核 commit，不自動執行外部 PR；標記與 mutex 不是防惡意程式的安全邊界 |
 
@@ -24,10 +27,10 @@
 這次在 Apple Developer、Swift.org／swiftlang 與相關 GitHub 來源的查詢未找到可確認由 Apple／Swift 官方發布的通用 testing `SKILL.md`；這是搜尋範圍內的結論，不是不存在的證明
 官方文件與專案版本控制內的測試規範應作為準據，agent skill 只是輔助寫測試，無法強制合併門檻
 
-可評估的第三方候選為 [AvdLee／Swift-Testing-Agent-Skill](https://github.com/AvdLee/Swift-Testing-Agent-Skill)，原作者是 Antoine van der Lee，內容聚焦 Swift Testing、XCTest 漸進遷移、平行隔離與 async 測試，保留 XCTest UI／效能用途
-這不是 Apple 官方 skill，也沒有證據足以宣稱「最佳」；本次查核原始 README 與 SKILL.md，未安全審查全部參照檔、未安裝。現有框架已足夠，不需為建立必要測試門檻先安裝 skill
+研究曾查閱第三方 [AvdLee／Swift-Testing-Agent-Skill](https://github.com/AvdLee/Swift-Testing-Agent-Skill)，但未安全審查全部參照檔或安裝，也不宣稱它是 Apple 官方或「最佳」
+本階段決定不新增 testing skill 依賴；既有原生工具與 repo 規範足以建立開發門檻，skill 不作為驗收或合併依據
 
-## 文件分工建議
+## 文件分工
 
 - `README.md`：最短建置／測試入口與 `Tests/README.md` 連結
 - `Tests/README.md`：唯一完整測試操作規範，列 required checks、角色、時機、命令、前提、結果位置及阻擋處理

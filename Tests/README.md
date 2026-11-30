@@ -1,7 +1,26 @@
 # 開發測試規範與操作
 
 本文件是 ScreenSylph 測試門檻、執行時機、責任與指令的唯一操作規範；[研究依據](../docs/research/xcode-testing-standard.md)區分官方建議與專案決策
-採 Swift Testing 做單元與無視窗整合測試，XCTest／XCUIAutomation 做 UI；效能使用 Instruments，尚未建立自動效能門檻
+2026-12-01 定案：採 Swift Testing、XCTest／XCUIAutomation 與 Instruments，沿用四份 test plan，不增加第三方測試／mock 框架或為測試拆 package
+
+## 框架與案例分工
+
+| 範圍 | 指定方法 | 覆蓋邊界 |
+|---|---|---|
+| Unit：AppState／SettingsStore | Swift Testing；同一規則的輸入組合用參數化 | 完整測狀態與設定邊界，每例使用 UUID defaults；不啟動 App |
+| Integration：媒體／controller／縮圖 | Swift Testing＋真實合成 AVFoundation 素材 | 驗證元件合作；用可控制完成順序的驗證 closure 測競態，真實解碼案例仍走正式驗證路徑 |
+| IntegrationGUI：播放器／視窗 | Swift Testing，在隔離桌面直接呼叫產品碼 | 循環、換片與釋放；不能以 mock 播放器或編譯結果替代 |
+| UI：關鍵使用者流程 | XCTest＋XCUIAutomation | 經真實控制項驗證選片、取消、錯誤、移除與重啟；不在 UI 重複窮舉全部狀態組合 |
+| 效能 | Instruments 固定實機基準；基準建立後才用 XCTest metrics 自動判定 | 先完成 H3 的播放／資源量測；目前沒有自動門檻或 Performance plan |
+| CLI／測試工具 | 沿用 assert、shell／Python／Swift 自我測試 | CLI 只保護 CLT 編譯連結與設定相容；自測保護 preflight／互斥／錯誤拒絕，不複製完整產品規則 |
+
+- 非同步測試直接 `await`，競態用可觀察的等待點控制順序；等待播放器／UI 使用條件與期限，不用固定 sleep 猜完成或重試掩蓋首次失敗
+- AppKit 與 MainActor 狀態測試依產品隔離需求標記 actor；`.serialized` 與 MainActor 都不取代 GUI 的跨程序鎖
+- 取消案例須有有效素材控制組、確認工作已開始、檢查可辨識的取消結果與有期限結束；任意解碼錯誤不能算取消成功，關閉／換片後不發布舊結果另由 GUI 驗收
+- 相同需求可在不同層保護不同故障：Unit 測 token 規則、Integration 測真實操作順序、UI 測操作接線；同一層的等價輸入不另複製一套測試
+- 不設任意覆蓋率百分比或全面 snapshot／mutation 門檻；先保護使用者可觀察行為與曾發生的回歸
+
+框架與分工已定案，現有案例尚未全部滿足上述驗收；缺口與完成狀態只維護於[測試導入計畫](../docs/plans/testing-adoption.md#定案後收尾順序)
 
 ## 完成開發與合併門檻
 
@@ -27,7 +46,8 @@
 | 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
 | Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
 
-mutation 與三輪 Integration 目前仍每 PR 執行，不是 Apple 強制要求；未來若量測到明顯成本，再另開 PR 調頻率，不能先把它們移除卻沒有新的執行責任。mutation 內的 Release 隔離檢查須維持每 PR 執行
+本階段決定保留每 PR 的局部 token mutation 與三輪 Integration：前者確認關鍵保護被破壞時測試會失敗，後者檢查跨次執行穩定性；兩者都不增加功能覆蓋，也不是 Apple 強制要求
+目前沒有足以支持降低頻率的成本與穩定性資料，不另建夜間排程；要調整時另以 PR 提供量測與替代執行責任。mutation 內的 Release 隔離檢查維持每 PR 執行
 
 ## Xcode 開發者操作
 
@@ -124,4 +144,4 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
 
-任務狀態與後續範圍統一維護於[導入計畫](../docs/plans/testing-adoption.md)
+任務狀態與後續範圍統一維護於[導入計畫](../docs/plans/testing-adoption.md)，不因技術決策定案而勾選尚未驗收的實作

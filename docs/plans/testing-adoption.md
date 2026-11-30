@@ -1,11 +1,11 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜狀態：P1／U1–U3 完成，P2 非 GUI 部分完成，隔離 GUI／實機尚未驗收
+研究日期：2026-11-29｜決策更新：2026-12-01｜狀態：P1／U1–U3 完成，P2 非 GUI 部分完成，隔離 GUI／實機尚未驗收
 
 ## 範圍與基準
 
-整合分支由最新 `origin/main` 的 `3b8369cbf7a0dde5ccca666dd0d9dc886a95c896` 建立，合入 #8 `70cb46d`，其歷史已包含 #6 `6061e51` 與 #7 `80393be`
-保留 main 的發布工具鏈；此文件描述本分支交付物，合併與正式功能驗收仍由主整合者確認
+第一批整合由 `3b8369cbf7a0dde5ccca666dd0d9dc886a95c896` 建立，經 PR #12 合入；第二批經 PR #16 合入 main `2c347dc`，交付邊界見文末
+保留 main 的發布工具鏈；本文件追蹤已交付與待驗收工作，技術規範以 [ARCHITECTURE](../../ARCHITECTURE.md) 與 [Tests/README](../../Tests/README.md) 為準
 測試 App 的 Bundle ID／UserDefaults 隔離不能隔離宿主桌面、鍵盤焦點、睡眠或鎖定
 
 ## 研究結論與專案決策
@@ -13,7 +13,7 @@
 | 一手來源 | 可採用的實務 | 本專案決策 |
 |---|---|---|
 | [Apple Testing](https://developer.apple.com/documentation/xcode/testing) | 大量快速且隔離的單元測試，較少整合測試及關鍵 UI 流程；Swift Testing 與 XCTest UI 測試分工 | 先保護狀態與設定，再測真實播放器，最後才做 GUI；不以 UI 測試取代所有規則測試 |
-| [Apple Test plans](https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback) | 用 test plan 選擇不同測試集合與配置 | 建立 Unit、Integration、UI 三個計畫，預設只跑 Unit；硬體驗收不放進一般 test action |
+| [Apple Test plans](https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback) | 用 test plan 選擇不同測試集合與配置 | 採 Unit、Integration、IntegrationGUI、UI 四份計畫，預設只跑 Unit；硬體驗收不放進一般 test action |
 | [Swift Testing 並行控制](https://developer.apple.com/documentation/testing/parallelization) | 預設並行；suite 的 serialized 不會阻止其他 suite 同時執行 | 每個案例有獨立 defaults／暫存路徑；UI 與會建立視窗的測試在專用 runner 整批互斥，不能只靠 MainActor 或 serialized |
 | [XCUIApplication](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication) 與 [等待元素](https://developer.apple.com/documentation/xcuiautomation/xcuielement/waitforexistence(timeout:)) | 透過啟動參數／環境安排前置條件，等待可觀察狀態 | 以條件與期限等待 UI／解碼結果，不用固定 sleep 猜完成；失敗保存結果，不無限重試 |
 | [macOS agent App state](https://developer.apple.com/documentation/xcuiautomation/xcuiapplication/state-swift.property) | agent App 的前景狀態有例外 | 選單列 App 先做可行性驗證，不把 runningForeground 或一般視窗存在當唯一啟動條件 |
@@ -41,6 +41,7 @@ Tests/
 TestPlans/
   Unit.xctestplan
   Integration.xctestplan
+  IntegrationGUI.xctestplan
   UI.xctestplan
 ```
 
@@ -48,7 +49,8 @@ TestPlans/
 |---|---|---|---|
 | CLI smoke | 現有 swiftc 腳本 | CLT、本機或 CI | 是；保留命令列建置能力 |
 | Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode、本機或 CI | 是；不啟動 AppDelegate 或桌布 |
-| Integration | ScreenSylphIntegrationTests／Swift Testing；需要 AppKit runtime 時使用最小測試宿主 | 專用 macOS runner；建立視窗的案例限定 VM／測試 Mac | 否；CI 獨立 job |
+| Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode、本機或 hosted CI | 主 scheme 不啟用；每 PR 獨立 job 必跑 |
+| IntegrationGUI | 同一 Integration target，單獨選取播放器視窗 suite | 隔離 VM／專用測試 Mac；最小 AppKit runtime 待實測 | 否；專用環境手動執行 |
 | UI | ScreenSylphUITests／XCTest，測試專用 App configuration | VM 內已登入的 GUI session 或專用測試 Mac | 否；通過環境前置檢查才執行 |
 | 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
@@ -109,6 +111,7 @@ Unit 優先將必要的既有 Swift 檔加入無宿主 target，避免載入正�
 - [ ] UI2 實作關鍵使用者流程｜責任：Tests/UI｜依賴：UI1、I2
   - 案例：空白啟動、原生選片成功、取消保留原片、無效檔案提示且保留有效設定、換片、完整／填滿、暫停／繼續、移除、選單結束與重啟恢復
   - 重啟前後使用同一個測試網域；必要 fixture seed 只作前置條件，不能冒充 UI 選片成功
+  - 預覽回歸：檔案放回原路徑或同路徑內容替換後重新選片，畫面確實刷新；載入中關閉／換片不發布舊縮圖
   - 驗收：實際經選單／對話框動作，核對可見狀態與必要播放證據；只保存合成影片與測試桌面的截圖；逾時停止該例並清理測試 App
 - [ ] UI3 建立專用 UI job 與操作指南｜責任：CI／QA｜依賴：UI2
   - 先手動觸發於隔離 runner，確認穩定再考慮 PR 自動執行；未受信任 PR 不自動在有持久權限的 self-hosted runner 執行
@@ -132,9 +135,29 @@ P2 與 U1 若同時執行，先分清 App 啟動／設定與 Xcode 專案檔的�
 
 每個 task 的交付記錄至少包含：owner、PR、執行命令、OS／Xcode、結果附件、未測／阻擋原因
 checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代，硬體缺席不算通過
-產品碼或建置修改仍須 `zsh build.sh`、對應測試與 CI `build` 通過；文件修改執行 `git diff --check`
+產品碼或建置修改仍須 `zsh build.sh`、對應測試與最新 CI `build`／`integration` 通過；文件修改執行 `git diff --check`
 
 本計畫將 ROADMAP 第 3 階段的測試機制提前分批導入，以支援第 1 階段驗收；Swift 6 遷移、設定介面與 MVVM 決策不綁在測試任務內
+
+## 定案後收尾順序
+
+此批只收尾 ROADMAP 與必要測試，BACKLOG 保留候選；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
+
+- [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
+  - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成
+- [ ] C1 自動核對測試集合與 PR 差異｜責任：CI／測試維護者｜owner：待分派
+  - `test-xcode` 核對必要 suite 名稱；故意漏選其中一個 suite、其餘案例通過時仍須失敗，不用固定總案例數判定
+  - CI 的空白檢查改為比較 PR base／head；main push 也需有明確比較範圍，不能只檢查乾淨 checkout
+  - 驗收：正常結果、suite 遺漏與已提交空白錯誤都有可重現檢查；完成前沿用 Tests/README 的人工核對
+- [ ] C2 強制兩個合併檢查｜責任：repo 維護者｜owner：待分派
+  - 保留 main 既有保護，加入 `integration` required check；讀回遠端設定確認 `build`／`integration` 都生效，完成前由合併者人工確認
+- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派
+  - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
+  - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
+  - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
+
+先完成 C1／C2／V1；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
+不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度
 

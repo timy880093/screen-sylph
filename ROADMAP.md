@@ -21,4 +21,7 @@
 單元、整合、UI 與實機驗收依[分階段測試導入計畫](docs/plans/testing-adoption.md)執行；task ID、checkbox、依賴與驗收條件以該文件為準
 測試機制提前分批導入以支援專案結構驗收，不等待 Swift 6 或設定介面完成
 
+開發分工依 [ARCHITECTURE](ARCHITECTURE.md#已採用的開發決策)，框架、CI 與驗收責任依 [測試規範](Tests/README.md)；技術選型已定案
+下一批依[定案後收尾順序](docs/plans/testing-adoption.md#定案後收尾順序)補齊測試門檻、生成中取消與關鍵 UI 流程；隔離環境不足的項目保持阻擋，不擴入 BACKLOG 候選功能
+
 已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3／UI3／H3 與正式發布仍未驗收
