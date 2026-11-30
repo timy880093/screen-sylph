@@ -159,10 +159,12 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
   - 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
   - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
-- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：待分派
+- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：V1 preview worker（測試已補，停止延遲／資源量測未完成）
   - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
   - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
   - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
+  - 已補相同合成影片／composition 的成功控制組，AVFoundation 影格 callback 已開始且函式仍未完成才取消，放行後 5 秒內僅接受 `CancellationError`；只加可選 composition 測試接點，未改取消行為
+  - 底層停止與解碼資源釋放尚無量測證據，V1 保持未完成；案例會放行影格，因此不代表取消可立即中斷解碼，證據與限制見[設定介面驗收](../qa/settings-interface.md#生成中取消的證據邊界)
 
 先完成 C1／C2／V1；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充

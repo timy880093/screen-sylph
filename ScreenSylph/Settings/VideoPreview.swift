@@ -48,8 +48,10 @@ struct VideoPreview: View {
         }
     }
 
-    static func thumbnail(url: URL) async throws -> CGImage {
+    // composition 僅供測試在真實影格處理開始後設閘；正式呼叫維持 nil
+    static func thumbnail(url: URL, composition: AVVideoComposition? = nil) async throws -> CGImage {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.videoComposition = composition
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 960, height: 540)
         defer { generator.cancelAllCGImageGeneration() }
