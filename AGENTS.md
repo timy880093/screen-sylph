@@ -13,6 +13,7 @@
 - 所有修改必須透過獨立分支建立 PR，再合併至 `main`；禁止直接 push 至 `main`
 - 分支從最新 `origin/main` 建立，命名為 `<類型>/<英文短述>`，類型用 feat、fix、docs、chore、ci、refactor；一個分支只做一件事
 - commit 標題用繁體中文、動詞開頭（新增、修正、調整、移除），不加類型前綴與句號；內文寫原因與影響，不重述 diff
+- PR 統一使用 squash merge；合併後的 commit 標題遵循上述 commit 規範
 - PR 描述依 `.github/pull_request_template.md` 填寫，以 `gh pr create --body` 建立時同樣照模板；最新待合併版本的 CI `build` 與 `integration` 未全部通過不得合併
 
 ## 驗證
