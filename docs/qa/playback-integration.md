@@ -25,7 +25,8 @@ SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui
 預設 Integration plan 明確只選 `MediaIntegrationTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，正常 PR CI 僅編譯 GUI
 最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；是否足以實際完成循環與視窗釋放仍待隔離環境執行，編譯不算證明
 GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostname 標記，失敗不 skip；不得在工作 Mac 建標記或執行 GUI suite
-`test-xcode UI` 與 `test-playback-gui` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 目錄鎖，已占用即失敗，退出釋放；強制中斷殘留鎖需人工確認沒有程序後清理，不自動搶鎖
+UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 原子目錄鎖，建立 GUI 前取得，清理本例 GUI 後釋放；直接 Xcode Test 與不同 DerivedData 同樣受限，腳本不另持鎖
+無 GUI 自我測試 `zsh scripts/test-gui-lock` 使用 UUID 暫存路徑，驗證兩方向跨程序競爭、拒絕不移除原鎖及正常／拋錯釋放，Swift 6 編譯通過；強制中斷殘留鎖需人工確認沒有程序後清理，不自動搶鎖，真實 GUI 與中斷清理仍未驗收
 隔離部署與人工驗收遵循 [runner 交接](isolated-gui-runner.md)，同一 GUI 環境只部署一個 runner service
 
 `isolated-playback` workflow 僅 `workflow_dispatch`，管理者先審核所選分支 commit，才在 `screensylph-isolated-gui` 專用 runner 執行；不自動執行 PR

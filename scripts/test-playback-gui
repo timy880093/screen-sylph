@@ -3,9 +3,6 @@ set -euo pipefail
 cd "${0:A:h:h}"
 python3 scripts/gui-preflight.py
 [[ ${SCREENSYLPH_PLAYBACK_GUI:-} == 1 ]] || { print -u2 '需明確確認隔離 GUI 環境'; exit 2; }
-lock=/tmp/ScreenSylph-GUI-tests.lock
-mkdir "$lock" 2>/dev/null || { print -u2 'GUI 環境已被占用；中斷殘留鎖需管理者確認沒有測試程序後清理'; exit 2; }
-trap 'rmdir "$lock"' EXIT
 mkdir -p build/test-results
 result="build/test-results/IntegrationGUI-$(uuidgen).xcresult"
 xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylphIntegrationGUITests \

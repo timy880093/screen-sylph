@@ -3,6 +3,7 @@ import XCTest
 final class MenuBarUITests: XCTestCase {
     private var app: XCUIApplication!
     private var suite: String!
+    private var guiAccess: GUIExclusiveAccess?
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -15,6 +16,7 @@ final class MenuBarUITests: XCTestCase {
               ProcessInfo.processInfo.environment["SCREENSYLPH_UI_TESTS"] == "1" else {
             throw EnvironmentError.notIsolated
         }
+        guiAccess = try GUIExclusiveAccess()
         let session = UUID().uuidString
         suite = "ScreenSylphUITests.\(session)"
         app = XCUIApplication(bundleIdentifier: "local.timmy.mp4wallpaper.tests.app")
@@ -25,6 +27,7 @@ final class MenuBarUITests: XCTestCase {
     override func tearDownWithError() throws {
         app?.terminate()
         if let suite { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        guiAccess = nil
     }
 
     func testEmptyMenuAndQuit() {

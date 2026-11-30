@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-本次僅交付 P3／UI3 的唯讀配置檢查與操作指南，沒有建立隔離環境、UI job 或完成產品流程驗收，P3／UI3 仍為未完成
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback workflow；未建立隔離環境或完成 GUI 產品流程驗收，P3／UI3 仍為未完成
 一般本機執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -28,8 +28,13 @@ CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上�
 | runner | 建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
 | 互斥 | 每個 GUI 環境只配置一個 runner service；以環境 ID 作為所有 GUI jobs 共用的 concurrency group，`cancel-in-progress: false`；人工測試須先停止派工並確認無執行中 job，再獨占該環境 |
 
-互斥規則目前是部署要求，尚無 workflow 或全機鎖實作；既有 `test-xcode UI` 可直接呼叫，不能宣稱腳本已防止跨終端並行
-開始前確認沒有其他 GUI 測試；若無法確認排他使用，維持 blocked
+UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／建立 AppKit 視窗前，透過同一 `GUIExclusiveAccess` 原子建立 `/tmp/ScreenSylph-GUI-tests.lock`；取得失敗直接報錯，不跳過或進入 GUI
+鎖由測試程序持有至本例 GUI 清理結束，直接 Xcode Test、另一個 xcodebuild 或不同 DerivedData 都無法繞過；腳本只做 preflight，不另持有同一路徑鎖
+正常／拋錯會釋放鎖；程序強制中止可能留鎖，管理者確認沒有測試程序或測試 App 後才可清除，不自動搶鎖
+適用範圍為這兩個已接線的測試入口，不阻止手動啟動 App、其他未接線工具或蓄意移除鎖；同機不同案例可輪流取得鎖，但不能同時進入 GUI 區段
+`.github/workflows/playback-gui.yml` 僅手動觸發並用共用 concurrency group 串行派工；尚無專用 UI workflow，所有後續 GUI workflow 都必須遵守相同部署要求
+`zsh scripts/test-gui-lock` 用 UUID 暫存鎖與子程序驗證 UI／playback 兩方向競爭、拒絕後原持有者仍持鎖、正常與拋錯釋放，完全不載入 AppKit；不能當作實際 GUI runner 的互斥或中斷清理驗收
+開始前仍須確認沒有手動或其他工具占用 GUI；若無法確認排他使用，維持 blocked
 不在持有持久權限的 self-hosted runner 自動執行未受信任 PR，第一階段僅人工審核 commit 後觸發
 
 ## 首次執行與結果

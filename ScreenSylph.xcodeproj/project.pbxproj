@@ -4,6 +4,9 @@
 	objectVersion = "56";
 	archiveVersion = "1";
 	objects = {
+		ACCE55100000000000000001 = { path = "GUIExclusiveAccess.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };
+		ACCE55100000000000000002 = { isa = "PBXBuildFile"; fileRef = "ACCE55100000000000000001"; };
+		ACCE55100000000000000003 = { isa = "PBXBuildFile"; fileRef = "ACCE55100000000000000001"; };
 		B28B7AF69320201D1CF206EB = { isa = "PBXGroup"; sourceTree = "<group>"; children = ("64E8C487CB64CA172BE75B62", "FBDC4F23F93125BBEEAE800C", "39FDEC1194D94212B871A28B",); };
 		B15BD1A65A05E4E715D2A5E5 = { path = "Integration"; isa = "PBXGroup"; sourceTree = "<group>"; children = ("E365B1E9387DA01839BEDDDE",); };
 		D1370353C1A6DFDDA83AD73D = { isa = "PBXBuildFile"; fileRef = "096ADF997EC34B0106930BD8"; };
@@ -16,7 +19,7 @@
 		524CC74E65DC7D21F6A4863F = { isa = "PBXBuildFile"; fileRef = "E365B1E9387DA01839BEDDDE"; };
 		A7E90AB510907EFFF80635AF = { path = "Settings"; isa = "PBXGroup"; children = ("488B252F906BAA6C544DF5E2",); sourceTree = "<group>"; };
 		4FCAC57CC6B538EC5CCDCBC6 = { isa = "PBXFrameworksBuildPhase"; buildActionMask = "2147483647"; files = (); runOnlyForDeploymentPostprocessing = "0"; };
-		A229F73A17375793C984F935 = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("E460AF9A8750BBA9AA5C8268", "4CE708A8FC61726A185318A7", "6D0EADA145CE1A5076862457", "4990E2F018B9EBAEB01B2D79", "6E60BF5597362820137BEF15", "83A443DC934C457E963EFA70", "4789A2D523A7D9CFD2712EA4", "17B37E30AFE363E075380415", "524CC74E65DC7D21F6A4863F",); runOnlyForDeploymentPostprocessing = "0"; };
+		A229F73A17375793C984F935 = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("ACCE55100000000000000002", "E460AF9A8750BBA9AA5C8268", "4CE708A8FC61726A185318A7", "6D0EADA145CE1A5076862457", "4990E2F018B9EBAEB01B2D79", "6E60BF5597362820137BEF15", "83A443DC934C457E963EFA70", "4789A2D523A7D9CFD2712EA4", "17B37E30AFE363E075380415", "524CC74E65DC7D21F6A4863F",); runOnlyForDeploymentPostprocessing = "0"; };
 		C60BFD45B947BF85B38C21F2 = { isa = "XCBuildConfiguration"; buildSettings = { GENERATE_INFOPLIST_FILE = "YES"; CODE_SIGN_IDENTITY = "-"; ENABLE_APP_SANDBOX = "NO"; PRODUCT_BUNDLE_IDENTIFIER = "local.timmy.mp4wallpaper.tests.ScreenSylphUITests"; CODE_SIGN_STYLE = "Manual"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@loader_path/../Frameworks",); TEST_TARGET_NAME = "ScreenSylphTestApp"; PRODUCT_NAME = "$(TARGET_NAME)"; }; name = "Debug"; };
 		39FDEC1194D94212B871A28B = { path = "Tests"; isa = "PBXGroup"; sourceTree = "<group>"; children = ("2C874326E4980ABB0C9F700A", "C49EB28535CC6163F1BDD01E", "B15BD1A65A05E4E715D2A5E5", "9837DE8D92015E01871F027A", "8646294AC66037A62320E52A",); };
 		6114B0FDBB83534D31F38E0C = { isa = "PBXFrameworksBuildPhase"; buildActionMask = "2147483647"; files = (); runOnlyForDeploymentPostprocessing = "0"; };
@@ -51,7 +54,7 @@
 		9E3C895CF3EEC9EB49024E0D = { isa = "PBXBuildFile"; fileRef = "488B252F906BAA6C544DF5E2"; };
 		CEE753AC94AFD67E5F6A0CF8 = { isa = "PBXResourcesBuildPhase"; buildActionMask = "2147483647"; files = (); runOnlyForDeploymentPostprocessing = "0"; };
 		64220AD426E6813091A14149 = { path = "Info.plist"; isa = "PBXFileReference"; lastKnownFileType = "text.plist.xml"; sourceTree = "<group>"; };
-		8646294AC66037A62320E52A = { path = "Support"; isa = "PBXGroup"; sourceTree = "<group>"; children = ("93438FA72CA891F543934B21", "18C4BA354C361322C2495043", "3982F7C33280E76042423913",); };
+		8646294AC66037A62320E52A = { path = "Support"; isa = "PBXGroup"; sourceTree = "<group>"; children = ("ACCE55100000000000000001", "93438FA72CA891F543934B21", "18C4BA354C361322C2495043", "3982F7C33280E76042423913",); };
 		5C8054AA6EE66B9D7599B251 = { isa = "PBXBuildFile"; fileRef = "76545B80A49049AFD407C42B"; };
 		0E8A3AD980EC179856012B7E = { productType = "com.apple.product-type.application"; productReference = "38A007151ABE87CC01A5B6E9"; buildConfigurationList = "C57128001CE614BF8549D6BB"; productName = "ScreenSylph"; isa = "PBXNativeTarget"; buildPhases = ("BCE16DD0260827ECF338C787", "7561BFB015D8F536760CB671", "0189424A5A60FED329FA868E",); dependencies = (); name = "ScreenSylph"; buildRules = (); };
 		9F8BFC8D36E206DBD3E4039A = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("85E1C1333F650210E2366ADF", "925E78F4834DF0ACC3742E21", "F500102B580B118C6FE94529", "577468AF04223554A3647FE6", "2341CE982814C1CAE549EED9", "A22FC6318040FF77105CE94F",); runOnlyForDeploymentPostprocessing = "0"; };
@@ -67,7 +70,7 @@
 		AA81A69C8766839B9D43ED08 = { buildConfigurationList = "79364856785E7389429E0FC9"; productReference = "2F70E9C1A060D0B325589239"; productType = "com.apple.product-type.bundle.unit-test"; productName = "ScreenSylphUnitTests"; isa = "PBXNativeTarget"; buildPhases = ("9F8BFC8D36E206DBD3E4039A", "0AB92157E05E42CB143A4190", "070296DF78845719E4A50C37",); dependencies = (); name = "ScreenSylphUnitTests"; buildRules = (); };
 		5F597C84006BBFDB17EAC455 = { path = "ScreenSylphIntegrationTests.xctest"; isa = "PBXFileReference"; includeInIndex = "0"; explicitFileType = "wrapper.cfbundle"; sourceTree = "BUILT_PRODUCTS_DIR"; };
 		1266C0FB72980E825269A0E9 = { isa = "PBXBuildFile"; fileRef = "76545B80A49049AFD407C42B"; };
-		6B491D94A61477F55057F7EF = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("00C070FA03755E558BE58F21",); runOnlyForDeploymentPostprocessing = "0"; };
+		6B491D94A61477F55057F7EF = { isa = "PBXSourcesBuildPhase"; buildActionMask = "2147483647"; files = ("ACCE55100000000000000003", "00C070FA03755E558BE58F21",); runOnlyForDeploymentPostprocessing = "0"; };
 		0189424A5A60FED329FA868E = { isa = "PBXResourcesBuildPhase"; buildActionMask = "2147483647"; files = (); runOnlyForDeploymentPostprocessing = "0"; };
 		E41CD0F7FA5946D0FE331BBE = { isa = "PBXBuildFile"; fileRef = "773321A445AD66779F7B1AE9"; };
 		93438FA72CA891F543934B21 = { path = "MediaFixture.swift"; isa = "PBXFileReference"; lastKnownFileType = "sourcecode.swift"; sourceTree = "<group>"; };

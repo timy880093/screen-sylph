@@ -150,6 +150,8 @@ struct PlaybackWindowIntegrationTests {
               marker["hostname"] == ProcessInfo.processInfo.hostName else {
             throw NSError(domain: "ScreenSylphTests", code: 2, userInfo: [NSLocalizedDescriptionKey: "需要已驗收的隔離 GUI runner"])
         }
+        let guiAccess = try GUIExclusiveAccess()
+        defer { withExtendedLifetime(guiAccess) {} }
         _ = NSApplication.shared
         let screen = try #require(NSScreen.main)
         let key = displayKey(screen)
