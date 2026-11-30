@@ -8,6 +8,7 @@ import sys
 REQUIRED_SUITES = {
     'Unit': {'AppStateTests', 'SettingsStoreTests'},
     'Integration': {'MediaIntegrationTests', 'VideoPreviewTests'},
+    'IntegrationGUI': {'PlaybackWindowIntegrationTests'},
     'UI': set(),
 }
 
@@ -39,7 +40,7 @@ def check(plan, summary, tests):
 
 def main():
     if len(sys.argv) != 4 or sys.argv[1] not in REQUIRED_SUITES:
-        sys.exit('用法：check-test-results.py [Unit|Integration|UI] summary.json tests.json')
+        sys.exit('用法：check-test-results.py [Unit|Integration|IntegrationGUI|UI] summary.json tests.json')
     try:
         with open(sys.argv[2]) as source:
             summary = json.load(source)

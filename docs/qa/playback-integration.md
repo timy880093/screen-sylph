@@ -31,9 +31,12 @@ UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSy
 
 `isolated-playback` workflow 僅 `workflow_dispatch`，管理者先審核所選分支 commit，才在 `screensylph-isolated-gui` 專用 runner 執行；不自動執行 PR
 所有 GUI workflows 共用 concurrency group `screensylph-isolated-gui` 並不取消執行中的工作；每次測試產生獨立 `.xcresult`，三次是穩定性門檻而非失敗重試，第一次失敗即停止
+workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查，要求整體 Passed、無零案例／skip／fail，且 `PlaybackWindowIntegrationTests` 有成功執行的案例
+每輪保存同名 `.log`（commit、preflight 環境資訊與命令診斷）及 `-fixture.swift`（合成素材生成規格）；xcodebuild 成功後再保存 `-summary.json`／`-tests.json`。啟動前失敗可能沒有 `.xcresult`，以日誌記錄原因，不視為通過
 
 ## 證據與未完成
 
+- I3 結果門檻補強：`python3 scripts/test-gates-test.py` 在暫存副本替換外部命令，驗證 GUI suite 缺漏／取消被拒絕、preflight／建置失敗與逾時退出碼不被日誌管線掩蓋，並核對成功結果附件；不建立隔離標記、不執行 GUI，不能證明真實中斷清理
 - I2 斷言補強：換片前才擷取非空 currentItem 的弱參照，避免將循環自然離隊當成換片釋放；stop 前等待重選的播放器 ready 且播放時間進展，確認清理涵蓋已開始播放的資源。兩項仍需隔離 GUI 實跑，I2 維持未驗收
 - 本機 macOS 15.7.4，只有 CLT；`zsh build.sh` native development 通過，`git diff --check` 與腳本語法通過
 - 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面

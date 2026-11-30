@@ -2,7 +2,10 @@
 """不需 Xcode；驗證結果拒絕與乾淨 checkout 的已提交空白錯誤"""
 
 import importlib.util
+import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -22,7 +25,7 @@ class ResultTests(unittest.TestCase):
                     {'nodeType': 'Unit test bundle', 'children': suites}]}]})
 
     def test_normal_and_missing_suite_with_other_tests_passed(self):
-        for plan in ('Unit', 'Integration'):
+        for plan in ('Unit', 'Integration', 'IntegrationGUI'):
             summary, tests = self.fixture(plan)
             self.assertGreater(results.check(plan, summary, tests), 0)
             suites = tests['testNodes'][0]['children'][0]['children']
@@ -50,6 +53,75 @@ class ResultTests(unittest.TestCase):
                 results.check('Unit', summary, tests)
         with self.assertRaises(KeyError):
             results.check('Unit', {}, {})
+
+
+class PlaybackEntryTests(unittest.TestCase):
+    def run_entry(self, directory, *, preflight=0, build=0, enabled='1', summary=None, tests=None):
+        root = Path(directory)
+        source = Path(__file__).resolve().parent.parent
+        for relative in ('scripts/test-playback-gui', 'scripts/check-test-results.py',
+                         'Tests/Support/MediaFixture.swift'):
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / relative, target)
+        good_summary, good_tests = ResultTests().fixture('IntegrationGUI')
+        (root / 'summary.json').write_text(json.dumps(good_summary if summary is None else summary))
+        (root / 'tests.json').write_text(json.dumps(good_tests if tests is None else tests))
+        # 只在暫存副本替換命令，不建立隔離標記、不呼叫 Xcode 或 GUI
+        harness = r'''
+python3() {
+  if [[ "$1" == scripts/gui-preflight.py ]]; then
+    print 'fixture preflight'
+    return "$PREFLIGHT_EXIT"
+  fi
+  command python3 "$@"
+}
+git() { print fixture-commit; }
+xcodebuild() {
+  print -r -- "$@" > build-args.txt
+  while (( $# )); do
+    if [[ "$1" == -resultBundlePath ]]; then mkdir -p "$2"; fi
+    shift
+  done
+  print -u2 'fixture build diagnostic'
+  return "$BUILD_EXIT"
+}
+xcrun() { cat "$4.json"; }
+source "$1"
+'''
+        env = dict(os.environ, PREFLIGHT_EXIT=str(preflight), BUILD_EXIT=str(build),
+                   SCREENSYLPH_PLAYBACK_GUI=enabled)
+        return subprocess.run(['zsh', '-c', harness, 'self-check', str(root / 'scripts/test-playback-gui')],
+                              env=env, capture_output=True, text=True)
+
+    def test_success_retains_results_and_serial_gui_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_entry(directory)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            root = Path(directory)
+            args = (root / 'build-args.txt').read_text()
+            self.assertIn('-testPlan IntegrationGUI', args)
+            self.assertIn('-parallel-testing-enabled NO', args)
+            output = root / 'build/test-results'
+            for suffix in ('.xcresult', '-summary.json', '-tests.json', '-fixture.swift', '.log'):
+                self.assertEqual(len(list(output.glob('*' + suffix))), 1, suffix)
+            log = next(output.glob('*.log')).read_text()
+            self.assertIn('fixture-commit', log)
+            self.assertIn('fixture build diagnostic', log)
+
+    def test_failures_are_not_hidden_by_log_capture(self):
+        for options, expected in (({'preflight': 2}, 2), ({'enabled': '0'}, 2),
+                                  ({'build': 65}, 65), ({'build': 124}, 124),
+                                  ({'summary': {'totalTestCount': 1, 'skippedTests': 0,
+                                                'failedTests': 0, 'result': 'Cancelled'}}, 1),
+                                  ({'tests': {'testNodes': []}}, 1)):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as directory:
+                result = self.run_entry(directory, **options)
+                self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+                root = Path(directory)
+                self.assertEqual((root / 'build-args.txt').exists(),
+                                 'preflight' not in options and 'enabled' not in options)
+                self.assertEqual(len(list((root / 'build/test-results').glob('*.log'))), 1)
 
 
 class CommittedWhitespaceTests(unittest.TestCase):

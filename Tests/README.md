@@ -89,6 +89,7 @@ GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署
 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
 
 `test-xcode` 使用 `xcresulttool get test-results summary` 與 `tests` JSON，拒絕零案例／skip／fail，並確認上表 Unit／Integration 必要 suite 各有案例且皆通過，不固定總案例數
+`test-playback-gui` 沿用同一結果檢查，必要 suite 為 `PlaybackWindowIntegrationTests`；每輪附件與失敗診斷見[播放整合測試](../docs/qa/playback-integration.md)
 CI 取得完整歷史並 fetch 事件的 base／head SHA：PR 檢查 base 與 head 的 merge-base 到 head，main push 檢查 before 到 head；初次建立 main 時從空 tree 比較。已提交的空白錯誤也會阻擋，本機可用 `git diff --check origin/main...HEAD` 重現 PR 範圍
 `python3 scripts/test-gates-test.py` 不需 Xcode，可重現正常結果、漏 suite 但其他案例通過、空 suite／未執行與已提交空白錯誤的拒絕
 
