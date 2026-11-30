@@ -1,0 +1,96 @@
+import SwiftUI
+
+@MainActor
+struct SettingsView: View {
+    let settings: SettingsWindowController
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("動態桌布").font(.title2.bold())
+                Spacer()
+                Button(settings.controller.state.paused ? "繼續全部播放" : "暫停全部播放") {
+                    settings.controller.togglePause()
+                }
+                .keyboardShortcut("p", modifiers: .command)
+                .accessibilityIdentifier("settings.pause")
+            }
+            .padding()
+            Divider()
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    if settings.screens.isEmpty {
+                        ContentUnavailableView("沒有連接的螢幕", systemImage: "display",
+                                               description: Text("連接螢幕後即可設定動態桌布"))
+                    }
+                    ForEach(settings.screens) { screen in
+                        DisplaySettingsCard(key: screen.id, name: screen.name,
+                                            aspectRatio: screen.aspectRatio,
+                                            settings: settings)
+                    }
+                }
+                .padding()
+            }
+            HStack {
+                Text("預覽為靜態縮圖，不播放聲音或影片").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("關閉") { settings.close() }
+                    .keyboardShortcut("w", modifiers: .command)
+            }
+            .padding()
+        }
+        .frame(minWidth: 480, minHeight: 360)
+        .onExitCommand { settings.close() }
+    }
+}
+
+@MainActor
+private struct DisplaySettingsCard: View {
+    let key: String
+    let name: String
+    let aspectRatio: CGFloat
+    let settings: SettingsWindowController
+    private var state: AppState { settings.controller.state }
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 12) {
+                VideoPreview(path: state.paths[key], fit: state.fits[key] == true, aspectRatio: aspectRatio)
+                    .id(state.paths[key])
+                    .id(state.previewRevisions[key])
+                Text(state.paths[key].map { URL(fileURLWithPath: $0).lastPathComponent } ?? "尚未設定影片")
+                    .textSelection(.enabled)
+                    .lineLimit(2)
+                    .help(state.paths[key] ?? "請選擇本機 MP4")
+                if state.pending[key] != nil {
+                    ProgressView("正在檢查影片…").controlSize(.small)
+                }
+                if let error = state.errors[key] {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Toggle("完整顯示（取消勾選為填滿）", isOn: Binding(
+                    get: { state.fits[key] == true },
+                    set: { value in
+                        if value != (state.fits[key] == true) { settings.controller.toggleFit(key) }
+                    }))
+                    .accessibilityLabel("\(name)：完整顯示")
+                HStack {
+                    Button("選擇 MP4…") { settings.chooseVideo(for: key) }
+                        .disabled(state.pending[key] != nil)
+                        .accessibilityLabel("\(name)：選擇 MP4")
+                    Button("移除動態桌布") { settings.controller.clearVideo(key) }
+                        .disabled(state.paths[key] == nil && state.pending[key] == nil)
+                        .accessibilityLabel("\(name)：移除動態桌布")
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+            Label(name, systemImage: "display").font(.headline)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings.display.\(key)")
+    }
+}

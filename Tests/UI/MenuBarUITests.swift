@@ -44,6 +44,29 @@ final class MenuBarUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
     }
 
+    func testSettingsWindowAndSharedPauseState() {
+        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        status.click()
+        app.menuItems["設定…"].click()
+        let window = app.windows["ScreenSylph 設定"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        XCTAssertTrue(window.staticTexts["尚未設定影片"].firstMatch.exists)
+        let pause = window.buttons["settings.pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        pause.click()
+        XCTAssertEqual(pause.label, "繼續全部播放")
+        status.click()
+        XCTAssertTrue(app.menuItems["繼續全部播放"].exists)
+        app.menuItems["設定…"].click()
+        XCTAssertEqual(app.windows.matching(identifier: "ScreenSylph 設定").count, 1)
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        status.click()
+        app.menuItems["設定…"].click()
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        XCTAssertEqual(window.buttons["settings.pause"].label, "繼續全部播放")
+    }
+
     private struct Environment: Decodable { let kind: String; let hostname: String }
     private enum EnvironmentError: Error { case notIsolated }
 }
