@@ -14,6 +14,7 @@
 - 同路徑回歸：遺失檔放回後重選、成功影片同路徑替換後重選均更新該螢幕預覽 revision；驗證失敗與過期 token 不刷新，revision 不寫入設定
 - 預覽函式在取消後拒絕回傳影格，生成結束時取消 generator；生成中測試及未驗收邊界見下節，畫面 publication 仍屬 UI2
 - 新增 UI 案例：設定入口、空白卡片、設定／選單共用暫停、單視窗重開；只供已驗證隔離環境執行
+- 共用暫停 smoke 補上由選單繼續後，設定按鈕與重新開啟的選單同步恢復；只測可見接線，不證明實際播放，仍未在隔離環境執行
 - 完整 Xcode Unit／Integration、Debug／Release 與 UI build-for-testing 由 PR CI 執行，本機未安裝完整 Xcode
 
 ## 未驗收
