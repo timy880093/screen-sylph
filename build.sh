@@ -14,7 +14,7 @@ build_dir=$(mktemp -d "${TMPDIR:-/tmp}/screensylph.XXXXXX")
 trap 'rm -rf "$build_dir"' EXIT
 app="$build_dir/ScreenSylph.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp ScreenSylph/Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp ScreenSylph/Resources/AppIcon.icns ScreenSylph/Resources/MenuBarTemplate*.png "$app/Contents/Resources/"
 binaries=()
 for arch in $archs; do
   xcrun --sdk macosx swiftc -sdk "$sdk" -swift-version "$SS_SWIFT_MODE" -target "$arch-apple-macosx$SS_MIN_MACOS" -O ScreenSylph/**/*.swift -o "$build_dir/$arch" -framework AppKit -framework AVFoundation -framework UniformTypeIdentifiers
