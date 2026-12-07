@@ -5,6 +5,7 @@
 <key>CFBundleIdentifier</key><string>local.timmy.mp4wallpaper</string>
 <key>CFBundleName</key><string>ScreenSylph</string>
 <key>CFBundleDisplayName</key><string>ScreenSylph</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
