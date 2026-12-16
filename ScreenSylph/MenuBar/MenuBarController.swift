@@ -11,7 +11,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         self.settingsWindow = settingsWindow
         super.init()
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "play.rectangle.on.rectangle", accessibilityDescription: "ScreenSylph")
+        let image = NSImage(named: "MenuBarTemplate")
+            ?? NSImage(systemSymbolName: "play.rectangle.on.rectangle", accessibilityDescription: "ScreenSylph")
+        image?.size = NSSize(width: 22, height: 22)
+        image?.isTemplate = true
+        image?.accessibilityDescription = "ScreenSylph"
+        status.button?.image = image
         status.button?.toolTip = "ScreenSylph"
         let menu = NSMenu()
         menu.delegate = self
