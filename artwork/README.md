@@ -1,22 +1,8 @@
 # App 圖示
 
-`AppIcon.png` 為 1024 × 1024 外圍透明的母圖，`ScreenSylph/Resources/AppIcon.icns` 供命令列與 Xcode 建置共用
+替換 `artwork/AppIcon.png`（建議 1024 × 1024 的正方形 PNG）後執行 `zsh build.sh`。命令列與 Xcode 建置都會透過 `scripts/build-app-icon` 產生 16、32、128、256、512 點的 1x／2x 圖示，直接封裝到 App 的 `Contents/Resources/AppIcon.icns`
 
-母圖採用使用者選定的深青底空靈風精靈，螢幕邊緣延伸為風帶，保留長弧閉眼笑容
-
-重新輸出圖示（macOS）：
-
-```zsh
-mkdir -p build/AppIcon.iconset
-for size in 16 32 128 256 512; do
-  sips -z $size $size artwork/AppIcon.png --out build/AppIcon.iconset/icon_${size}x${size}.png
-  double=$((size * 2))
-  sips -z $double $double artwork/AppIcon.png --out build/AppIcon.iconset/icon_${size}x${size}@2x.png
-done
-iconutil -c icns build/AppIcon.iconset -o ScreenSylph/Resources/AppIcon.icns
-```
-
-選單列使用獨立草稿圖 `MenuBar.png`的透明遮罩，輸出 22 px 與 44 px，設定 `isTemplate` 由 macOS 適配明暗外觀
+選單列使用獨立草稿圖 `MenuBar.png` 的透明遮罩，輸出 22 px 與 44 px，設定 `isTemplate` 由 macOS 適配明暗外觀
 
 ```zsh
 sips -z 22 22 artwork/MenuBar.png --out ScreenSylph/Resources/MenuBarTemplate.png
