@@ -33,7 +33,7 @@ open ScreenSylph.app
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
 所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
 
-開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)、[發布與驗收](docs/RELEASE.md)
+開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[桌布播放規劃稿](docs/plans/wallpaper-playback.md)、[發布與驗收](docs/RELEASE.md)
 
 ## 使用
 

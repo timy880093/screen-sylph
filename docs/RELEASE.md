@@ -14,7 +14,7 @@
 - [x] 產物驗證：新增 scripts/verify-artifact 與 Tests/Release/build-release.sh
 - [x] 正式發布：新增 scripts/release，完成簽章、公證、App 與 DMG 票證附加、DMG 驗證與 checksum 流程
 - [x] CI：指定工具鏈、固定 Action SHA、執行腳本測試與產物驗證
-- [x] 文件：更新 README、ARCHITECTURE、ROADMAP、BACKLOG 與 PR 模板
+- [x] 文件：更新 README、ARCHITECTURE、ROADMAP 與 PR 模板
 - [x] 本機驗證：zsh build.sh、腳本測試、Universal 產物檢查、git diff --check、共享設定未被忽略
 - [x] PR：依模板建立 [PR #5](https://github.com/timy880093/screen-sylph/pull/5)，[CI build 通過](https://github.com/timy880093/screen-sylph/actions/runs/46261535058)
 - [ ] 發布驗收：Developer ID／公證、跨系統實機驗收後才能正式發布
