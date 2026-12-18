@@ -48,7 +48,7 @@ jobs:
         run: zsh scripts/worktree-setup --release
       - name: 腳本語法與空白
         run: |
-          for script in build.sh scripts/* tests/*.sh; do
+          for script in build.sh scripts/* Tests/Release/*.sh; do
             [[ -f "$script" ]] || continue
             case "$script" in
               *.py) python3 -m py_compile "$script" ;;
@@ -58,14 +58,14 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-gates-test.py
           zsh scripts/test-gui-lock
-          zsh tests/release-preflight.sh
+          zsh Tests/Release/release-preflight.sh
           if git check-ignore config/build.env; then exit 1; fi
       - name: 原生建置
         run: zsh build.sh
       - name: Universal 建置
         run: zsh build.sh universal build/compatibility
       - name: 發布腳本與 DMG 測試
-        run: zsh tests/build-release.sh
+        run: zsh Tests/Release/build-release.sh
       - name: CLT 相容性 smoke
         run: zsh scripts/test
       - name: 選片規則 mutation 驗證
@@ -76,6 +76,14 @@ jobs:
           xcodebuild -project ScreenSylph.xcodeproj -scheme ScreenSylph -configuration Release -destination 'platform=macOS' -derivedDataPath DerivedData ONLY_ACTIVE_ARCH=YES build
           zsh scripts/verify-artifact DerivedData/Build/Products/Debug/ScreenSylph.app native
           zsh scripts/verify-artifact DerivedData/Build/Products/Release/ScreenSylph.app native
+      - name: 比對正式 App 的 Xcode 與命令列 Swift 來源
+        run: |
+          print -rl -- "$PWD"/ScreenSylph/**/*.swift | sort > build/cli-sources.txt
+          for configuration in Debug Release; do
+            for list in DerivedData/**/$configuration/ScreenSylph.build/Objects-normal/*/ScreenSylph.SwiftFileList; do
+              sort "$list" | diff -u build/cli-sources.txt -
+            done
+          done
 
       - name: 單元測試
         run: zsh scripts/test-xcode Unit

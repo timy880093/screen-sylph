@@ -42,9 +42,10 @@
 | 無視窗 Integration | `zsh scripts/test-xcode Integration` | CI 連跑三輪，首次失敗即停；MediaIntegrationTests、VideoPreviewTests 都需出現 |
 | CLI 與原生建置 | `zsh scripts/test`、`zsh build.sh` | CI；維持 CLT 建置入口 |
 | Xcode Debug／Release、UI／播放器測試編譯 | workflow 中的 `xcodebuild build`／`build-for-testing` | CI；僅證明組態與 target 可編譯，不代表 GUI 通過 |
+| 正式 App 來源一致性 | 比對 Debug、Release 各架構的 `ScreenSylph.SwiftFileList` 與命令列收集的 Swift 路徑 | CI；缺清單或檔案不同即失敗。升級 Xcode 時核對中間產物路徑 |
 | 測試隔離與有效性 | `zsh scripts/test-mutation` | CI；含 Release 拒絕測試模式、正常／刻意破壞／還原三輪 Unit |
-| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`python3 scripts/test-gates-test.py`、`zsh tests/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
-| Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh tests/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
+| 測試工具自我檢查 | `zsh scripts/test-gui-lock`、`python3 scripts/gui-preflight-test.py`、`python3 scripts/test-gates-test.py`、`zsh Tests/Release/release-preflight.sh` | CI；不建立 GUI，也不使用正式簽章憑證 |
+| Universal／開發產物封裝 | `zsh build.sh universal build/compatibility`、`zsh Tests/Release/build-release.sh` | CI disposable runner；後者包含映像操作，不在工作 Mac 執行 |
 
 本階段決定保留每 PR 的局部 token mutation 與三輪 Integration：前者確認關鍵保護被破壞時測試會失敗，後者檢查跨次執行穩定性；兩者都不增加功能覆蓋，也不是 Apple 強制要求
 目前沒有足以支持降低頻率的成本與穩定性資料，不另建夜間排程；要調整時另以 PR 提供量測與替代執行責任。mutation 內的 Release 隔離檢查維持每 PR 執行

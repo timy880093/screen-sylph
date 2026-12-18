@@ -30,7 +30,7 @@
 驗證程式基準：`4cabdfd212aa6de523215f4a61f26aa6f86374c9`；後續完成標記提交僅修改文件，最新 head 結果以 PR checks 為準
 
 CI 實際為 macOS 15.8.2（24H232）、arm64，使用 `config/build.env` 的 Xcode 26.2；保留 main 已有發布檢查，新增測試結果保存
-本機未執行 `tests/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定
+本機未執行 `Tests/Release/build-release.sh`，其 DMG 掛載步驟受本機磁碟操作禁令限制；未操作桌面、睡眠或鎖定
 
 ## PR #12 當時的交接介面與缺口
 

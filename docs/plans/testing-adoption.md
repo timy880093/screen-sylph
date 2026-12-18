@@ -33,11 +33,12 @@
 
 ```text
 Tests/
-  CLI/main.swift                 # 保留 CLT 的少量相容性 smoke checks
+  CLI/ScreenSylphChecks.swift   # 保留 CLT 的少量相容性 smoke checks
   Unit/                         # AppState、SettingsStore
   Integration/                  # 真實媒體驗證、播放器與視窗生命週期
   UI/                           # XCTest + XCUIAutomation
   Support/                      # 確有共用需求的 fixtures／設定隔離
+  Release/                      # 發布前置檢查與封裝驗證腳本
 TestPlans/
   Unit.xctestplan
   Integration.xctestplan
@@ -55,7 +56,7 @@ TestPlans/
 | 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
 Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime 仍待 I1 實測
-CLI 入口已移至 `Tests/CLI/main.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
+CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
 
 ## 任務與完成定義
 
