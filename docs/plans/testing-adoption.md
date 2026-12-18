@@ -150,7 +150,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 
 ## 定案後收尾順序
 
-此批只收尾 ROADMAP 與必要測試，BACKLOG 保留候選；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
+此批只收尾 ROADMAP 與必要測試；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
 
 - [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
   - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成
