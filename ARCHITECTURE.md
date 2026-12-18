@@ -17,7 +17,19 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | `ScreenSylph/Settings/` | `SettingsStore` 讀寫既有 UserDefaults；`SettingsWindowController` 管理 AppKit 設定視窗、共用選片視窗與錯誤提示，SwiftUI 呈現螢幕卡片與靜態縮圖 |
 | `ScreenSylph/Resources/` | 兩種建置共用的 Info.plist，不放私人影片 |
 | `ScreenSylph.xcodeproj/` | App target、Debug／Release 設定與共享 scheme |
-| `Tests/` | CLI smoke、無宿主 Swift Testing 單元／媒體整合測試與受環境限制的 XCTest UI smoke；執行方式見 Tests/README.md |
+| `Tests/` | CLI、Unit、Integration、UI 依執行方式分組，Support 放共用測試工具，Release 放發布驗證腳本，執行方式見 [測試規範](Tests/README.md) |
+| `TestPlans/` | 四份共享測試計畫，由 scheme 選擇測試範圍，無視窗和需隔離桌面的測試分開執行 |
+| `scripts/`、`config/` | 開發、測試與發布指令放在 scripts，工具鏈與產品版本基準放在 config/build.env |
+| `docs/` | plans 放開發計畫，qa 放驗收流程與紀錄，research 放研究依據 |
+| `.github/` | workflows 放 CI 與隔離測試工作流程，PR 模板放在 .github 根目錄 |
+
+### Xcode 導覽與編譯範圍
+
+依 Apple 的[檔案與資料夾管理](https://developer.apple.com/documentation/xcode/managing-files-and-folders-in-your-xcode-project)及[目標成員設定](https://developer.apple.com/documentation/xcode/configuring-a-new-target-in-your-project)，本專案採實體目錄對應的群組，明列每個 target 的編譯來源。產品與測試共用部分 Swift 檔，新增檔案時依用途指定 target。CLI 專用入口、發布腳本、測試說明與[測試計畫](https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback)只供導覽或工具使用，不加入 App 的編譯或資源複製階段
+
+命令列遞迴編譯 `ScreenSylph/**/*.swift`，測試專用原始碼放在 `Tests/`。[Apple 路徑指引](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/AccessingFilesandDirectories/AccessingFilesandDirectories.html)建議假設路徑區分大小寫，[Git 的 core.ignoreCase](https://git-scm.com/docs/git-config) 只調整 Git 對檔案系統的處理方式。實際命名依[開發規範](AGENTS.md#目錄命名與路徑)
+
+產品目錄與同名專案套件並列的實例可見 [IINA](https://github.com/iina/iina/tree/d71bb5c0feca2dbd9871a97f9091ad44d1079c1d) 與 [CodeEdit](https://github.com/CodeEditApp/CodeEdit/tree/fa2aebd86373211c78626074b53ab75010767575)。兩者的大小寫與測試分組各有不同，本專案依現有工具和測試責任選定命名
 
 系統通知、選單、設定介面與 AppState 在 MainActor 操作，非同步影片檢查完成後回到同一 actor 驗證 token
 選片通過可播放性、影像軌與時長檢查後才更新設定與播放器；失敗保留原設定

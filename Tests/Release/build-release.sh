@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
-cd "${0:A:h:h}"
+cd "${0:A:h:h:h}"
 app=${1:-build/compatibility/ScreenSylph.app}
 app=${app:A}
 zsh scripts/verify-artifact "$app" universal

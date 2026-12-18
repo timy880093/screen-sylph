@@ -8,6 +8,17 @@
 - 拆檔依現有責任逐步進行，保留命令列建置；有實際重用需求才抽出 package，不預先導入架構框架
 - 開發依 `ARCHITECTURE.md` 的已採用決策分工；新增畫面共用既有狀態與操作流程，不另建保存／播放控制路徑
 
+## 目錄命名與路徑
+
+- 先依 [目錄與責任](ARCHITECTURE.md#目錄與責任)找現有位置。新目錄要能從名稱判斷功能或用途，不為單純分層建立同名巢狀目錄，也不以 `Misc`、`Other`、`Utils` 收納無關檔案
+- `ScreenSylph/` 放產品原始碼，`ScreenSylph.xcodeproj/` 是 Xcode 專案套件，兩者同層保留。不要再包一層 `ScreenSylph/`，也不要把產品檔案放進專案套件
+- 產品與測試子目錄用英文大駝峰命名，如 `MenuBar`、`Playback`，通用縮寫保留 `UI`、`CLI`。工具、設定與文件沿用 `scripts/`、`config/`、`docs/` 的小寫慣例，保留 Xcode 與 GitHub 的既定路徑
+- 產品測試與共用測試程式放 `Tests/`，發布驗證腳本放 `Tests/Release/`，共享測試計畫放 `TestPlans/`。工具自測指令與 Python 自測檔跟隨工具放在 `scripts/`
+- Swift 檔案以主要型別命名，多型別或純函式檔以共同職責命名。使用 `@main` 的入口以型別命名，如 `ScreenSylphChecks.swift`，保留 `main.swift` 給使用頂層程式碼的入口
+- Shell 指令、Python 工具與一般 Markdown 檔名用小寫，單字以連字號分隔。專案規範與入口文件沿用 `AGENTS.md`、`README.md` 等大寫檔名，平台指定的檔名保留原格式
+- 一律按大小寫敏感環境撰寫路徑。同層檔案與目錄不得只靠大小寫區分，即使內容不同也不可並存 `Tests/` 與 `tests/`。只改大小寫時用 `git mv` 經未占用的中間名稱分兩次改名，不變更 `core.ignoreCase` 規避問題
+- 搬移檔案時同步檢查 Xcode 群組、target 成員、scheme、測試計畫、腳本、CI 與文件連結。提交前用 `git diff --cached --name-status` 確認搬移完整，並用 `git ls-files` 核對暫存後的每層路徑拼法，不能只比對完整檔名
+
 ## 分支、commit 與 PR
 
 - 所有修改必須透過獨立分支建立 PR，再合併至 `main`；禁止直接 push 至 `main`
