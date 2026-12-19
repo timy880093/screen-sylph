@@ -40,6 +40,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             let label = item(controller.state.pending[key] != nil ? "正在檢查影片…" : "目前：\(name)")
             label.toolTip = path
             menu.addItem(label)
+            if let status = controller.state.sourceStatus[key] { menu.addItem(item(status.message)) }
             if let error = controller.state.errors[key] { menu.addItem(item(error)) }
             let choose = item("選擇 MP4…", #selector(chooseVideo(_:)), key: key)
             choose.isEnabled = controller.state.pending[key] == nil
