@@ -121,6 +121,114 @@ struct MediaIntegrationTests {
         let duration = try await asset.load(.duration)
         #expect(duration.seconds > 0)
     }
+
+    @Test func wakeRestoresDisconnectedDisplayWithoutReplacingHealthyPlayer() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let displays = TestDisplayFrames()
+        settings.store.save(paths: ["first": first.path, "second": second.path], fits: ["second": true])
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createsWindows: false)
+        defer { controller.stop() }
+        controller.screensChanged()
+        let left = try #require(controller.wallpaper(for: "first"))
+        let right = try #require(controller.wallpaper(for: "second"))
+        try await expectAdvancingPlayback(left)
+        try await expectAdvancingPlayback(right)
+        controller.togglePause()
+        controller.sleepNow()
+        let pausedTime = left.player.currentTime()
+
+        displays.connected["second"] = nil
+        controller.screensChanged()
+        #expect(right.player.items().isEmpty)
+        #expect(controller.wallpaper(for: "second") == nil)
+        #expect(settings.store.load().paths["second"] == second.path)
+        displays.connected["second"] = NSRect(x: 100, y: 0, width: 100, height: 100)
+        controller.wakeNow()
+        let restored = try #require(controller.wallpaper(for: "second"))
+        #expect(restored !== right)
+        #expect(controller.wallpaper(for: "first") === left)
+        #expect(restored.view.video.videoGravity == .resizeAspect)
+        try await waitFor("重新接上時以暫停狀態載入影片") { restored.player.currentItem?.status == .readyToPlay }
+        let restoredItem = try #require(restored.player.currentItem)
+        #expect((restoredItem.asset as? AVURLAsset)?.url == second)
+        #expect(restored.player.currentTime() == .zero)
+        #expect(left.player.rate == 0)
+        #expect(abs(left.player.currentTime().seconds - pausedTime.seconds) < 0.01)
+
+        controller.togglePause()
+        try await expectAdvancingPlayback(left)
+        try await expectAdvancingPlayback(restored)
+        controller.sleepNow()
+        #expect(left.player.rate == 0)
+        #expect(restored.player.rate == 0)
+        controller.wakeNow()
+        #expect(controller.wallpaper(for: "second") === restored)
+        try await expectAdvancingPlayback(restored)
+
+        controller.stop()
+        let relaunched = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createsWindows: false)
+        defer { relaunched.stop() }
+        relaunched.screensChanged()
+        let relaunchedLeft = try #require(relaunched.wallpaper(for: "first"))
+        #expect(relaunchedLeft.view.video.videoGravity == .resizeAspectFill)
+        try await expectAdvancingPlayback(relaunchedLeft)
+        #expect((relaunchedLeft.player.currentItem?.asset as? AVURLAsset)?.url == first)
+    }
+
+    @Test func wakeRebuildsFailedLooperAfterFileIsReplaced() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let source = media.directory.appendingPathComponent("source.mp4")
+        try Data("invalid".utf8).write(to: source)
+        let replacement = try await media.video()
+        let displays = TestDisplayFrames()
+        settings.store.save(paths: ["first": source.path], fits: ["first": true])
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createsWindows: false)
+        defer { controller.stop() }
+        controller.screensChanged()
+        let failed = try #require(controller.wallpaper(for: "first"))
+        try await waitFor("循環器辨認損壞的影片") { failed.looper?.status == .failed }
+        try FileManager.default.removeItem(at: source)
+        try FileManager.default.moveItem(at: replacement, to: source)
+        controller.sleepNow()
+        controller.wakeNow()
+        let restored = try #require(controller.wallpaper(for: "first"))
+        #expect(restored !== failed)
+        #expect(failed.player.items().isEmpty)
+        #expect(restored.view.video.videoGravity == .resizeAspect)
+        try await expectAdvancingPlayback(restored)
+        #expect(settings.store.load().paths["first"] == source.path)
+    }
+}
+
+@MainActor
+private final class TestDisplayFrames {
+    var connected = [
+        "first": NSRect(x: 0, y: 0, width: 100, height: 100),
+        "second": NSRect(x: 100, y: 0, width: 100, height: 100)
+    ]
+}
+
+@MainActor
+private func expectAdvancingPlayback(_ wallpaper: Wallpaper) async throws {
+    var item: AVPlayerItem?
+    var start: Double = 0
+    try await waitFor("播放器有持續進展") {
+        guard let current = wallpaper.player.currentItem, current.status == .readyToPlay else { return false }
+        let time = current.currentTime().seconds
+        guard time.isFinite else { return false }
+        if item !== current || time < start {
+            item = current
+            start = time
+        }
+        return time - start > 0.08
+    }
 }
 
 @MainActor
@@ -166,8 +274,8 @@ struct PlaybackWindowIntegrationTests {
         weak var oldWindow = wallpaper?.window
         try await waitFor("播放器 readyToPlay") { wallpaper?.player.currentItem?.status == .readyToPlay }
         #expect(wallpaper?.player.isMuted == true)
-        #expect(wallpaper?.window.isVisible == true)
-        #expect(wallpaper?.window.ignoresMouseEvents == true)
+        #expect(wallpaper?.window?.isVisible == true)
+        #expect(wallpaper?.window?.ignoresMouseEvents == true)
         #expect(wallpaper?.view.video.videoGravity == .resizeAspectFill)
         try await waitFor("跨片長至少循環兩次", timeout: 15) { (wallpaper?.looper?.loopCount ?? 0) >= 2 }
         controller.togglePause()
@@ -184,7 +292,7 @@ struct PlaybackWindowIntegrationTests {
         #expect(settings.store.load().paths[key] == first.path)
         weak var oldItem = try #require(wallpaper?.player.currentItem)
         try await controller.selectVideo(second, for: key)
-        #expect(wallpaper?.window.isVisible == false)
+        #expect(wallpaper?.window?.isVisible == false)
         #expect(wallpaper?.player.items().isEmpty == true)
         #expect(wallpaper?.player.rate == 0)
         wallpaper = nil
@@ -200,7 +308,7 @@ struct PlaybackWindowIntegrationTests {
             weak var releasedWindow = current?.window
             weak var releasedItem = current?.player.currentItem
             if stop { controller.stop() } else { controller.clearVideo(key) }
-            #expect(current?.window.isVisible == false)
+            #expect(current?.window?.isVisible == false)
             #expect(current?.player.items().isEmpty == true)
             #expect(current?.player.rate == 0)
             current = nil
