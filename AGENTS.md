@@ -33,6 +33,14 @@
 - 播放與視窗變更需操作驗證換片、暫停、重啟、拔插螢幕、睡眠喚醒、Spaces 與 Stage Manager；未測項目明確列出，編譯成功不代表驗收通過
 - 文件與忽略規則修改執行 `git diff --check`，並確認共享專案設定不被忽略
 
+## 本機安裝與測試
+
+- 本機操作測試用 `SS_DEV=1 zsh build.sh` 產生的 `ScreenSylph Dev.app`，不以正式 Bundle ID 版本測試換片、移除等會改設定的操作
+- 正式版只從最新 `main` 建置；未合併的分支只裝成 Dev 版
+- 兩版都直接安裝在內建硬碟 `/Applications`，不用連結指向外接碟；取代前先結束執行中的同版 App
+- 兩版不同時執行，會疊加鋪桌布；測 Dev 前先結束正式版，測完切回
+- `Tests/Release/build-release.sh` 會掛載與退出測試 DMG，代理執行前需先取得使用者同意
+
 ## 文件邊界
 
 README 僅放使用與建置資訊；ARCHITECTURE 記錄現有設計；ROADMAP 放已排定工作與驗收
