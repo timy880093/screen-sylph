@@ -7,7 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
 
     init(settings: SettingsStore = SettingsStore()) {
-        controller = WallpaperController(settings: settings)
+        let pauseWhenOccluded = ProcessInfo.processInfo.arguments.contains("--enable-wallpaper-occlusion-pausing")
+        controller = WallpaperController(settings: settings, pausesOccludedWallpapers: pauseWhenOccluded)
         super.init()
     }
 

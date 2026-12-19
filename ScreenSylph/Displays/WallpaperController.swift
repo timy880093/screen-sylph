@@ -13,7 +13,8 @@ final class WallpaperController {
     private let settings: SettingsStore
     private let validateVideo: @MainActor (URL) async throws -> Void
     private let screenFrames: @MainActor () -> [String: NSRect]
-    private let createsWindows: Bool
+    private let pausesOccludedWallpapers: Bool
+    private let createWallpaper: @MainActor (NSRect, URL, Bool) -> Wallpaper
     private var wallpapers: [String: Wallpaper] = [:]
     private var sourceRetries: [String: SourceRetry] = [:]
     private var stopped = false
@@ -21,11 +22,15 @@ final class WallpaperController {
     init(settings: SettingsStore = SettingsStore(),
          validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo,
          screenFrames: @escaping @MainActor () -> [String: NSRect] = WallpaperController.connectedScreenFrames,
-         createsWindows: Bool = true) {
+         pausesOccludedWallpapers: Bool = false,
+         createWallpaper: @escaping @MainActor (NSRect, URL, Bool) -> Wallpaper = {
+             Wallpaper(frame: $0, url: $1, fit: $2)
+         }) {
         self.settings = settings
         self.validateVideo = validateVideo
         self.screenFrames = screenFrames
-        self.createsWindows = createsWindows
+        self.pausesOccludedWallpapers = pausesOccludedWallpapers
+        self.createWallpaper = createWallpaper
         state = AppState(settings: settings)
     }
 
@@ -78,10 +83,13 @@ final class WallpaperController {
             state.sourceStatus[key] = .waiting
             return
         }
-        let wallpaper = Wallpaper(frame: frame, url: URL(fileURLWithPath: path),
-                                  fit: state.fits[key] == true, createsWindow: createsWindows)
+        let wallpaper = createWallpaper(frame, URL(fileURLWithPath: path), state.fits[key] == true)
         wallpapers[key] = wallpaper
-        if state.shouldPlay { wallpaper.player.play() }
+        if pausesOccludedWallpapers {
+            wallpaper.observeOcclusion { [weak self] wallpaper in self?.updatePlayback(for: wallpaper) }
+        }
+        wallpaper.show()
+        updatePlayback(for: wallpaper)
     }
     func screensChanged() {
         guard !stopped else { return }
@@ -98,6 +106,7 @@ final class WallpaperController {
         for (key, frame) in connected {
             if let wallpaper = wallpapers[key], !wallpaper.hasFailed {
                 if wallpaper.window?.frame != frame { wallpaper.window?.setFrame(frame, display: true) }
+                wallpaper.refreshOcclusion()
                 continue
             }
             if let failed = wallpapers.removeValue(forKey: key) {
@@ -187,9 +196,12 @@ final class WallpaperController {
         save()
     }
     func updatePlayback() {
-        for wallpaper in wallpapers.values {
-            if !state.shouldPlay { wallpaper.player.pause() } else { wallpaper.player.play() }
-        }
+        for wallpaper in wallpapers.values { updatePlayback(for: wallpaper) }
+    }
+
+    private func updatePlayback(for wallpaper: Wallpaper) {
+        let shouldPause = pausesOccludedWallpapers && wallpaper.occlusion == .occluded
+        wallpaper.setPlaying(state.shouldPlay && !shouldPause)
     }
     func togglePause() { state.paused.toggle(); updatePlayback() }
     func sleepNow() { state.sleeping = true; updatePlayback() }
