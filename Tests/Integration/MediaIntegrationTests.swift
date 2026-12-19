@@ -180,7 +180,8 @@ struct MediaIntegrationTests {
         #expect((relaunchedLeft.player.currentItem?.asset as? AVURLAsset)?.url == first)
     }
 
-    @Test func wakeRebuildsFailedLooperAfterFileIsReplaced() async throws {
+    @Test(arguments: ["wake", "mount"])
+    func failedLooperRebuildsAfterFileIsReplaced(event: String) async throws {
         let settings = TestSettings()
         let media = try MediaFixture()
         let source = media.directory.appendingPathComponent("source.mp4")
@@ -196,9 +197,13 @@ struct MediaIntegrationTests {
         try await waitFor("循環器辨認損壞的影片") { failed.looper?.status == .failed }
         try FileManager.default.removeItem(at: source)
         try FileManager.default.moveItem(at: replacement, to: source)
-        controller.sleepNow()
-        controller.wakeNow()
-        try await waitFor("喚醒後驗證並還原播放器") { controller.wallpaper(for: "first") != nil }
+        if event == "wake" {
+            controller.sleepNow()
+            controller.wakeNow()
+        } else {
+            controller.sourcesChanged()
+        }
+        try await waitFor("\(event) 後驗證並還原播放器") { controller.wallpaper(for: "first") != nil }
         let restored = try #require(controller.wallpaper(for: "first"))
         #expect(restored !== failed)
         #expect(failed.player.items().isEmpty)

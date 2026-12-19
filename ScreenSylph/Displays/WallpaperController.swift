@@ -124,10 +124,8 @@ final class WallpaperController {
         retryWaitingSources(in: connected)
     }
 
-    func sourcesChanged() {
-        guard !stopped else { return }
-        retryWaitingSources(in: screenFrames())
-    }
+    // 播放中拔除來源會讓播放器失敗而非進入等待，掛載時需一併重建失敗的播放器
+    func sourcesChanged() { screensChanged() }
 
     private func retryWaitingSources(in connected: [String: NSRect]) {
         for key in connected.keys {
