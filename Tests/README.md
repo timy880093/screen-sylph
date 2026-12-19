@@ -111,8 +111,8 @@ CLI 僅保留編譯／連結及舊設定載入 smoke；完整規則集中於 Swi
 Unit 編入必要的 AppState／SettingsStore 原始碼，不載入 AppDelegate
 Unit 啟用平行執行以驗證 UUID 網域互不污染；Integration／UI 維持串行 runner
 Integration plan 明確選取 MediaIntegrationTests 與 VideoPreviewTests；播放器視窗只屬於 IntegrationGUI plan，CI 三輪獨立執行無視窗集合
-Integration 使用不存在的顯示器識別測 controller，並真實產生／解碼短 MP4，不建立 NSWindow、不發送全機事件
-因此它不能證明桌布視窗、循環播放器、滑鼠穿透或實機螢幕行為正確
+Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭配合成短 MP4、真實播放器與循環器，驗證控制器的重建、重連和播放進度。測試停用桌布視窗，不建立 NSWindow、不發送全機事件
+播放時間前進不能證明桌面已顯示新影格。視窗合成、真實遮蔽通知、滑鼠穿透、硬體與能耗仍須隔離驗收
 各例的 defaults 與媒體目錄使用 UUID；一般失敗時自動清理，程序遭強制停止可能留下測試網域／暫存素材，只能依測試前綴定向清除
 
 ## 隔離環境的 UI 測試

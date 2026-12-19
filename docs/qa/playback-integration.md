@@ -6,10 +6,11 @@
 
 | 集合 | 正式呼叫路徑與斷言 | 執行邊界 |
 |---|---|---|
-| Integration | AVFoundation 橫／直式 H.264、解碼、音軌 MP4、純音訊拒絕、遺失與損壞素材、設定保存；兩個 `selectVideo` 真實先後呼叫，在第一個驗證暫停後完成第二個，分測過期成功與失敗 | 無視窗；不存在的顯示器 key，不啟動 AppDelegate |
-| IntegrationGUI | `selectVideo` 建立正式 Wallpaper；readyToPlay、至少兩次 looper 循環、靜音、暫停／繼續、暫停中換片、fit、無效選片保留設定與原播放器；換片／移除／stop 後視窗不可見、queue 清空、weak wallpaper/player/window 釋放 | 僅專用 Mac／macOS VM，尚未實際執行 |
+| Integration | AVFoundation 橫／直式 H.264、解碼、音軌 MP4、純音訊拒絕、遺失與損壞素材、設定保存；兩個 `selectVideo` 真實先後呼叫，在第一個驗證暫停後完成第二個，分測過期成功與失敗 | 無視窗，使用不存在的顯示器 key 或注入模擬螢幕，不啟動 AppDelegate |
+| Integration | 重建控制器、喚醒與螢幕重接、原路徑重試及取消、逐台遮蔽與暫停優先順序，透過 AVPlayerItemVideoOutput 檢查解碼影格 | 模擬螢幕與事件，使用真實 AVFoundation 播放器，不驗證系統通知 |
+| IntegrationGUI | `selectVideo` 建立正式 Wallpaper；readyToPlay、至少兩次 looper 循環、靜音、暫停／繼續、暫停中換片、fit、無效選片保留設定與原播放器；換片／移除／stop 後視窗不可見、queue 清空、weak wallpaper/player/window 釋放，以及不透明視窗部分與完全遮蔽時的播放狀態 | 僅專用 Mac／macOS VM，尚未實際執行 |
 
-素材每例在 UUID 暫存目錄重建：15 fps、15 frame、64×48 或 48×64 H.264；音訊為一秒 8 kHz 單聲道 16-bit PCM 方波，AVMutableComposition 匯出音軌 MP4；不提交影片
+素材每例在 UUID 暫存目錄重建：15 fps、預設 15 幀，播放進度案例加長至 60 或 90 幀，64×48 或 48×64 H.264；音訊為一秒 8 kHz 單聲道 16-bit PCM 方波，AVMutableComposition 匯出音軌 MP4；不提交影片
 音軌數量、無影像軌與正式驗證皆有斷言，內容生成方式保存在 `MediaFixture`，失敗 `.xcresult` 保留測試位置與逾時原因
 條件輪詢有期限，10 ms 等待只讓出執行緒，不能單靠時間經過判成功；writer/exporter 失敗或逾時取消，controller 以 defer stop，素材與 defaults 由各例 owner 清理
 強制終止程序無法執行 defer，需管理者確認程序退出後按 `ScreenSylphMedia-`／`ScreenSylphTests.` 前綴定向盤點；不能刪正式資料

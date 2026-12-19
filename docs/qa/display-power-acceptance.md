@@ -22,6 +22,7 @@ QA 與硬體操作人員先確認 I3、UI3 已驗收，依[隔離 runner 指南]
 先以一次實際事件確認記錄可用；若最佳化使狀態不可讀，記為證據阻擋，使用可除錯組態診斷並記錄與候選產物的差異，不能直接替代候選版驗收
 
 目前接線為 `NSApplication.didChangeScreenParametersNotification` 與 `NSWorkspace.screensDidSleepNotification`／`screensDidWakeNotification`；啟動也會直接呼叫 `screensChanged`，須用堆疊區分，不能只數函式呼叫次數
+原路徑重連另記錄 `NSWorkspace.didMountNotification`、`sourcesChanged` 與來源驗證結果。試用逐螢幕暫停時依 [README](../../README.md#試用逐螢幕自動暫停) 啟動，逐台比對 `NSWindow.didChangeOcclusionStateNotification`、視窗實際可見範圍及播放進度
 App 沒有整機睡眠或鎖定專屬 observer；整機案例另保存該時段 `pmset -g log` 的 Sleep／Wake 紀錄，鎖定案例由操作人員記錄鎖定／解鎖時間與實際畫面，並記下是否伴隨螢幕通知。缺少螢幕通知不可虛填，須連同恢復行為交給 QA 判定；不預設各 OS 通知順序相同
 取證前後都確認 debugger 未停住程序；觀察工具會影響時序，尤其驗證中斷線，必須保存事件順序
 
