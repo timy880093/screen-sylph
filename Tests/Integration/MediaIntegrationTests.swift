@@ -198,12 +198,230 @@ struct MediaIntegrationTests {
         try FileManager.default.moveItem(at: replacement, to: source)
         controller.sleepNow()
         controller.wakeNow()
+        try await waitFor("喚醒後驗證並還原播放器") { controller.wallpaper(for: "first") != nil }
         let restored = try #require(controller.wallpaper(for: "first"))
         #expect(restored !== failed)
         #expect(failed.player.items().isEmpty)
         #expect(restored.view.video.videoGravity == .resizeAspect)
         try await expectAdvancingPlayback(restored)
         #expect(settings.store.load().paths["first"] == source.path)
+    }
+
+    @Test func sourceMountRestoresOriginalPathOnceWhilePaused() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let original = media.directory.appendingPathComponent("original.mp4")
+        let video = try await media.video()
+        settings.store.save(paths: ["first": original.path], fits: ["first": true])
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            try await validation.verify(url)
+        }, screenFrames: { displays.connected }, createsWindows: false)
+        defer { validation.release(); controller.stop() }
+        controller.screensChanged()
+        controller.sourcesChanged()
+        #expect(controller.state.sourceStatus["first"] == .waiting)
+        #expect(controller.wallpaper(for: "first") == nil)
+        #expect(validation.count == 0)
+
+        try FileManager.default.moveItem(at: video, to: original)
+        controller.togglePause()
+        controller.sourcesChanged()
+        try await waitFor("來源恢復後開始驗證") { validation.count == 1 }
+        controller.sourcesChanged()
+        controller.sourcesChanged()
+        controller.wakeNow()
+        #expect(controller.state.pending.isEmpty)
+        #expect(controller.state.previewRevisions["first"] == nil)
+        validation.release()
+        try await waitFor("載入原本來源") { controller.wallpaper(for: "first")?.player.currentItem?.status == .readyToPlay }
+        let restored = try #require(controller.wallpaper(for: "first"))
+        #expect(validation.count == 1)
+        #expect(restored.player.rate == 0 && restored.player.currentTime() == .zero)
+        #expect(restored.view.video.videoGravity == .resizeAspect)
+        #expect(controller.state.sourceStatus["first"] == nil)
+        #expect(controller.state.previewRevisions["first"] != nil)
+        #expect(settings.store.load().paths == ["first": original.path])
+        #expect(settings.store.load().fits == ["first": true])
+        let thumbnail = try await VideoPreview.thumbnail(url: original)
+        #expect(thumbnail.width == 64)
+        controller.togglePause()
+        try await expectAdvancingPlayback(restored)
+    }
+
+    @Test func invalidRestoredSourceKeepsSettingsAndShowsFailure() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let original = media.directory.appendingPathComponent("original.mp4")
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        validation.release()
+        settings.store.save(paths: ["first": original.path], fits: ["first": true])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            try await validation.verify(url)
+        }, screenFrames: { displays.connected }, createsWindows: false)
+        defer { controller.stop() }
+        controller.screensChanged()
+        try Data("invalid".utf8).write(to: original)
+        controller.sourcesChanged()
+        try await waitFor("辨認已恢復但損壞的來源") { controller.state.sourceStatus["first"] == .failed }
+        controller.sourcesChanged()
+        controller.wakeNow()
+        #expect(validation.count == 1)
+        #expect(controller.wallpaper(for: "first") == nil)
+        #expect(controller.state.previewRevisions["first"] == nil)
+        #expect(settings.store.load().paths == ["first": original.path])
+        #expect(settings.store.load().fits == ["first": true])
+
+        let newVideo = try await media.video()
+        try await controller.selectVideo(newVideo, for: "first")
+        #expect(controller.state.sourceStatus["first"] == nil)
+        #expect(settings.store.load().paths == ["first": newVideo.path])
+    }
+
+    @Test(arguments: [false, true])
+    func lateSourceValidationCannotOverrideNewSelection(fails: Bool) async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let original = media.directory.appendingPathComponent("original.mp4")
+        let video = try await media.video()
+        let newVideo = try await media.video(width: 48, height: 64)
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        settings.store.save(paths: ["first": original.path], fits: [:])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if url == original { try await validation.verify(url, fails: fails) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, createsWindows: false)
+        defer { validation.release(); controller.stop() }
+        controller.screensChanged()
+        try FileManager.default.moveItem(at: video, to: original)
+        controller.sourcesChanged()
+        try await waitFor("舊來源已進入驗證") { validation.count == 1 }
+        try await controller.selectVideo(newVideo, for: "first")
+        let newWallpaper = try #require(controller.wallpaper(for: "first"))
+        let previewRevision = try #require(controller.state.previewRevisions["first"])
+        validation.release()
+        try await waitFor("舊來源驗證結束") { validation.completed == 1 }
+        #expect(controller.wallpaper(for: "first") === newWallpaper)
+        #expect(controller.state.sourceStatus["first"] == nil)
+        #expect(controller.state.previewRevisions["first"] == previewRevision)
+        #expect(settings.store.load().paths == ["first": newVideo.path])
+    }
+
+    @Test func failedManualSelectionLetsWaitingSourceRecover() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let original = media.directory.appendingPathComponent("original.mp4")
+        let invalid = media.directory.appendingPathComponent("invalid.mp4")
+        try Data("invalid".utf8).write(to: invalid)
+        let video = try await media.video()
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        settings.store.save(paths: ["first": original.path], fits: [:])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if url == invalid { try await validation.verify(url) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, createsWindows: false)
+        let selection = Task { @MainActor in
+            do {
+                try await controller.selectVideo(invalid, for: "first")
+                Issue.record("手動選擇損壞影片不得成功")
+            } catch {
+                controller.state.errors["first"] = error.localizedDescription
+            }
+        }
+        defer { validation.release(); selection.cancel(); controller.stop() }
+        controller.screensChanged()
+        try await waitFor("手動選片已進入驗證") { validation.count == 1 }
+        try FileManager.default.moveItem(at: video, to: original)
+        controller.sourcesChanged()
+        #expect(controller.wallpaper(for: "first") == nil)
+        validation.release()
+        await selection.value
+        let error = try #require(controller.state.errors["first"])
+        try await waitFor("手動失敗後載入原本來源") { controller.wallpaper(for: "first") != nil }
+        #expect(controller.state.errors["first"] == error)
+        #expect(controller.state.sourceStatus["first"] == nil)
+        #expect(settings.store.load().paths == ["first": original.path])
+    }
+
+    @Test(arguments: ["remove", "stop", "disconnect", "reconnect", "sourceLost"])
+    func interruptedSourceValidationCannotCreateWallpaper(action: String) async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let original = media.directory.appendingPathComponent("original.mp4")
+        let video = try await media.video()
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        settings.store.save(paths: ["first": original.path], fits: [:])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            try await validation.verify(url)
+        }, screenFrames: { displays.connected }, createsWindows: false)
+        defer { validation.release(); controller.stop() }
+        controller.screensChanged()
+        try FileManager.default.copyItem(at: video, to: original)
+        controller.sourcesChanged()
+        try await waitFor("來源已驗證並等待回傳") { validation.count == 1 }
+        switch action {
+        case "remove": controller.clearVideo("first")
+        case "stop": controller.stop()
+        case "sourceLost": try FileManager.default.removeItem(at: original)
+        default:
+            displays.connected["first"] = nil
+            controller.screensChanged()
+        }
+        if action == "reconnect" {
+            displays.connected["first"] = NSRect(x: 0, y: 0, width: 100, height: 100)
+            controller.screensChanged()
+            #expect(controller.wallpaper(for: "first") == nil)
+            validation.release()
+            try await waitFor("重接後接續驗證舊來源") { controller.wallpaper(for: "first") != nil }
+            #expect(validation.count == 2)
+            #expect(settings.store.load().paths["first"] == original.path)
+            return
+        }
+        validation.release()
+        try await waitFor("已中斷的來源驗證結束") { validation.completed == 1 }
+        #expect(controller.wallpaper(for: "first") == nil)
+        #expect(controller.state.previewRevisions["first"] == nil)
+        #expect(settings.store.load().paths["first"] == (action == "remove" ? nil : original.path))
+        if action == "disconnect" || action == "sourceLost" {
+            if action == "sourceLost" { try FileManager.default.copyItem(at: video, to: original) }
+            displays.connected["first"] = NSRect(x: 0, y: 0, width: 100, height: 100)
+            controller.screensChanged()
+            try await waitFor("後續事件可重新驗證") { controller.wallpaper(for: "first") != nil }
+            #expect(validation.count == 2)
+        }
+    }
+}
+
+@MainActor
+private final class RecoveryValidation {
+    private(set) var count = 0
+    private(set) var completed = 0
+    private var released = false
+    private var gates: [CheckedContinuation<Void, Never>] = []
+
+    func verify(_ url: URL, fails: Bool = false) async throws {
+        let result: Result<Void, Error>
+        do {
+            result = .success(try await WallpaperController.validateVideo(url))
+        } catch {
+            result = .failure(error)
+        }
+        count += 1
+        defer { completed += 1 }
+        if !released { await withCheckedContinuation { gates.append($0) } }
+        if fails { throw MediaFixture.FixtureError.encoding }
+        try result.get()
+    }
+
+    func release() {
+        released = true
+        for gate in gates { gate.resume() }
+        gates.removeAll()
     }
 }
 

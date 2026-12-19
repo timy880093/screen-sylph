@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(self, selector: #selector(sleepNow), name: NSWorkspace.screensDidSleepNotification, object: nil)
         nc.addObserver(self, selector: #selector(wakeNow), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        nc.addObserver(self, selector: #selector(volumeMounted), name: NSWorkspace.didMountNotification, object: nil)
         screensChanged()
     }
 
@@ -28,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func sleepNow() { controller.sleepNow() }
     @objc func wakeNow() { controller.wakeNow() }
+    @objc nonisolated func volumeMounted() {
+        Task { @MainActor [weak self] in self?.controller.sourcesChanged() }
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self)

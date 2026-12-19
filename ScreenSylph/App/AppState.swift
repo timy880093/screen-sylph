@@ -4,9 +4,22 @@ import Observation
 @MainActor
 @Observable
 final class AppState {
+    enum SourceStatus {
+        case waiting
+        case failed
+
+        var message: String {
+            switch self {
+            case .waiting: "等待原本的影片來源"
+            case .failed: "原本的影片無法播放，請重新選擇 MP4"
+            }
+        }
+    }
+
     var paths: [String: String]
     var fits: [String: Bool]
     var errors: [String: String] = [:]
+    var sourceStatus: [String: SourceStatus] = [:]
     private(set) var pending: [String: UUID] = [:]
     private(set) var previewRevisions: [String: UUID] = [:]
     var paused = false
@@ -38,5 +51,10 @@ final class AppState {
         previewRevisions[key] = token
         errors[key] = nil
         return true
+    }
+
+    func sourceRecovered(for key: String) {
+        sourceStatus[key] = nil
+        previewRevisions[key] = UUID()
     }
 }
