@@ -77,7 +77,7 @@ private struct DisplaySettingsCard: View {
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Toggle("完整顯示（取消勾選為填滿）", isOn: Binding(
+                Toggle("完整顯示（不裁切）", isOn: Binding(
                     get: { state.fits[key] == true },
                     set: { value in
                         if value != (state.fits[key] == true) { settings.controller.toggleFit(key) }

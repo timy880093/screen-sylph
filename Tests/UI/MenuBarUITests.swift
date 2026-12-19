@@ -62,8 +62,10 @@ final class MenuBarUITests: XCTestCase {
         let status = app.menuBars.menuBarItems["ScreenSylph"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         status.click()
-        let empty = app.menuItems["目前：尚未設定"].firstMatch
-        XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        let choose = app.menuItems["選擇 MP4…"].firstMatch
+        XCTAssertTrue(choose.waitForExistence(timeout: 5))
+        XCTAssertTrue(choose.isEnabled)
+        XCTAssertFalse(app.menuItems["完整顯示（不裁切）"].firstMatch.isEnabled)
         let remove = app.menuItems["移除動態桌布"].firstMatch
         XCTAssertFalse(remove.isEnabled)
         app.menuItems["結束 ScreenSylph"].click()
