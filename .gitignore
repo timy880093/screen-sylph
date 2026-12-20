@@ -19,6 +19,7 @@ build/
 
 # 本專案產物與舊版備份
 /ScreenSylph.app/
+/ScreenSylph Dev.app/
 /ScreenSylph.zip
 /legacy-build/
 
