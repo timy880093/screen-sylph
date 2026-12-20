@@ -31,7 +31,8 @@ open ScreenSylph.app
 新增 Swift 檔案須同步加入 Xcode target；`build.sh` 自動包含該目錄的 Swift 檔案
 
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
-所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
+`zsh build.sh` 產生的正式 Bundle ID 版本與已安裝的正式版共用選片設定，在 worktree 測試換片會改到正式設定
+本機測試改用 `SS_DEV=1 zsh build.sh` 產生 `ScreenSylph Dev.app`，使用獨立 Bundle ID 與設定，可與正式版並存安裝；兩者會同時鋪桌布，測試前先結束正式版
 
 開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[桌布播放規劃稿](docs/plans/wallpaper-playback.md)、[發布與驗收](docs/RELEASE.md)
 

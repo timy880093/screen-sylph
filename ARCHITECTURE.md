@@ -77,6 +77,7 @@ SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移
 ## 設定與檔案
 
 Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的設定網域
+開發版（`SS_DEV=1`）改用 `local.timmy.mp4wallpaper.dev`，設定網域隨之獨立，不與正式版共用也不遷移
 
 | Key | 內容 |
 |---|---|
