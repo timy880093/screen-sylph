@@ -2,8 +2,8 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；未建立隔離環境或完成 GUI 產品流程驗收，P3／UI3 仍為未完成
-一般本機執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，客體設定與 GUI 產品流程仍待驗收，P3／UI3 仍為未完成
+依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
 python3 scripts/gui-preflight.py
@@ -12,18 +12,18 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
 
 檢查項目：macOS、既有標記格式／hostname、目前 console 使用者、非 root、完整 Xcode 入口及 foundation 腳本是否存在
 CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上述自我測試，不執行 GUI preflight 或 GUI 測試
-回傳 0 僅表示這些配置吻合；不能證明 VM／專機身份、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
+回傳 0 僅表示這些配置吻合；不能證明 Lume 客體身分、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
 標記與環境變數都只是操作確認，不是安全邊界；工具不接受替換標記路徑或偽造 hostname 的參數
 
 ## 環境管理者準備與還原
 
 | 步驟 | 必要證據與限制 |
 |---|---|
-| 分配環境 | 提供專用 Mac 資產編號或既有 macOS VM 客體編號、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
-| 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟；專機僅清理明確屬於測試的資料，不重置整台 Mac |
-| 工具鏈 | 客體／專機內備妥 macOS 15+、發布基準 Xcode 26.2，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；版本依 config/build.env 與測試基礎驗收 |
+| 分配環境 | 記錄 Lume 客體名稱、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
+| 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟 |
+| 工具鏈 | Lume 客體內備妥 macOS 15+、發布基準 Xcode 26.2，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；版本依 config/build.env 與測試基礎驗收 |
 | GUI 與權限 | 在該環境登入專用帳號，確認 GUI 可操作；管理者只在該環境核准測試需要的自動化權限，不改宿主安全、鎖定、睡眠或輔助使用設定 |
-| 隔離證據 | 記錄 App 與 XCTest runner 都在同一客體／專機執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
+| 隔離證據 | 記錄 App 與 XCTest runner 都在同一 Lume 客體執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
 | 標記 | 隔離確認後才依 foundation 的 `Tests/README.md` 配置 `/Users/Shared/ScreenSylphUITestEnvironment.json`；不得在工作 Mac 建立標記來使檢查通過 |
 | runner | 建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
 | 互斥 | 每個 GUI 環境只配置一個 runner service；以環境 ID 作為所有 GUI jobs 共用的 concurrency group，`cancel-in-progress: false`；人工測試須先停止派工並確認無執行中 job，再獨占該環境 |
@@ -44,15 +44,15 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 3. 保存 commit、環境 ID／基線、macOS／Xcode、起迄時間、命令、退出碼與 `build/test-results/*.xcresult`；截圖只含合成素材與測試桌面，失敗記錄 AX tree 或存取阻擋原因
 4. 首次失敗不以重試覆蓋；連續三次獨立通過才記為初始穩定性證據，零案例／全部 skip 不能算通過；目前 UI smoke 不代表原生選片或完整流程完成
 5. 正常結束確認測試 App 已退出；中斷時由管理者僅結束該次測試程序，按本次 session UUID 定向處理測試網域與素材，保留結果，不使用全域 kill 或刪除正式設定
-6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，專機先盤點殘留，不自動重置或繼續測試
+6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，不自動重置或繼續測試
 
 缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
-睡眠、鎖定、Spaces、Stage Manager、實體拔插與 GPU 效能另由專用實機驗收；本工具與 VM smoke 均不能替代
+Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠、鎖定與 GPU 效能若無法在客體驗證，保留待驗
 
 ## 手動 UI job 操作契約
 
 由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
-目前使用者沒有隔離 VM／專機，因此不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
+未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
 
 1. 管理者完成上方環境與權限驗收，核對 repository runner 為 online、idle 且標籤吻合，確認沒有手動測試占用桌面；無法確認即 blocked
 2. 維護者準備指向已審查 commit 且不再改動的分支／標籤，記錄完整 SHA；不得把未受信任 PR ref 派到持久 runner，也不要在審查後移動 ref

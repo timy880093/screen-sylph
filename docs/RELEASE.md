@@ -2,6 +2,8 @@
 
 ## 目標與邊界
 
+發布產物的畫面驗收一律在 [Lume macOS VM](../Tests/README.md#畫面測試環境) 內執行。客體無法涵蓋的硬體或架構仍列待驗，不改用宿主機測試
+
 透過 GitHub Releases 下載簡單 DMG，內含 Universal App 與 Applications 捷徑，不客製背景與圖示排版
 最低 macOS 15，發布目標為 Apple Silicon 與 Intel；Homebrew 未來可重用同一份 DMG，不另外維護公開 ZIP
 保留 `local.timmy.mp4wallpaper`、既有設定 key 與顯示器識別，沿用現有 CLI／Xcode 建置，不新增套件或自動更新
@@ -96,7 +98,7 @@ zsh scripts/release
 
 發布工具與開發產物測試已存在，不代表正式發布已完成；上方 PR #5 紀錄是歷史工具驗證，最新候選仍須依 [Tests/README.md](../Tests/README.md) 核對同一 head 的 `build` 與 `integration`
 2026-12-01 重新執行唯讀 preflight：目前選用 CLT（Swift build 與 SDK 符合基準），預設發布 Xcode 路徑未通過、該環境找不到 notarytool／stapler，且有效簽章清單沒有 Developer ID Application；這不證明其他位置沒有 Xcode，也不驗證公證認證
-目前沒有隔離 VM／專機，GUI／播放器、H1／H2 硬體桌面整合及 H3 效能仍阻擋；[H3 採樣程序](qa/release-performance-readiness.md#可重現效能採樣入口)已建立但尚無有效 Release 隔離入口、實機基準與回歸門檻
+目前已有 Lume macOS VM，客體測試配置待驗，GUI／播放器、H1／H2 硬體桌面整合及 H3 效能仍阻擋；[H3 採樣程序](qa/release-performance-readiness.md#可重現效能採樣入口)已建立但尚無有效 Release 隔離入口、實機基準與回歸門檻
 正式簽章／公證／Gatekeeper、最終下載一致性、四組 OS／CPU 矩陣、更新回復與長時間雙螢幕驗收均未完成；取得發布工具鏈、有效 identity／私鑰、公證 profile 及由 QA／環境管理者配置的驗收設備後，由發布負責人與 QA 逐項補證，不能以建置或 preflight 成功替代
 正式簽章與公證需要 Developer ID Application 憑證及公證認證；只能從 Keychain 或受保護的 CI secret 取得，禁止提交憑證或密碼
 實機驗收尚未完成；固定工具鏈與 CI 編譯通過不代表支援所有未來系統，也不保證二進位逐位元可重現

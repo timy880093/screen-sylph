@@ -32,7 +32,7 @@ open ScreenSylph.app
 
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
 `zsh build.sh` 產生的正式 Bundle ID 版本與已安裝的正式版共用選片設定，在 worktree 測試換片會改到正式設定
-本機測試改用 `SS_DEV=1 zsh build.sh` 產生 `ScreenSylph Dev.app`，使用獨立 Bundle ID 與設定，可與正式版並存安裝；兩者會同時鋪桌布，測試前先結束正式版
+畫面測試一律在 Lume macOS VM 內執行。手動測試用 `SS_DEV=1 zsh build.sh` 產生 `ScreenSylph Dev.app`，使用獨立 Bundle ID 與設定，可與正式版並存安裝；兩者會同時鋪桌布，測試前先結束正式版
 
 開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[桌布播放規劃稿](docs/plans/wallpaper-playback.md)、[發布與驗收](docs/RELEASE.md)
 
@@ -79,4 +79,4 @@ open ./ScreenSylph.app --args --enable-wallpaper-occlusion-pausing
 
 完整 Xcode 的開發快速檢查：`zsh build.sh && zsh scripts/test && zsh scripts/test-xcode Unit && zsh scripts/test-xcode Integration`，不操作桌面；CLT 僅能執行前兩項
 Xcode 的 `ScreenSylph` scheme 按 ⌘U 只跑 Unit，不能當完整測試；PR 合併需確認 `build` 與 `integration` 皆成功
-工具鏈、CI 必跑項目、非 CI 驗收的時機／負責人／指令與目前強制門檻缺口，統一見 [測試規範](Tests/README.md)；UI 僅在隔離 VM／專用 Mac 執行
+工具鏈、CI 必跑項目、非 CI 驗收的時機／負責人／指令與目前強制門檻缺口，統一見 [測試規範](Tests/README.md)

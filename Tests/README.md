@@ -65,9 +65,17 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 若只有 CLT，執行 `zsh build.sh && zsh scripts/test`，不要設定不存在的 Xcode 路徑
 
 在 Xcode 選 `ScreenSylph` scheme 按 ⌘U 只跑 Unit；選 `ScreenSylphIntegrationTests` 再按 ⌘U 才跑無視窗 Integration。兩者都通過仍不等於整個 CI 通過
-選單、設定與一般播放操作依 [本機安裝與測試](../AGENTS.md#本機安裝與測試) 直接用 Dev 版驗收，記錄實際操作與結果。本機操作驗收通過且符合其餘合併門檻時，可先合併。UI、IntegrationGUI 自動測試與隔離實機驗收分別追蹤，未執行時不可標為通過
 
-不要在工作 Mac 選 `ScreenSylphUITests` 或 `ScreenSylphIntegrationGUITests` 執行 Test
+## 畫面測試環境
+
+所有需要開啟視窗、操作或觀察畫面的測試只在 Lume macOS VM 內執行，包含選單列、設定、原生選檔、播放、截圖與錄影、輔助使用、Finder、Spaces、Stage Manager、UI、IntegrationGUI 及發布產物的畫面驗收
+
+1. 在宿主機執行 `lume ls`，確認 `macOS-QA` 是執行中的 macOS 客體。進入該 VM 的 GUI，確認登入、桌面可用、沒有其他測試占用，核對待測版本與素材。宿主機可建置、執行無視窗測試及 `build-for-testing`
+2. 手動操作依[安裝與畫面測試](../AGENTS.md#安裝與畫面測試)在客體內開啟 Dev 版。使用指定影片時先確認客體能讀取，不假設宿主路徑已共享，不提交私人素材或含私人資訊的附件
+3. 自動化的 runner 與 App 都須位於同一 Lume 客體。依[隔離環境的 UI 測試](#隔離環境的-ui-測試)確認工具、標記與權限，在客體內執行下表指令。VM 正在執行不代表已部署 GitHub runner
+4. 記錄 VM 名稱、客體 macOS、commit、操作及結果。缺少環境、權限或硬體能力時，列明該項待驗並繼續其他測試，不回退到宿主或專用實機。VM 結果不替代實體拔插、電源、GPU 或耗電基準
+
+手動操作、UI、IntegrationGUI 與硬體驗收分別記錄，未執行不得標為通過。其餘合併門檻符合時可先合併，未驗項目繼續追蹤
 
 ## 不在一般 PR CI 執行的驗收
 
@@ -75,14 +83,14 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 
 | 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
 |---|---|---|---|
-| 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在管理者核准的 VM／專機 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
-| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在隔離 GUI 環境 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
-| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA／有設備的維護者 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
-| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，固定雙螢幕專機 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
+| 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在Lume 客體 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
+| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在 Lume 客體 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
+| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA，限 Lume 客體 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
+| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，涉及畫面僅限 Lume，實機基準待驗 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
 | 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
 
 隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記
-專用 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite；UI 使用獨立 `ui-gui.yml`，逐輪執行、SHA 核對與 artifact 契約見 [runner 指南](../docs/qa/isolated-gui-runner.md#手動-ui-job-操作契約)
+Lume 客體內的 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite；UI 使用獨立 `ui-gui.yml`，逐輪執行、SHA 核對與 artifact 契約見 [runner 指南](../docs/qa/isolated-gui-runner.md#手動-ui-job-操作契約)
 GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署、指定負責人與失敗處理，不能將建議排程寫成已存在
 
 ## 規範與自動強制的落差
@@ -123,13 +131,13 @@ UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在�
 CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
 環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
-在已建立、已登入 GUI 的 macOS VM 或專用測試 Mac 內，由環境管理者建立 `/Users/Shared/ScreenSylphUITestEnvironment.json`：
+在已建立、已登入 GUI 的 Lume macOS VM 內，由環境管理者建立 `/Users/Shared/ScreenSylphUITestEnvironment.json`：
 
 ```json
 {"kind":"macos-vm","hostname":"填入該客體的 hostname"}
 ```
 
-專用實機使用 `dedicated-mac`；hostname 必須等於該機 `ProcessInfo.processInfo.hostName`，可用 `swift -e 'import Foundation; print(ProcessInfo.processInfo.hostName)'` 查詢
+hostname 必須等於該機 `ProcessInfo.processInfo.hostName`，可用 `swift -e 'import Foundation; print(ProcessInfo.processInfo.hostName)'` 查詢
 標記只是管理者對隔離環境的明確配置，不是虛擬化偵測或安全邊界；不得為了跳過檢查在工作 Mac 建立標記
 客體需自行備妥完整 Xcode、GUI session 及系統要求的自動化權限；腳本不修改權限、不停用鎖定
 
@@ -137,7 +145,7 @@ CI 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試�
 SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 ```
 
-測試 runner 與測試 App 必須都在客體／專用 Mac 執行，同一 GUI session 只允許一份 GUI job；UI 與 IntegrationGUI 在測試程序建立 GUI 前原子取得共用目錄鎖，完成本例 GUI 清理後釋放，直接 Xcode Test 也適用
+測試 runner 與測試 App 必須都在同一 Lume 客體內執行，同一 GUI session 只允許一份 GUI job；UI 與 IntegrationGUI 在測試程序建立 GUI 前原子取得共用目錄鎖，完成本例 GUI 清理後釋放，直接 Xcode Test 也適用
 共享鎖可用 `zsh scripts/test-gui-lock` 無 GUI 驗證；播放器套件與手動 workflow 見 [播放整合測試](../docs/qa/playback-integration.md)
 未找到環境標記或 hostname 不符會失敗，不會跳過後回報通過；UI plan 只對 runner 設定啟用值
 測試 App 使用 `local.timmy.mp4wallpaper.tests.app`，只接受 Debug 與有效的 session UUID；正式 App 不編入 TestLaunchConfiguration，Release 測試 App 建置會被拒絕
