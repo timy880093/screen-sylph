@@ -79,6 +79,7 @@ final class WallpaperController {
                 scheduleRotation(for: key)
             }
             if retrySource, screenFrames()[key] != nil { retryWaitingSource(for: key) }
+            refreshScheduleIfIdle()
         }
         do {
             // 最後才驗證要立即播放的首支影片，縮短驗證後到套用前的空窗
@@ -123,7 +124,14 @@ final class WallpaperController {
         refreshSchedule()
     }
 
+    private func refreshScheduleIfIdle() {
+        guard refreshAfterSelection, scheduledSelection == nil,
+              state.applyingScene == nil, state.pending.isEmpty else { return }
+        refreshSchedule()
+    }
+
     func refreshSchedule() {
+        refreshAfterSelection = false
         timer?.cancel()
         timer = nil
         state.nextChange = nil
@@ -154,7 +162,7 @@ final class WallpaperController {
         let keys = Set(scene.displays.keys.filter { frames[$0] != nil && state.paths[$0] != nil })
             .subtracting(handledDisplays)
         guard !keys.isEmpty else { return }
-        guard scheduledSelection == nil else {
+        guard scheduledSelection == nil, state.pending.isEmpty, state.applyingScene == nil else {
             refreshAfterSelection = true
             return
         }
@@ -162,12 +170,13 @@ final class WallpaperController {
             guard let self else { return }
             defer {
                 self.scheduledSelection = nil
-                if self.refreshAfterSelection {
-                    self.refreshAfterSelection = false
-                    self.refreshSchedule()
-                }
+                self.refreshScheduleIfIdle()
             }
             guard !Task.isCancelled else { return }
+            guard self.state.pending.isEmpty, self.state.applyingScene == nil else {
+                self.refreshAfterSelection = true
+                return
+            }
             let remaining = keys.subtracting(self.handledDisplays)
             guard !remaining.isEmpty else { return }
             do {
@@ -227,6 +236,7 @@ final class WallpaperController {
                 scheduleRotation(for: key)
                 if screenFrames()[key] != nil { retryWaitingSource(for: key) }
             }
+            refreshScheduleIfIdle()
         }
         // 任一螢幕中途被移除或改選，整組作廢，避免只切換部分螢幕
         func current() -> Bool {
@@ -465,6 +475,7 @@ final class WallpaperController {
         state.sourceStatus[key] = nil
         wallpapers.removeValue(forKey: key)?.stop()
         save()
+        refreshScheduleIfIdle()
     }
     func updatePlayback() {
         for key in state.playlists.keys { scheduleRotation(for: key) }
