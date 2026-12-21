@@ -72,6 +72,28 @@ final class MenuBarUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
     }
 
+    func testSettingsKeyboardShortcuts() {
+        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        let window = app.windows["ScreenSylph 設定"]
+        let pause = window.buttons["settings.pause"]
+        for closeWithEscape in [false, true] {
+            status.click()
+            app.menuItems["設定…"].click()
+            XCTAssertTrue(pause.waitForExistence(timeout: 5))
+            window.typeKey("p", modifierFlags: .command)
+            let label = closeWithEscape ? "暫停全部播放" : "繼續全部播放"
+            expectation(for: NSPredicate(format: "label == %@", label), evaluatedWith: pause)
+            waitForExpectations(timeout: 5)
+            if closeWithEscape {
+                window.typeKey(.escape, modifierFlags: [])
+            } else {
+                window.typeKey("w", modifierFlags: .command)
+            }
+            XCTAssertTrue(window.waitForNonExistence(timeout: 5))
+        }
+    }
+
     func testSettingsWindowAndSharedPauseState() {
         let status = app.menuBars.menuBarItems["ScreenSylph"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))

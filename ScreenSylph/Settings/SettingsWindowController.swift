@@ -3,6 +3,12 @@ import SwiftUI
 import Observation
 import UniformTypeIdentifiers
 
+private final class SettingsWindow: NSWindow {
+    override func cancelOperation(_ sender: Any?) {
+        performClose(sender)
+    }
+}
+
 @MainActor @Observable
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     let controller: WallpaperController
@@ -31,7 +37,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     func show() {
         screensChanged()
         if window == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
+            let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable],
                                   backing: .buffered, defer: false)
             window.title = "ScreenSylph 設定"
