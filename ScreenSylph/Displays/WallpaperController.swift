@@ -133,14 +133,26 @@ final class WallpaperController {
         }
     }
 
-    private func retryWaitingSource(for key: String) {
-        guard state.sourceStatus[key] == .waiting, state.pending[key] == nil,
-              let path = state.paths[key], FileManager.default.isReadableFile(atPath: path) else { return }
+    func retrySource(for key: String) {
+        guard !stopped, screenFrames()[key] != nil else { return }
+        retryWaitingSource(for: key, manual: true)
+    }
+
+    private func retryWaitingSource(for key: String, manual: Bool = false) {
+        guard let status = state.sourceStatus[key], status != .checking,
+              manual || status != .failed, state.pending[key] == nil,
+              let path = state.paths[key] else { return }
+        guard FileManager.default.isReadableFile(atPath: path) else {
+            if manual { state.sourceStatus[key] = .stillMissing }
+            return
+        }
+        state.sourceStatus[key] = .waiting
         if let retry = sourceRetries[key] {
             // 取消後的 AVFoundation 驗證可能尚未結束，等它退出才開始下一次
             if retry.task.isCancelled { sourceRetries[key]?.retryWhenFinished = true }
             return
         }
+        state.sourceStatus[key] = .checking
         let token = UUID()
         let url = URL(fileURLWithPath: path)
         let task = Task { [weak self, validateVideo] in
@@ -160,6 +172,7 @@ final class WallpaperController {
     private func finishSourceRetry(for key: String, path: String, token: UUID, valid: Bool) {
         guard let retry = sourceRetries[key], retry.token == token else { return }
         sourceRetries[key] = nil
+        if state.sourceStatus[key] == .checking { state.sourceStatus[key] = .waiting }
         guard let frame = screenFrames()[key] else { return }
         if retry.task.isCancelled {
             if retry.retryWhenFinished { retryWaitingSource(for: key) }
@@ -176,6 +189,7 @@ final class WallpaperController {
     }
 
     private func cancelSourceRetry(for key: String) {
+        if state.sourceStatus[key] == .checking { state.sourceStatus[key] = .waiting }
         sourceRetries[key]?.task.cancel()
         sourceRetries[key]?.retryWhenFinished = false
     }

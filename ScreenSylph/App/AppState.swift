@@ -6,12 +6,16 @@ import Observation
 final class AppState {
     enum SourceStatus {
         case waiting
+        case stillMissing
+        case checking
         case failed
 
         var message: String {
             switch self {
             case .waiting: "等待原本的影片來源"
-            case .failed: "原本的影片無法播放，請重新選擇 MP4"
+            case .stillMissing: "仍無法讀取原影片，請確認檔案位置或重新選擇 MP4"
+            case .checking: "正在檢查原影片…"
+            case .failed: "原影片無法播放，請修復後重試或重新選擇 MP4"
             }
         }
     }

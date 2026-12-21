@@ -98,9 +98,13 @@ private struct DisplaySettingsCard: View {
                     ProgressView("正在檢查影片…").controlSize(.small)
                 }
                 if let status = state.sourceStatus[key] {
-                    Label(status.message, systemImage: status == .waiting ? "externaldrive" : "exclamationmark.triangle")
-                        .foregroundStyle(status == .waiting ? Color.secondary : Color.red)
+                    Label(status.message, systemImage: status == .failed ? "exclamationmark.triangle" : "externaldrive")
+                        .foregroundStyle(status == .failed ? Color.red : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    Button("重試原影片") { settings.controller.retrySource(for: key) }
+                        .disabled(status == .checking || state.pending[key] != nil)
+                        .accessibilityLabel("\(name)：重試原影片")
+                        .accessibilityIdentifier("settings.retry.\(key)")
                 }
                 if let error = state.errors[key] {
                     Label(error, systemImage: "exclamationmark.triangle")
