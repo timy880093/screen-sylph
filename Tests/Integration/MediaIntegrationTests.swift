@@ -582,6 +582,16 @@ struct PlaybackWindowIntegrationTests {
         return try GUIExclusiveAccess()
     }
 
+    private func checkDesktopWindow(_ candidate: NSWindow?) throws {
+        let window = try #require(candidate)
+        #expect(window.isVisible)
+        #expect(window.ignoresMouseEvents)
+        #expect(!window.canBecomeKey)
+        #expect(!window.canBecomeMain)
+        #expect(window.level.rawValue == Int(CGWindowLevelForKey(.desktopWindow)) + 1)
+        #expect(window.collectionBehavior.contains([.canJoinAllSpaces, .stationary, .ignoresCycle]))
+    }
+
     @Test func playbackAndResourceLifecycle() async throws {
         let guiAccess = try requireIsolatedGUI()
         defer { withExtendedLifetime(guiAccess) {} }
@@ -601,8 +611,7 @@ struct PlaybackWindowIntegrationTests {
         weak var oldWindow = wallpaper?.window
         try await waitFor("播放器 readyToPlay") { wallpaper?.player.currentItem?.status == .readyToPlay }
         #expect(wallpaper?.player.isMuted == true)
-        #expect(wallpaper?.window?.isVisible == true)
-        #expect(wallpaper?.window?.ignoresMouseEvents == true)
+        try checkDesktopWindow(wallpaper?.window)
         #expect(wallpaper?.view.video.videoGravity == .resizeAspectFill)
         try await waitFor("跨片長至少循環兩次", timeout: 15) { (wallpaper?.looper?.loopCount ?? 0) >= 2 }
         controller.togglePause()
@@ -630,6 +639,7 @@ struct PlaybackWindowIntegrationTests {
         try await waitFor("繼續播放有時間進展") { (controller.wallpaper(for: key)?.player.currentTime().seconds ?? 0) > 0.1 }
         for stop in [false, true] {
             var current = try #require(controller.wallpaper(for: key)) as Wallpaper?
+            try checkDesktopWindow(current?.window)
             weak var releasedWallpaper = current
             weak var releasedPlayer = current?.player
             weak var releasedWindow = current?.window
