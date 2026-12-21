@@ -255,6 +255,57 @@ struct MediaIntegrationTests {
         try await expectAdvancingFrames(restored)
     }
 
+    @Test func addingFirstVideoDuringSlotKeepsManualSelectionOnReconnect() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let manual = try await media.video()
+        let target = try await media.video()
+        let displays = TestDisplayFrames()
+        let scene = WallpaperScene(id: UUID(), name: "早", displays: [
+            "first": .init(path: target.path, fit: false), "second": .init(path: target.path, fit: false)
+        ])
+        try settings.store.saveScenes([scene])
+        settings.store.save(paths: ["second": manual.path], fits: [:])
+        let second = displays.connected.removeValue(forKey: "second")
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createWallpaper: headlessWallpaper)
+        defer { controller.stop() }
+        try controller.setSchedule(.init(enabled: true, rules: [.init(minute: 0, sceneID: scene.id)]))
+        try await controller.selectVideo(manual, for: "first")
+        displays.connected["second"] = second
+        controller.screensChanged()
+        try await waitFor("補套用後接上的螢幕") { controller.state.paths["second"] == target.path }
+        #expect(controller.state.paths["first"] == manual.path)
+    }
+
+    @Test func disconnectedScheduleRetriesWhenDisplayReturnsDuringValidation() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let old = try await media.video()
+        let target = try await media.video()
+        let displays = TestDisplayFrames()
+        let gate = RecoveryValidation()
+        settings.store.save(paths: ["first": target.path], fits: [:])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if url == target { try await gate.verify(url) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, createWallpaper: headlessWallpaper)
+        defer { gate.release(); controller.stop() }
+        try controller.saveScene(named: "工作")
+        try await controller.selectVideo(old, for: "first")
+        let scene = try #require(controller.state.scenes.first)
+        try controller.setSchedule(.init(enabled: true, rules: [.init(minute: 0, sceneID: scene.id)]))
+        try await waitFor("開始驗證情境") { gate.count == 1 }
+        let frame = displays.connected.removeValue(forKey: "first")
+        controller.screensChanged()
+        displays.connected["first"] = frame
+        controller.screensChanged()
+        #expect(controller.state.paths["first"] == old.path)
+        gate.release()
+        try await waitFor("重新驗證同時段的情境") { gate.count == 2 && controller.state.paths["first"] == target.path }
+        #expect(settings.store.load().paths["first"] == target.path)
+    }
+
     @Test func dailyScheduleSwitchesOnLaunchTimerWakeAndReconnect() async throws {
         let media = try MediaFixture()
         let settings = TestSettings()

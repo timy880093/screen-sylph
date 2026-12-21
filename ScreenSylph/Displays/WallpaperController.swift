@@ -22,7 +22,7 @@ final class WallpaperController {
     private var timer: Task<Void, Never>?
     private var refreshAfterSelection = false
     private var scheduledSelection: Task<Void, Never>?
-    private var scheduledDisplays: Set<String> = []
+    private var handledDisplays: Set<String> = []
     private var lastChange: DailySchedule.Change?
     private let scheduleDelay: @MainActor (Duration) async throws -> Void
     private let scheduleNow: @MainActor () -> Date
@@ -107,6 +107,8 @@ final class WallpaperController {
 
     private func acceptSelection(_ path: String, for key: String, token: UUID) -> Bool {
         guard state.acceptSelection(path: path, for: key, token: token) else { return false }
+        // 手動與排程都在選片成功後才算處理完成，斷線中止仍可在同時段補套用
+        if state.schedule.enabled { handledDisplays.insert(key) }
         cancelSourceRetry(for: key)
         state.sourceStatus[key] = nil
         return true
@@ -142,7 +144,7 @@ final class WallpaperController {
         let changed = lastChange != changes.current
         if changed {
             scheduledSelection?.cancel()
-            scheduledDisplays.removeAll()
+            handledDisplays.removeAll()
             state.scheduleError = nil
             lastChange = changes.current
         }
@@ -150,13 +152,12 @@ final class WallpaperController {
         let frames = screenFrames()
         // 只補上本時段尚未連線的螢幕，不覆蓋其他螢幕後來的手動選片
         let keys = Set(scene.displays.keys.filter { frames[$0] != nil && state.paths[$0] != nil })
-            .subtracting(scheduledDisplays)
+            .subtracting(handledDisplays)
         guard !keys.isEmpty else { return }
         guard scheduledSelection == nil else {
             refreshAfterSelection = true
             return
         }
-        scheduledDisplays.formUnion(keys)
         scheduledSelection = Task { [weak self] in
             guard let self else { return }
             defer {
@@ -167,8 +168,11 @@ final class WallpaperController {
                 }
             }
             guard !Task.isCancelled else { return }
+            let remaining = keys.subtracting(self.handledDisplays)
+            guard !remaining.isEmpty else { return }
             do {
-                try await self.applyScene(scene.id, scheduledKeys: keys)
+                try await self.applyScene(scene.id, scheduledKeys: remaining)
+                if !Task.isCancelled { self.state.scheduleError = nil }
             } catch {
                 if !Task.isCancelled { self.state.scheduleError = error.localizedDescription }
             }
@@ -475,7 +479,6 @@ final class WallpaperController {
     func sleepNow() {
         state.sleeping = true
         timer?.cancel()
-        if scheduledSelection != nil { lastChange = nil }
         scheduledSelection?.cancel()
         updatePlayback()
     }
