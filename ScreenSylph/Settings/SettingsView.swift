@@ -24,6 +24,7 @@ struct SettingsView: View {
             ScrollView {
                 LazyVStack(spacing: 16) {
                     SceneSettings(settings: settings)
+                    DailyScheduleSettings(controller: settings.controller)
                     if settings.screens.isEmpty {
                         ContentUnavailableView("沒有連接的螢幕", systemImage: "display",
                                                description: Text("連接螢幕後即可設定動態桌布"))
@@ -225,6 +226,94 @@ private struct SceneSettings: View {
             }
         } message: { scene in
             Text("刪除「\(scene.name)」會保留目前桌布及原始影片。")
+        }
+    }
+}
+
+@MainActor
+private struct DailyScheduleSettings: View {
+    let controller: WallpaperController
+    @State private var hour = 9
+    @State private var minute = 0
+    @State private var sceneID: UUID?
+    @State private var error: String?
+    private var state: AppState { controller.state }
+
+    private func update(_ change: (inout DailySchedule) -> Void) {
+        var schedule = state.schedule
+        change(&schedule)
+        do {
+            try controller.setSchedule(schedule)
+            error = nil
+        } catch let failure { error = failure.localizedDescription }
+    }
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                if state.scenes.isEmpty {
+                    Text("請先在「桌布情境」保存一組影片").foregroundStyle(.secondary)
+                } else {
+                    Toggle("啟用每日切換", isOn: Binding(
+                        get: { state.schedule.enabled },
+                        set: { enabled in update { $0.enabled = enabled } }
+                    ))
+                    .disabled(state.schedule.rules.isEmpty)
+                    Text("啟用時依本地時間切換已有桌布的螢幕。手動換片會保留到下一次切換。")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(state.schedule.rules) { rule in
+                        HStack {
+                            Text(rule.time).monospacedDigit()
+                            Text(state.scenes.first { $0.id == rule.sceneID }?.name ?? "").lineLimit(1)
+                            Spacer()
+                            Button("移除") {
+                                update { schedule in
+                                    schedule.rules.removeAll { $0.id == rule.id }
+                                    if schedule.rules.isEmpty { schedule.enabled = false }
+                                }
+                            }
+                            .accessibilityLabel("移除每日 \(rule.time) 的切換")
+                        }
+                    }
+                    HStack {
+                        Picker("時", selection: $hour) {
+                            ForEach(0..<24, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                        }.labelsHidden().fixedSize()
+                        Text(":")
+                        Picker("分", selection: $minute) {
+                            ForEach(0..<60, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                        }.labelsHidden().fixedSize()
+                        Picker("情境", selection: $sceneID) {
+                            Text("選擇情境").tag(UUID?.none)
+                            ForEach(state.scenes) { Text($0.name).tag(Optional($0.id)) }
+                        }.labelsHidden()
+                        Button("新增時段") {
+                            guard let sceneID else { return }
+                            update { $0.rules.append(.init(minute: hour * 60 + minute, sceneID: sceneID)) }
+                        }
+                        .disabled(sceneID == nil)
+                    }
+                    .onChange(of: state.scenes) {
+                        if !state.scenes.contains(where: { $0.id == sceneID }) { sceneID = nil }
+                    }
+                    if let error { Text(error).foregroundStyle(.red) }
+                }
+            }
+            .padding(.top, 6)
+        } label: {
+            HStack {
+                Text("每日切換")
+                Spacer()
+                if let next = state.nextChange {
+                    Text("下次 \(next.rule.time)").foregroundStyle(.secondary)
+                } else {
+                    Text(state.schedule.enabled ? "已啟用" : "未啟用").foregroundStyle(.secondary)
+                }
+            }
+        }
+        if let message = state.scheduleError {
+            Text("每日切換失敗，\(message)").foregroundStyle(.red)
         }
     }
 }

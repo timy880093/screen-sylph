@@ -27,6 +27,9 @@ final class AppState {
         var unavailable = false
     }
 
+    var schedule: DailySchedule
+    var nextChange: DailySchedule.Change?
+    var scheduleError: String?
     var scenes: [WallpaperScene]
     var applyingScene: UUID?
     var playlists: [String: Playlist] = [:]
@@ -42,7 +45,9 @@ final class AppState {
 
     init(settings: SettingsStore) {
         (paths, fits) = settings.load()
-        scenes = settings.loadScenes()
+        let saved = settings.loadScenes()
+        scenes = saved
+        schedule = settings.loadSchedule(for: saved)
     }
 
     func beginSelection(for key: String) -> UUID {
