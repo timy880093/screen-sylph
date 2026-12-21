@@ -27,6 +27,8 @@ final class AppState {
         var unavailable = false
     }
 
+    var scenes: [WallpaperScene]
+    var applyingScene: UUID?
     var playlists: [String: Playlist] = [:]
     var paths: [String: String]
     var fits: [String: Bool]
@@ -40,6 +42,7 @@ final class AppState {
 
     init(settings: SettingsStore) {
         (paths, fits) = settings.load()
+        scenes = settings.loadScenes()
     }
 
     func beginSelection(for key: String) -> UUID {

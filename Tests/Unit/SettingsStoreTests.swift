@@ -14,6 +14,22 @@ struct SettingsStoreTests {
         #expect(restored.load().fits == ["display": false])
     }
 
+    @Test func scenesAreIndependentOfExistingSelections() throws {
+        let fixture = TestSettings()
+        fixture.store.save(paths: ["first": "/existing.mp4"], fits: ["first": true])
+        #expect(fixture.store.loadScenes().isEmpty)
+        let scene = WallpaperScene(id: UUID(), name: "工作", displays: ["first": .init(path: "/work.mp4", fit: false)])
+        try fixture.store.saveScenes([scene])
+        let restored = SettingsStore(defaults: fixture.defaults)
+        #expect(restored.loadScenes() == [scene])
+        fixture.defaults.set(Data("invalid".utf8), forKey: "wallpaperScenes")
+        #expect(restored.loadScenes().isEmpty)
+        try fixture.store.saveScenes([scene, scene])
+        #expect(restored.loadScenes().isEmpty)
+        #expect(restored.load().paths == ["first": "/existing.mp4"])
+        #expect(restored.load().fits == ["first": true])
+    }
+
     @Test func malformedOrMissingSettingsAreEmpty() {
         let fixture = TestSettings()
         #expect(fixture.store.load().paths.isEmpty)

@@ -53,6 +53,7 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 SwiftUI 設定介面以 Observation 觀察共用 `AppState`，所有選片、移除、完整顯示與暫停操作交回既有 `WallpaperController`，AppKit 繼續負責視窗與系統通知
 `SettingsWindowController` 只持有連接螢幕的顯示資料與單一設定視窗，穩定識別沿用 `displayKey`；關閉視窗移除 hosting view，重開取得最新狀態
 `VideoPreview` 以 AVAssetImageGenerator 非同步取得最大 960 × 540 的靜態影格，不建立 AVPlayer，不碰桌布播放；換片或關閉後的取消結果不套回畫面
+具名情境由 SettingsStore 以 `wallpaperScenes` 另存 UUID、名稱和依 displayKey 對應的影片路徑及顯示模式。舊版無此資料時載入空清單，原有 `videos` 與 `fits` 保持相容。WallpaperController 在套用前為各目標取得選片 token，全部驗證成功且 token 仍有效才在 MainActor 一次更新選片並重建對應播放器
 成功選片才更新記憶體內的 previewRevisions，讓同路徑替換內容也重建預覽；失敗或過期 token 不刷新，不新增設定 key
 外部建立的 Observable 物件由 view 接收並讀取即可，不為觀察更新另建 `@StateObject`；只有 SwiftUI 自己擁有的實例才由 `@State` 管理生命週期
 

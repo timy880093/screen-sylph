@@ -49,12 +49,22 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             menu.addItem(choose)
             let fit = item("完整顯示（不裁切）", #selector(toggleFit(_:)), key: key)
             fit.state = controller.state.fits[key] == true ? .on : .off
-            fit.isEnabled = path != nil
+            fit.isEnabled = path != nil && !(checking && controller.state.applyingScene != nil)
             menu.addItem(fit)
             let clear = item("移除動態桌布", #selector(clearVideo(_:)), key: key)
             clear.isEnabled = path != nil && !checking
             menu.addItem(clear)
             menu.addItem(.separator())
+        }
+        if !controller.state.scenes.isEmpty {
+            let scenes = NSMenu()
+            for scene in controller.state.scenes {
+                scenes.addItem(item(scene.name, #selector(applyScene(_:)), key: scene.id.uuidString))
+            }
+            let entry = NSMenuItem(title: "套用桌布情境", action: nil, keyEquivalent: "")
+            entry.submenu = scenes
+            entry.isEnabled = controller.state.pending.isEmpty && controller.state.applyingScene == nil
+            menu.addItem(entry)
         }
         menu.addItem(item(controller.state.paused ? "繼續全部播放" : "暫停全部播放", #selector(togglePause)))
         let settings = item("設定…", #selector(openSettings))
@@ -70,6 +80,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc func chooseVideo(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         settingsWindow.chooseVideo(for: key)
+    }
+
+    @objc func applyScene(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String, let id = UUID(uuidString: value) else { return }
+        settingsWindow.applyScene(id)
     }
 
     @objc func openSettings() { settingsWindow.show() }

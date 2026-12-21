@@ -63,6 +63,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window = nil
     }
 
+    func applyScene(_ id: UUID) {
+        Task { @MainActor in
+            do { try await controller.applyScene(id) }
+            catch {
+                NSApp.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.messageText = "無法套用桌布情境"
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
+        }
+    }
+
     func chooseVideo(for key: String) {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
