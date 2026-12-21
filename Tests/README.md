@@ -28,7 +28,7 @@
 2. 程式／建置修改至少完成下方本機快速檢查；只有 CLT 時列出完整 Xcode 的限制，由 PR CI 執行 Unit／Integration，不將 smoke 當替代
 3. 每個 PR 的最新待合併版本，`build` 與 `integration` 都必須成功；`test-xcode` 自動核對必要 suite 有執行成功的案例，零案例、skip、取消、逾時及未執行不能算通過
 4. 若目標分支更新影響共同程式、測試或建置，作者先整合並重新通過檢查，不能沿用舊版結果
-5. 改到 GUI／播放器／系統整合時，PR 作者列出受影響驗收，維護者指定執行人與隔離環境；相關驗收阻擋時可留 draft，但不能宣告功能驗收完成。既有未驗收實作依 ROADMAP 追蹤，正式發布前必須完成支援範圍的驗收
+5. 改到 GUI／播放器／系統整合時，PR 作者列出受影響驗收，維護者指定執行人與適用環境；相關驗收阻擋時可留 draft，但不能宣告功能驗收完成。既有未驗收實作依 ROADMAP 追蹤，正式發布前必須完成支援範圍的驗收
 
 責任預設：PR 作者（人或代理）負責程式、測試與失敗修復；CI runner 自動執行檢查；維護者負責審查證據及合併；QA／環境管理者負責隔離桌面、權限及硬體操作；發布負責人確認最終下載產物。個人開發可由同一人兼任，但 PR／驗收紀錄需寫出實際負責人，沒有設備或人員就記為阻擋
 
@@ -65,6 +65,8 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 若只有 CLT，執行 `zsh build.sh && zsh scripts/test`，不要設定不存在的 Xcode 路徑
 
 在 Xcode 選 `ScreenSylph` scheme 按 ⌘U 只跑 Unit；選 `ScreenSylphIntegrationTests` 再按 ⌘U 才跑無視窗 Integration。兩者都通過仍不等於整個 CI 通過
+選單、設定與一般播放操作依 [本機安裝與測試](../AGENTS.md#本機安裝與測試) 直接用 Dev 版驗收，記錄實際操作與結果。本機操作驗收通過且符合其餘合併門檻時，可先合併。UI、IntegrationGUI 自動測試與隔離實機驗收分別追蹤，未執行時不可標為通過
+
 不要在工作 Mac 選 `ScreenSylphUITests` 或 `ScreenSylphIntegrationGUITests` 執行 Test
 
 ## 不在一般 PR CI 執行的驗收
@@ -73,7 +75,7 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 
 | 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
 |---|---|---|---|
-| 選單／設定 UI、自動選片流程 | 相關 UI 變更驗收、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在管理者核准的 VM／專機 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
+| 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在管理者核准的 VM／專機 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
 | 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在隔離 GUI 環境 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
 | 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA／有設備的維護者 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
 | 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，固定雙螢幕專機 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
