@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Foundation
 import Synchronization
 import Testing
@@ -106,12 +107,12 @@ struct VideoPreviewTests {
                 try #require(image.width == 960 && image.height == 540)
             }
             try #require(lifetime.observed, "必須實際觀察過 generator，不能把未收到參照當作已釋放")
-            try await waitForPreview("callback 結束與 generator 弱參照釋放") {
-                observation.callbacksFinished && lifetime.generator == nil
+            try await waitForPreview("callback 結束與來源影格、asset、generator 釋放") {
+                observation.callbacksFinishedAndFramesReleased && lifetime.generator == nil && lifetime.asset == nil
             }
             if let cancelled = observation.cancelledAt {
                 // 僅記錄量測值，不把合成素材單次耗時當成解碼停止或效能門檻
-                print("預覽取消：函式結束 \(cancelled.duration(to: completed))；callback 全部結束 \(cancelled.duration(to: observation.lastCallbackEndedAt!))；弱參照釋放觀察上界 \(cancelled.duration(to: .now))")
+                print("預覽取消：函式結束 \(cancelled.duration(to: completed))；callback 全部結束 \(cancelled.duration(to: observation.lastCallbackEndedAt!))；來源影格、asset、generator 弱參照釋放觀察上界 \(cancelled.duration(to: .now))")
             }
             #expect((observation.cancelledAt != nil) == cancel)
         }
@@ -119,9 +120,15 @@ struct VideoPreviewTests {
 }
 
 private final class PreviewFrameObservation: Sendable {
+    // 每次 callback 都可能收到不同影格，僅保留弱參照以免測試延長其生命週期
+    private final class Frame {
+        weak var image: CIImage?
+        init(_ image: CIImage) { self.image = image }
+    }
+
     private struct State {
         var task: Task<CGImage, any Error>?
-        var started = 0
+        var frames: [Frame] = []
         var ended = 0
         var cancelledAt: ContinuousClock.Instant?
         var lastCallbackEndedAt: ContinuousClock.Instant?
@@ -131,17 +138,22 @@ private final class PreviewFrameObservation: Sendable {
     func setTask(_ task: Task<CGImage, any Error>?) { state.withLock { $0.task = task } }
     var cancelledAt: ContinuousClock.Instant? { state.withLock { $0.cancelledAt } }
     var lastCallbackEndedAt: ContinuousClock.Instant? { state.withLock { $0.lastCallbackEndedAt } }
-    var callbacksFinished: Bool { state.withLock { $0.started > 0 && $0.started == $0.ended } }
+    var callbacksFinishedAndFramesReleased: Bool {
+        state.withLock { state in
+            !state.frames.isEmpty && state.frames.count == state.ended && state.frames.allSatisfy { $0.image == nil }
+        }
+    }
 
     func process(_ request: AVAsynchronousCIImageFilteringRequest, cancel: Bool) {
+        let image = request.sourceImage
         state.withLock {
-            $0.started += 1
+            $0.frames.append(Frame(image))
             if cancel, $0.cancelledAt == nil {
                 $0.cancelledAt = .now
                 $0.task?.cancel()
             }
         }
-        request.finish(with: request.sourceImage, context: nil)
+        request.finish(with: image, context: nil)
         state.withLock {
             $0.ended += 1
             $0.lastCallbackEndedAt = .now
@@ -151,10 +163,12 @@ private final class PreviewFrameObservation: Sendable {
 
 @MainActor
 private final class PreviewGeneratorLifetime {
+    private(set) weak var asset: AVAsset?
     private(set) weak var generator: AVAssetImageGenerator?
     private(set) var observed = false
 
     func observe(_ generator: AVAssetImageGenerator) {
+        asset = generator.asset
         self.generator = generator
         observed = true
     }
