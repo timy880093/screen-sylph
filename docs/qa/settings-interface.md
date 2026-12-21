@@ -46,9 +46,10 @@
 
 - `cancellationAfterFrameProcessingStartsRejectsThumbnail` 使用 `MediaFixture.video()` 的 1920 × 1080 合成影片，先經相同 Core Image composition 與產品函式成功取得 960 × 540 影格，再進行取消組
 - AVFoundation 真實影格 callback 內直接呼叫 `Task.cancel()`，接著正常 `finish` 原影格；此時函式還在等待 `image(at:)`。取消 handle 在 MainActor yield 前裝入，未使用人工閘門／放行或固定 sleep 猜進度
-- 取消組只接受 `CancellationError`；另外確認已進入的 callback 全部結束、實際觀察過 generator 的弱參照歸零。生成與生命週期各沿用 5 秒測試期限，防止卡住／持有回歸，不是效能 SLA；逾時、解碼錯誤或成功回傳取消影格均失敗
+- 取消組只接受 `CancellationError`；另外確認已進入的 callback 全部結束、每次 callback 的來源影格、generator 及其 asset 的弱參照均歸零。生成與生命週期各沿用 5 秒測試期限，防止卡住／持有回歸，不是效能 SLA；逾時、解碼錯誤或成功回傳取消影格均失敗
 - 產品保留原有 `image(at:)`、取消檢查與 defer 清理，只增加預設不執行工作的生成結束觀察 closure。弱參照在生成結束後才交給 MainActor 測試觀察，避免把非 Sendable 的 generator 提前跨隔離域共用
-- 日誌記錄取消到函式結束、callback 結束及弱參照歸零的觀察上界；觀察上界包含輪詢及斷言時間，不可當精準解碼器釋放時間。callback 結束是測試提供的影格處理工作結束，弱參照歸零只證明 `AVAssetImageGenerator` 物件不再存活
+- 日誌記錄取消到函式結束、callback 結束及弱參照歸零的觀察上界；觀察上界包含輪詢及斷言時間，不可當精準解碼器釋放時間。callback 結束是測試提供的影格處理工作結束，弱參照歸零只證明觀察到的 `CIImage`、`AVAsset`、`AVAssetImageGenerator` 物件不再存活
+- 2026-12-22 本機以產品函式與相同觀察程式測試 5 支指定 MP4，各跑 10 輪。50 次正常生成、50 次取消均符合預期，取消至全部弱參照歸零的觀察上界介於 7.31 至 12.27 ms（每 2 ms 輪詢）。暫存測試副本刻意強持有來源影格，5 秒後 generator 和 asset 已釋放，影格檢查仍如預期逾時
 - 本機 CLT 暫存 probe：先在產品副本的生成結束處加入弱參照觀察，無閘門的三次取消到函式結束為 6.94／3.61／3.83 ms，callback 均結束且弱參照歸零；正式邏輯 probe 同樣通過。值僅為這個合成素材的觀察，未據此制定回歸門檻
 - 負向 probe：暫存副本移除 `thumbnail` 的取消檢查會以 `notCancelled` 失敗；刻意額外持有 generator 則因弱參照未歸零而逾時。原始產品碼還原後通過，探針／原始輸出只保留在 ignored `build/v1-lifecycle`
 - 本機 `zsh build.sh`、`zsh scripts/test` 通過；完整 Xcode 26.2 Unit／Integration 由 PR CI 執行，需核對最新 head 的 required checks、三輪真實結果與 CI 附件，CLT probe 不替代 Swift Testing。上述案例無 App host／視窗，可在既有 hosted macOS CI 重現，不需專用硬體
