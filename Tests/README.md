@@ -38,7 +38,7 @@
 
 | 集合 | 現有指令／入口 | 執行者與判定 |
 |---|---|---|
-| Unit | `zsh scripts/test-xcode Unit` | CI；AppStateTests、SettingsStoreTests 都需出現 |
+| Unit | `zsh scripts/test-xcode Unit` | CI；AppStateTests、SettingsStoreTests、LoginItemTests 都需出現 |
 | 無視窗 Integration | `zsh scripts/test-xcode Integration` | CI 連跑三輪，首次失敗即停；MediaIntegrationTests、VideoPreviewTests 都需出現 |
 | CLI 與原生建置 | `zsh scripts/test`、`zsh build.sh` | CI；維持 CLT 建置入口 |
 | Xcode Debug／Release、UI／播放器測試編譯 | workflow 中的 `xcodebuild build`／`build-for-testing` | CI；僅證明組態與 target 可編譯，不代表 GUI 通過 |

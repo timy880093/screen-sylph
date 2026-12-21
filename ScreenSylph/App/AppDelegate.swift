@@ -5,15 +5,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller: WallpaperController
     private var menuBar: MenuBarController?
     private var settingsWindow: SettingsWindowController?
+    private let loginItem: LoginItem
 
-    init(settings: SettingsStore = SettingsStore()) {
+    init(settings: SettingsStore = SettingsStore(), loginItem: LoginItem) {
+        self.loginItem = loginItem
         let pauseWhenOccluded = ProcessInfo.processInfo.arguments.contains("--enable-wallpaper-occlusion-pausing")
         controller = WallpaperController(settings: settings, pausesOccludedWallpapers: pauseWhenOccluded)
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let settingsWindow = SettingsWindowController(controller: controller)
+        let settingsWindow = SettingsWindowController(controller: controller, loginItem: loginItem)
         self.settingsWindow = settingsWindow
         menuBar = MenuBarController(controller: controller, settingsWindow: settingsWindow)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)

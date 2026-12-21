@@ -6,7 +6,7 @@ import sys
 
 
 REQUIRED_SUITES = {
-    'Unit': {'AppStateTests', 'SettingsStoreTests'},
+    'Unit': {'AppStateTests', 'SettingsStoreTests', 'LoginItemTests'},
     'Integration': {'MediaIntegrationTests', 'VideoPreviewTests'},
     'IntegrationGUI': {'PlaybackWindowIntegrationTests'},
     'UI': {'MenuBarUITests'},

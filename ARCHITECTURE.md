@@ -85,6 +85,7 @@ Bundle ID 為 `local.timmy.mp4wallpaper`，同時是 `UserDefaults.standard` 的
 | `fits` | 顯示器識別碼 → 是否完整顯示 |
 
 暫停狀態僅保存在記憶體，不跨啟動保存
+登入自動啟動狀態由系統登入項目保存，不寫 UserDefaults；測試一律注入替身，不碰真實登入項目
 目前未啟用 App Sandbox，也未使用安全範圍書籤；影片搬移後無法自動追蹤
 此次拆檔沒有變更 Bundle ID、設定 key 或顯示器識別方式，不需遷移設定
 
