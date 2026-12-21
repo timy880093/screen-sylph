@@ -33,11 +33,12 @@
 
 ```text
 Tests/
-  CLI/main.swift                 # 保留 CLT 的少量相容性 smoke checks
+  CLI/ScreenSylphChecks.swift   # 保留 CLT 的少量相容性 smoke checks
   Unit/                         # AppState、SettingsStore
   Integration/                  # 真實媒體驗證、播放器與視窗生命週期
   UI/                           # XCTest + XCUIAutomation
   Support/                      # 確有共用需求的 fixtures／設定隔離
+  Release/                      # 發布前置檢查與封裝驗證腳本
 TestPlans/
   Unit.xctestplan
   Integration.xctestplan
@@ -55,7 +56,7 @@ TestPlans/
 | 系統／硬體 | 人工驗收清單與 Instruments | 專用實機，明確安排時段 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
 Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime 仍待 I1 實測
-CLI 入口已移至 `Tests/CLI/main.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
+CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
 
 ## 任務與完成定義
 
@@ -149,7 +150,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
 
 ## 定案後收尾順序
 
-此批只收尾 ROADMAP 與必要測試，BACKLOG 保留候選；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
+此批只收尾 ROADMAP 與必要測試；以下責任為承接角色，未填 owner 的任務尚未分派，不能視為已排入某人的執行時程
 
 - [x] D1 技術決策文件定案｜owner：main session｜交付：[PR #17](https://github.com/timy880093/screen-sylph/pull/17)
   - 架構責任、Swift 6 邊界、框架分工、每 PR 集合與非 CI 驗收規則寫入所屬文件；驗證連結、空白與共享設定忽略規則，不代表產品驗收完成

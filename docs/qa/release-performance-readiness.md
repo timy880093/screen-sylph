@@ -21,7 +21,7 @@ H1–H3 依據 `origin/feat/testing-foundation` 的 `docs/plans/testing-adoption
 
 ```sh
 zsh scripts/release-preflight
-zsh tests/release-preflight.sh
+zsh Tests/Release/release-preflight.sh
 ```
 
 preflight 沿用 release 的程序級 `DEVELOPER_DIR` 預設與 `config/build.env` 基準，檢查 notarytool／stapler、有效 Developer ID identity、乾淨工作目錄及同版本輸出目錄是否不存在
@@ -41,11 +41,11 @@ preflight 不會刪除既有發布目錄或代為清理工作目錄
 | 發布工具鏈 | preflight 的預設 Xcode 26.2 路徑未通過；該環境無法找到 notarytool／stapler，不代表其他位置一定沒有 Xcode |
 | 簽章 identity | `security find-identity -v -p codesigning` 的有效清單沒有 Developer ID Application；只記結論 |
 | `zsh scripts/release-preflight` | 正確拒絕上述發布阻擋；開發中亦指出未提交變更 |
-| `zsh tests/release-preflight.sh` | 成功路徑、工具鏈／工具失敗、無 identity／讀取失敗、指定 identity 符合／不符、Git 失敗／dirty、輸出目錄衝突及敏感名稱不輸出均通過 |
+| `zsh Tests/Release/release-preflight.sh` | 成功路徑、工具鏈／工具失敗、無 identity／讀取失敗、指定 identity 符合／不符、Git 失敗／dirty、輸出目錄衝突及敏感名稱不輸出均通過 |
 | `zsh build.sh` | native 開發產物驗證通過；只有既有建置要求的 ad-hoc 簽章，未啟動產物 |
 | `git diff --check`／共享設定 | 通過；`config/build.env` 與 `.github/workflows/build.yml` 不被忽略 |
 
-未執行 `tests/build-release.sh` 與 DMG 封裝，因其流程包含本任務禁止的映像掛載／退出
+未執行 `Tests/Release/build-release.sh` 與 DMG 封裝，因其流程包含本任務禁止的映像掛載／退出
 未改建置與發布流程，未重跑 Universal 建置；正式產物、下載安裝、更新回復及 macOS 15／26、Intel／Apple Silicon 矩陣均未驗收
 
 ## H1–H3 接手條件

@@ -3,16 +3,39 @@ import AVFoundation
 
 @MainActor
 final class WallpaperController {
+    private struct SourceRetry {
+        let token: UUID
+        let task: Task<Void, Never>
+        var retryWhenFinished = false
+    }
+
     let state: AppState
     private let settings: SettingsStore
     private let validateVideo: @MainActor (URL) async throws -> Void
+    private let screenFrames: @MainActor () -> [String: NSRect]
+    private let pausesOccludedWallpapers: Bool
+    private let createWallpaper: @MainActor (NSRect, URL, Bool) -> Wallpaper
     private var wallpapers: [String: Wallpaper] = [:]
+    private var sourceRetries: [String: SourceRetry] = [:]
+    private var stopped = false
 
     init(settings: SettingsStore = SettingsStore(),
-         validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo) {
+         validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo,
+         screenFrames: @escaping @MainActor () -> [String: NSRect] = WallpaperController.connectedScreenFrames,
+         pausesOccludedWallpapers: Bool = false,
+         createWallpaper: @escaping @MainActor (NSRect, URL, Bool) -> Wallpaper = {
+             Wallpaper(frame: $0, url: $1, fit: $2)
+         }) {
         self.settings = settings
         self.validateVideo = validateVideo
+        self.screenFrames = screenFrames
+        self.pausesOccludedWallpapers = pausesOccludedWallpapers
+        self.createWallpaper = createWallpaper
         state = AppState(settings: settings)
+    }
+
+    static func connectedScreenFrames() -> [String: NSRect] {
+        NSScreen.screens.reduce(into: [:]) { frames, screen in frames[displayKey(screen)] = screen.frame }
     }
 
     nonisolated static func validateVideo(_ url: URL) async throws {
@@ -26,16 +49,24 @@ final class WallpaperController {
     }
 
     func selectVideo(_ url: URL, for key: String) async throws {
+        guard !stopped else { return }
+        cancelSourceRetry(for: key)
         let token = state.beginSelection(for: key)
-        defer { state.finishSelection(for: key, token: token) }
+        var retrySource = false
+        defer {
+            state.finishSelection(for: key, token: token)
+            if retrySource, screenFrames()[key] != nil { retryWaitingSource(for: key) }
+        }
         do {
             try await validateVideo(url)
             guard state.acceptSelection(path: url.path, for: key, token: token) else { return }
+            state.sourceStatus[key] = nil
             save()
-            rebuild(key)
+            if let frame = screenFrames()[key] { rebuild(key, frame: frame) }
         } catch {
             // 過期操作的錯誤也不得干擾目前選片
             guard state.pending[key] == token else { return }
+            retrySource = true
             throw error
         }
     }
@@ -45,32 +76,108 @@ final class WallpaperController {
     private func save() {
         settings.save(paths: state.paths, fits: state.fits)
     }
-    func rebuild(_ key: String) {
+    private func rebuild(_ key: String, frame: NSRect) {
         wallpapers.removeValue(forKey: key)?.stop()
-        guard let path = state.paths[key], let screen = NSScreen.screens.first(where: { displayKey($0) == key }) else { return }
+        guard let path = state.paths[key] else { return }
         guard FileManager.default.isReadableFile(atPath: path) else {
-            state.errors[key] = "找不到影片，請重新選擇 MP4"
+            state.sourceStatus[key] = .waiting
             return
         }
-        state.errors[key] = nil
-        let wallpaper = Wallpaper(screen: screen, url: URL(fileURLWithPath: path), fit: state.fits[key] == true)
+        let wallpaper = createWallpaper(frame, URL(fileURLWithPath: path), state.fits[key] == true)
         wallpapers[key] = wallpaper
-        if state.shouldPlay { wallpaper.player.play() }
+        if pausesOccludedWallpapers {
+            wallpaper.observeOcclusion { [weak self] wallpaper in self?.updatePlayback(for: wallpaper) }
+        }
+        wallpaper.show()
+        updatePlayback(for: wallpaper)
     }
     func screensChanged() {
-        let connected = Set(NSScreen.screens.map(displayKey))
-        for key in Array(state.pending.keys) where !connected.contains(key) {
+        guard !stopped else { return }
+        let connected = screenFrames()
+        for key in Array(state.pending.keys) where connected[key] == nil {
             state.invalidateSelection(for: key)
         }
-        for key in Array(wallpapers.keys) where !connected.contains(key) {
+        for key in Array(wallpapers.keys) where connected[key] == nil {
             wallpapers.removeValue(forKey: key)?.stop()
         }
-        for screen in NSScreen.screens {
-            let key = displayKey(screen)
-            if let wallpaper = wallpapers[key] {
-                wallpaper.window.setFrame(screen.frame, display: true)
-            } else { rebuild(key) }
+        for key in Array(sourceRetries.keys) where connected[key] == nil {
+            cancelSourceRetry(for: key)
         }
+        for (key, frame) in connected {
+            if let wallpaper = wallpapers[key], !wallpaper.hasFailed {
+                if wallpaper.window?.frame != frame { wallpaper.window?.setFrame(frame, display: true) }
+                wallpaper.refreshOcclusion()
+                continue
+            }
+            if let failed = wallpapers.removeValue(forKey: key) {
+                failed.stop()
+                state.sourceStatus[key] = .waiting
+            }
+            if state.sourceStatus[key] == .failed, let path = state.paths[key],
+               !FileManager.default.isReadableFile(atPath: path) {
+                state.sourceStatus[key] = .waiting
+            }
+            if state.sourceStatus[key] == nil {
+                rebuild(key, frame: frame)
+            }
+        }
+        retryWaitingSources(in: connected)
+    }
+
+    // 播放中拔除來源會讓播放器失敗而非進入等待，掛載時需一併重建失敗的播放器
+    func sourcesChanged() { screensChanged() }
+
+    private func retryWaitingSources(in connected: [String: NSRect]) {
+        for key in connected.keys {
+            retryWaitingSource(for: key)
+        }
+    }
+
+    private func retryWaitingSource(for key: String) {
+        guard state.sourceStatus[key] == .waiting, state.pending[key] == nil,
+              let path = state.paths[key], FileManager.default.isReadableFile(atPath: path) else { return }
+        if let retry = sourceRetries[key] {
+            // 取消後的 AVFoundation 驗證可能尚未結束，等它退出才開始下一次
+            if retry.task.isCancelled { sourceRetries[key]?.retryWhenFinished = true }
+            return
+        }
+        let token = UUID()
+        let url = URL(fileURLWithPath: path)
+        let task = Task { [weak self, validateVideo] in
+            let valid: Bool
+            do {
+                try Task.checkCancellation()
+                try await validateVideo(url)
+                valid = true
+            } catch {
+                valid = false
+            }
+            self?.finishSourceRetry(for: key, path: path, token: token, valid: valid)
+        }
+        sourceRetries[key] = SourceRetry(token: token, task: task)
+    }
+
+    private func finishSourceRetry(for key: String, path: String, token: UUID, valid: Bool) {
+        guard let retry = sourceRetries[key], retry.token == token else { return }
+        sourceRetries[key] = nil
+        guard let frame = screenFrames()[key] else { return }
+        if retry.task.isCancelled {
+            if retry.retryWhenFinished { retryWaitingSource(for: key) }
+            return
+        }
+        guard state.paths[key] == path, state.pending[key] == nil, state.sourceStatus[key] == .waiting,
+              FileManager.default.isReadableFile(atPath: path) else { return }
+        guard valid else {
+            state.sourceStatus[key] = .failed
+            return
+        }
+        rebuild(key, frame: frame)
+        if wallpapers[key] != nil { state.sourceRecovered(for: key) }
+    }
+
+    private func cancelSourceRetry(for key: String) {
+        sourceRetries[key]?.task.cancel()
+        sourceRetries[key]?.retryWhenFinished = false
     }
     func toggleFit(_ key: String) {
         state.fits[key] = !(state.fits[key] ?? false)
@@ -79,21 +186,33 @@ final class WallpaperController {
     }
     func clearVideo(_ key: String) {
         state.invalidateSelection(for: key)
+        cancelSourceRetry(for: key)
         state.paths[key] = nil
         state.errors[key] = nil
+        state.sourceStatus[key] = nil
         wallpapers.removeValue(forKey: key)?.stop()
         save()
     }
     func updatePlayback() {
-        for wallpaper in wallpapers.values {
-            if !state.shouldPlay { wallpaper.player.pause() } else { wallpaper.player.play() }
-        }
+        for wallpaper in wallpapers.values { updatePlayback(for: wallpaper) }
+    }
+
+    private func updatePlayback(for wallpaper: Wallpaper) {
+        let shouldPause = pausesOccludedWallpapers && wallpaper.occlusion == .occluded
+        wallpaper.setPlaying(state.shouldPlay && !shouldPause)
     }
     func togglePause() { state.paused.toggle(); updatePlayback() }
     func sleepNow() { state.sleeping = true; updatePlayback() }
-    func wakeNow() { state.sleeping = false; updatePlayback() }
+    func wakeNow() {
+        state.sleeping = false
+        screensChanged()
+        updatePlayback()
+    }
 
     func stop() {
+        stopped = true
+        for retry in sourceRetries.values { retry.task.cancel() }
+        sourceRetries.removeAll()
         for key in Array(state.pending.keys) { state.invalidateSelection(for: key) }
         for wallpaper in wallpapers.values { wallpaper.stop() }
         wallpapers.removeAll()

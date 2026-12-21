@@ -20,7 +20,7 @@
 | `zsh scripts/test` | 通過，Swift 6 編譯、連結、隔離設定載入與 stop smoke |
 | MediaFixture Swift 6 typecheck | 通過，無須增加 Sendable 宣告 |
 | 測試 App Debug Swift 6 typecheck | 通過，含隔離啟動設定 |
-| `zsh tests/release-preflight.sh` | 通過 |
+| `zsh Tests/Release/release-preflight.sh` | 通過 |
 | `python3 scripts/gui-preflight-test.py` | 3 個測試通過 |
 | `git diff --check`、pbxproj plist 驗證、腳本語法 | 通過；共享設定未被忽略 |
 | 本機 Unit／Integration | 環境阻擋：CLT 缺少 Testing module 與完整 Xcode；未宣稱測試通過 |

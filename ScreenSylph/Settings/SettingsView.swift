@@ -55,9 +55,11 @@ private struct DisplaySettingsCard: View {
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 12) {
-                VideoPreview(path: state.paths[key], fit: state.fits[key] == true, aspectRatio: aspectRatio)
-                    .id(state.paths[key])
-                    .id(state.previewRevisions[key])
+                if state.sourceStatus[key] == nil {
+                    VideoPreview(path: state.paths[key], fit: state.fits[key] == true, aspectRatio: aspectRatio)
+                        .id(state.paths[key])
+                        .id(state.previewRevisions[key])
+                }
                 Text(state.paths[key].map { URL(fileURLWithPath: $0).lastPathComponent } ?? "尚未設定影片")
                     .textSelection(.enabled)
                     .lineLimit(2)
@@ -65,12 +67,17 @@ private struct DisplaySettingsCard: View {
                 if state.pending[key] != nil {
                     ProgressView("正在檢查影片…").controlSize(.small)
                 }
+                if let status = state.sourceStatus[key] {
+                    Label(status.message, systemImage: status == .waiting ? "externaldrive" : "exclamationmark.triangle")
+                        .foregroundStyle(status == .waiting ? Color.secondary : Color.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let error = state.errors[key] {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Toggle("完整顯示（取消勾選為填滿）", isOn: Binding(
+                Toggle("完整顯示（不裁切）", isOn: Binding(
                     get: { state.fits[key] == true },
                     set: { value in
                         if value != (state.fits[key] == true) { settings.controller.toggleFit(key) }

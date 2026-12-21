@@ -7,8 +7,9 @@ set -uo pipefail
 
 # 以腳本位置定位，不依賴 cwd，避免從主目錄呼叫時誤停主目錄的 App
 export exe="${0:A:h:h}/ScreenSylph.app/Contents/MacOS/ScreenSylph"
+export dev_exe="${0:A:h:h}/ScreenSylph Dev.app/Contents/MacOS/ScreenSylph"
 # 字面比對路徑，不用 pkill -f 的 regex；用 ENVIRON 傳值避免 awk -v 解析反斜線
-pids=(${(f)"$(ps -axo pid=,comm= | awk '{id=$1; sub(/^ *[0-9]+ /, ""); if ($0 == ENVIRON["exe"]) print id}')"})
+pids=(${(f)"$(ps -axo pid=,comm= | awk '{id=$1; sub(/^ *[0-9]+ /, ""); if ($0 == ENVIRON["exe"] || $0 == ENVIRON["dev_exe"]) print id}')"})
 (( ${#pids} )) || exit 0
 
 kill $pids 2>/dev/null && print "已停止此 worktree 的 ScreenSylph（PID ${pids}）" ||

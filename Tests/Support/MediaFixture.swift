@@ -52,7 +52,7 @@ final class MediaFixture {
         return url
     }
 
-    func video(width: Int = 64, height: Int = 48) async throws -> URL {
+    func video(width: Int = 64, height: Int = 48, frameCount: Int = 15) async throws -> URL {
         let url = directory.appendingPathComponent("\(UUID()).mp4")
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -66,7 +66,7 @@ final class MediaFixture {
         guard writer.startWriting() else { throw writer.error ?? FixtureError.encoding }
         defer { if writer.status == .writing { writer.cancelWriting() } }
         writer.startSession(atSourceTime: .zero)
-        for frame in 0..<15 {
+        for frame in 0..<frameCount {
             let deadline = Date().addingTimeInterval(5)
             while !input.isReadyForMoreMediaData {
                 guard Date() < deadline, writer.status == .writing else { throw FixtureError.timeout }
@@ -78,7 +78,7 @@ final class MediaFixture {
                   let buffer = pixel else { throw FixtureError.encoding }
             CVPixelBufferLockBaseAddress(buffer, [])
             let pointer = CVPixelBufferGetBaseAddress(buffer)!
-            memset(pointer, Int32(frame * 16), CVPixelBufferGetDataSize(buffer))
+            memset(pointer, Int32((frame % 15) * 16), CVPixelBufferGetDataSize(buffer))
             CVPixelBufferUnlockBaseAddress(buffer, [])
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: 15)) else {
                 throw writer.error ?? FixtureError.encoding

@@ -31,9 +31,10 @@ open ScreenSylph.app
 新增 Swift 檔案須同步加入 Xcode target；`build.sh` 自動包含該目錄的 Swift 檔案
 
 使用 git worktree 開發時，建立後執行 `./scripts/worktree-setup` 檢查建置環境，刪除前執行 `./scripts/worktree-teardown` 停止該 worktree 啟動的 App（Orca 可分別填入 setup 與 archive 欄位）
-所有 worktree 共用同一份選片設定，在 worktree 測試換片會改到正式設定
+`zsh build.sh` 產生的正式 Bundle ID 版本與已安裝的正式版共用選片設定，在 worktree 測試換片會改到正式設定
+本機測試改用 `SS_DEV=1 zsh build.sh` 產生 `ScreenSylph Dev.app`，使用獨立 Bundle ID 與設定，可與正式版並存安裝；兩者會同時鋪桌布，測試前先結束正式版
 
-開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[候選功能](BACKLOG.md)、[發布與驗收](docs/RELEASE.md)
+開發文件：[開發規則](AGENTS.md)、[現有架構](ARCHITECTURE.md)、[開發計畫](ROADMAP.md)、[桌布播放規劃稿](docs/plans/wallpaper-playback.md)、[發布與驗收](docs/RELEASE.md)
 
 ## 使用
 
@@ -46,14 +47,24 @@ open ScreenSylph.app
 視窗跟隨系統深淺色，支援系統鍵盤導覽與 VoiceOver；⌘P 暫停／繼續全部播放，⌘W 或 Escape 關閉設定
 
 結束 App 後回到原本的桌布，再次開啟會恢復選片與顯示模式
-影片保留在原位置，不會複製或上傳；搬移或刪除後需重新選擇
-螢幕睡眠時暫停播放，喚醒後依原本暫停狀態恢復
+影片保留在原位置，不會複製或上傳。啟動時若顯示「等待原本的影片來源」，外接來源就緒、螢幕喚醒或顯示器配置改變時會重試原路徑。若檔案比通知更晚出現，或已搬移、損壞，請手動重選
+螢幕睡眠時暫停播放。喚醒時保留正常播放器，恢復缺少或已失敗的桌布。當次執行中手動暫停的桌布不會因喚醒、重接或來源恢復而自動播放
+
+### 試用逐螢幕自動暫停
+
+此功能預設關閉。完全結束 App 後，在專案根目錄執行下列指令啟動已建置的開發版
+
+```sh
+open ./ScreenSylph.app --args --enable-wallpaper-occlusion-pausing
+```
+
+當 macOS 回報某台桌布視窗完全被遮住時，只暫停該台。重新可見時從原位置繼續，手動暫停仍優先。此選項只在本次啟動生效，正常重開即關閉。實際遮蔽偵測與省電幅度尚待實機驗證
 
 ## 限制
 
 - 僅支援 AVFoundation 可解碼的本機 MP4，不支援 DRM 影片
 - 各螢幕獨立播放，不提供跨螢幕逐幀同步
-- 不修改鎖定畫面，不自動設定登入啟動，也不會因其他 App 全螢幕而自動暫停
+- 不修改鎖定畫面，不自動設定登入啟動。自動暫停依視窗可見性判定，其他 App 進入全螢幕不保證觸發
 - 螢幕拔插、睡眠喚醒、Spaces 與 Stage Manager 尚未完成實機驗收
 
 ## 授權

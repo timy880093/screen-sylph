@@ -11,10 +11,10 @@
 
 - [x] 保存計畫，從最新 origin/main 建立獨立分支
 - [x] 共用建置設定：新增 config/build.env，修改 build.sh 與 scripts/worktree-setup
-- [x] 產物驗證：新增 scripts/verify-artifact 與 tests/build-release.sh
+- [x] 產物驗證：新增 scripts/verify-artifact 與 Tests/Release/build-release.sh
 - [x] 正式發布：新增 scripts/release，完成簽章、公證、App 與 DMG 票證附加、DMG 驗證與 checksum 流程
 - [x] CI：指定工具鏈、固定 Action SHA、執行腳本測試與產物驗證
-- [x] 文件：更新 README、ARCHITECTURE、ROADMAP、BACKLOG 與 PR 模板
+- [x] 文件：更新 README、ARCHITECTURE、ROADMAP 與 PR 模板
 - [x] 本機驗證：zsh build.sh、腳本測試、Universal 產物檢查、git diff --check、共享設定未被忽略
 - [x] PR：依模板建立 [PR #5](https://github.com/timy880093/screen-sylph/pull/5)，[CI build 通過](https://github.com/timy880093/screen-sylph/actions/runs/46261535058)
 - [ ] 發布驗收：Developer ID／公證、跨系統實機驗收後才能正式發布
@@ -38,11 +38,11 @@ CI 使用 macos-15，但 runner 映像仍會更新；指定工具鏈不存在或
 zsh build.sh
 zsh build.sh universal build/compatibility
 zsh scripts/release-preflight
-zsh tests/release-preflight.sh
+zsh Tests/Release/release-preflight.sh
 ```
 
 preflight 不簽章、不連線、不建立產物；成功仍未驗證私鑰使用權、公證 profile／服務或產品驗收，詳細邊界見[驗收準備](qa/release-performance-readiness.md#唯讀-preflight)
-`tests/build-release.sh` 包含映像掛載／退出，只在既有 disposable CI 執行，不在工作 Mac 執行；不得因映像是暫存或唯讀而視為例外
+`Tests/Release/build-release.sh` 包含映像掛載／退出，只在既有 disposable CI 執行，不在工作 Mac 執行；不得因映像是暫存或唯讀而視為例外
 以下封裝及正式發布命令只供已核准的發布環境操作，工作 Mac 不執行 DMG 封裝或映像操作：
 
 ```sh

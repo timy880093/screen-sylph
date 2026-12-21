@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
-cd "${0:A:h:h}"
+cd "${0:A:h:h:h}"
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/screensylph-preflight.XXXXXX")
 trap 'rm -rf "$fixture"' EXIT
 mkdir -p "$fixture"/{scripts,config,bin}
