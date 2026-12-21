@@ -58,7 +58,7 @@ preflight 不會刪除既有發布目錄或代為清理工作目錄
 
 ## 可重現效能採樣入口
 
-以下是接手者於專用實機的操作程序，本次沒有執行
+以下保留實機基準的量測條件，暫不執行。依[現行測試規範](../../Tests/README.md#畫面測試環境)，涉及畫面僅在 Lume 客體操作，VM 數據不能作為實機基準
 GUI worker 負責啟動／停止隔離播放器，不從本腳本啟動正式 App，不以 VM 結果建立實機基準
 現有 `ScreenSylphTestApp` 僅支援 Debug，Release 會被編譯檢查拒絕；Release 隔離啟動方案尚未驗證，取得經審核的入口前 H3 保持 blocked，不加 DEBUG 旗標或移除 guard 繞過限制，也不以 Debug 數值代替 Release 基準
 
