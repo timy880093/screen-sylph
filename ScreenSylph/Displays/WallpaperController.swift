@@ -19,16 +19,27 @@ final class WallpaperController {
     private var sourceRetries: [String: SourceRetry] = [:]
     private let rotationDelay: @MainActor (Duration) async throws -> Void
     private var rotations: [String: Task<Void, Never>] = [:]
+    private var timer: Task<Void, Never>?
+    private var refreshAfterSelection = false
+    private var scheduledSelection: Task<Void, Never>?
+    private var scheduledDisplays: Set<String> = []
+    private var lastChange: DailySchedule.Change?
+    private let scheduleDelay: @MainActor (Duration) async throws -> Void
+    private let scheduleNow: @MainActor () -> Date
     private var stopped = false
 
     init(settings: SettingsStore = SettingsStore(),
          validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo,
          screenFrames: @escaping @MainActor () -> [String: NSRect] = WallpaperController.connectedScreenFrames,
          pausesOccludedWallpapers: Bool = false,
+         scheduleDelay: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         scheduleNow: @escaping @MainActor () -> Date = { Date() },
          rotationDelay: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          createWallpaper: @escaping @MainActor (NSRect, URL, Bool) -> Wallpaper = {
              Wallpaper(frame: $0, url: $1, fit: $2)
          }) {
+        self.scheduleDelay = scheduleDelay
+        self.scheduleNow = scheduleNow
         self.rotationDelay = rotationDelay
         self.settings = settings
         self.validateVideo = validateVideo
@@ -101,6 +112,69 @@ final class WallpaperController {
         return true
     }
 
+    func setSchedule(_ schedule: DailySchedule) throws {
+        guard !stopped, schedule.isValid(for: state.scenes) else { throw SceneError.schedule }
+        var sorted = schedule
+        sorted.rules.sort { $0.minute < $1.minute }
+        try settings.saveSchedule(sorted)
+        state.schedule = sorted
+        refreshSchedule()
+    }
+
+    func refreshSchedule() {
+        timer?.cancel()
+        timer = nil
+        state.nextChange = nil
+        guard !stopped, !state.sleeping else { return }
+        let now = scheduleNow()
+        guard let changes = state.schedule.changes(at: now, calendar: .current) else {
+            scheduledSelection?.cancel()
+            lastChange = nil
+            state.scheduleError = nil
+            return
+        }
+        state.nextChange = changes.next
+        let delay = changes.next.date.timeIntervalSince(now)
+        timer = Task { [weak self, scheduleDelay] in
+            do { try await scheduleDelay(.seconds(delay)) } catch { return }
+            if !Task.isCancelled { self?.refreshSchedule() }
+        }
+        let changed = lastChange != changes.current
+        if changed {
+            scheduledSelection?.cancel()
+            scheduledDisplays.removeAll()
+            state.scheduleError = nil
+            lastChange = changes.current
+        }
+        guard let scene = state.scenes.first(where: { $0.id == changes.current.rule.sceneID }) else { return }
+        let frames = screenFrames()
+        // 只補上本時段尚未連線的螢幕，不覆蓋其他螢幕後來的手動選片
+        let keys = Set(scene.displays.keys.filter { frames[$0] != nil && state.paths[$0] != nil })
+            .subtracting(scheduledDisplays)
+        guard !keys.isEmpty else { return }
+        guard scheduledSelection == nil else {
+            refreshAfterSelection = true
+            return
+        }
+        scheduledDisplays.formUnion(keys)
+        scheduledSelection = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.scheduledSelection = nil
+                if self.refreshAfterSelection {
+                    self.refreshAfterSelection = false
+                    self.refreshSchedule()
+                }
+            }
+            guard !Task.isCancelled else { return }
+            do {
+                try await self.applyScene(scene.id, scheduledKeys: keys)
+            } catch {
+                if !Task.isCancelled { self.state.scheduleError = error.localizedDescription }
+            }
+        }
+    }
+
     func saveScene(named input: String) throws {
         let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !stopped, state.pending.isEmpty else { throw SceneError.busy }
@@ -119,16 +193,21 @@ final class WallpaperController {
 
     func deleteScene(_ id: UUID) throws {
         guard !stopped, state.applyingScene == nil else { throw SceneError.busy }
+        guard !state.schedule.rules.contains(where: { $0.sceneID == id }) else { throw SceneError.inUse }
         let scenes = state.scenes.filter { $0.id != id }
         try settings.saveScenes(scenes)
         state.scenes = scenes
     }
 
-    func applyScene(_ id: UUID) async throws {
+    func applyScene(_ id: UUID, scheduledKeys: Set<String>? = nil) async throws {
         guard !stopped, state.applyingScene == nil, state.pending.isEmpty else { throw SceneError.busy }
         guard let scene = state.scenes.first(where: { $0.id == id }) else { throw SceneError.empty }
         let frames = screenFrames()
-        let targets = scene.displays.filter { frames[$0.key] != nil }
+        let targets = scene.displays.filter { key, _ in
+            guard frames[key] != nil else { return false }
+            guard let scheduledKeys else { return true }
+            return scheduledKeys.contains(key) && state.paths[key] != nil
+        }
         guard !targets.isEmpty else { throw SceneError.disconnected }
         state.applyingScene = id
         var tokens: [String: UUID] = [:]
@@ -174,10 +253,12 @@ final class WallpaperController {
     }
 
     enum SceneError: LocalizedError {
-        case name, empty, busy, disconnected, invalid
+        case name, empty, busy, disconnected, invalid, inUse, schedule
 
         var errorDescription: String? {
             switch self {
+            case .inUse: "請先移除使用此情境的每日排程"
+            case .schedule: "請選擇有效情境，每分鐘只能設定一次切換"
             case .name: "請輸入尚未使用的情境名稱"
             case .empty: "請先為已連線的螢幕選擇影片"
             case .busy: "請等影片檢查完成後再試"
@@ -293,6 +374,7 @@ final class WallpaperController {
             }
         }
         retryWaitingSources(in: connected)
+        if state.schedule.enabled { refreshSchedule() }
     }
 
     // 播放中拔除來源會讓播放器失敗而非進入等待，掛載時需一併重建失敗的播放器
@@ -390,7 +472,13 @@ final class WallpaperController {
         wallpaper.setPlaying(state.shouldPlay && !shouldPause)
     }
     func togglePause() { state.paused.toggle(); updatePlayback() }
-    func sleepNow() { state.sleeping = true; updatePlayback() }
+    func sleepNow() {
+        state.sleeping = true
+        timer?.cancel()
+        if scheduledSelection != nil { lastChange = nil }
+        scheduledSelection?.cancel()
+        updatePlayback()
+    }
     func wakeNow() {
         state.sleeping = false
         screensChanged()
@@ -399,6 +487,8 @@ final class WallpaperController {
 
     func stop() {
         stopped = true
+        timer?.cancel()
+        scheduledSelection?.cancel()
         for task in rotations.values { task.cancel() }
         rotations.removeAll()
         for retry in sourceRetries.values { retry.task.cancel() }
