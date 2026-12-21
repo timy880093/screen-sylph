@@ -68,17 +68,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         let panel = NSOpenPanel()
         panel.title = "選擇這台螢幕的 MP4 桌布"
         panel.allowedContentTypes = [.mpeg4Movie]
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
+        panel.message = "多選可依檔名輪播，每 15 分鐘換片，可在設定調整。結束 App 後僅保留目前影片。"
         panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url,
+        guard panel.runModal() == .OK, !panel.urls.isEmpty,
               NSScreen.screens.contains(where: { displayKey($0) == key }) else { return }
+        let urls = panel.urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         Task { @MainActor in
             do {
-                try await controller.selectVideo(url, for: key)
+                try await controller.selectVideos(urls, for: key)
             } catch {
                 controller.state.errors[key] = error.localizedDescription
                 let alert = NSAlert()
-                alert.messageText = "無法使用這支影片"
+                alert.messageText = urls.count == 1 ? "無法使用這支影片" : "清單含無法播放的影片，已保留原設定"
                 alert.informativeText = error.localizedDescription
                 alert.runModal()
             }

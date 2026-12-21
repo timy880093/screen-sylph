@@ -255,6 +255,189 @@ struct MediaIntegrationTests {
         try await expectAdvancingFrames(restored)
     }
 
+    @Test func rotationRestartsAfterPauseAndRepeats() async throws {
+        let media = try MediaFixture()
+        let settings = TestSettings()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let displays = TestDisplayFrames()
+        var delays: [Duration] = []
+        var ticks: [CheckedContinuation<Void, Never>] = []
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             rotationDelay: { duration in
+            delays.append(duration)
+            await withCheckedContinuation { ticks.append($0) }
+        }, createWallpaper: headlessWallpaper)
+        defer {
+            controller.stop()
+            for tick in ticks { tick.resume() }
+        }
+        try await controller.selectVideos([first, second], for: "first")
+        try await waitFor("預設間隔") { ticks.count == 1 }
+        controller.togglePause()
+        controller.setRotationInterval(1, for: "first")
+        ticks.removeFirst().resume()
+        controller.togglePause()
+        try await waitFor("繼續後重新計時") { ticks.count == 1 }
+        #expect(delays == [.seconds(900), .seconds(60)])
+        #expect(controller.state.paths["first"] == first.path)
+        for url in [second, first] {
+            ticks.removeFirst().resume()
+            try await waitFor("換片後再次計時") { ticks.count == 1 && controller.state.paths["first"] == url.path }
+            #expect(delays.last == .seconds(60))
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func firstVideoDisappearingDuringPlaylistValidationKeepsSelection(afterValidation: Bool) async throws {
+        let media = try MediaFixture()
+        let settings = TestSettings()
+        let original = try await media.video()
+        let first = try await media.video()
+        let second = try await media.video()
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if !afterValidation && url == second { try FileManager.default.removeItem(at: first) }
+            try await WallpaperController.validateVideo(url)
+            if afterValidation && url == first { try FileManager.default.removeItem(at: first) }
+        }, screenFrames: { [:] })
+        defer { controller.stop() }
+        try await controller.selectVideo(original, for: "first")
+        await #expect(throws: (any Error).self) {
+            try await controller.selectVideos([first, second], for: "first")
+        }
+        #expect(settings.store.load().paths["first"] == original.path)
+        #expect(controller.state.playlists.isEmpty)
+    }
+
+    @Test func rotationRecoversAtNextTickAndSupersedesSourceRetry() async throws {
+        let media = try MediaFixture()
+        let settings = TestSettings()
+        let first = try await media.video()
+        let second = try await media.video()
+        let backup = media.directory.appendingPathComponent("backup.mp4")
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        var hold = false
+        var ticks: [CheckedContinuation<Void, Never>] = []
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if hold && url == first { try await validation.verify(url) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, rotationDelay: { _ in
+            await withCheckedContinuation { ticks.append($0) }
+        }, createWallpaper: headlessWallpaper)
+        defer {
+            controller.stop()
+            validation.release()
+            for tick in ticks { tick.resume() }
+        }
+        try await controller.selectVideos([first, second], for: "first")
+        try await waitFor("開始計時") { ticks.count == 1 }
+        try FileManager.default.moveItem(at: second, to: backup)
+        ticks.removeFirst().resume()
+        try await waitFor("缺檔後繼續計時") { ticks.count == 1 && controller.state.playlists["first"]?.unavailable == true }
+        try FileManager.default.moveItem(at: backup, to: second)
+        let frame = displays.connected.removeValue(forKey: "first")
+        controller.screensChanged()
+        ticks.removeFirst().resume()
+        try FileManager.default.moveItem(at: first, to: backup)
+        displays.connected["first"] = frame
+        controller.screensChanged()
+        try FileManager.default.moveItem(at: backup, to: first)
+        hold = true
+        controller.retrySource(for: "first")
+        try await waitFor("重試與計時並行") { validation.count == 1 && ticks.count == 1 }
+        ticks.removeFirst().resume()
+        try await waitFor("自動換片成功") { controller.state.paths["first"] == second.path && ticks.count == 1 }
+        let wallpaper = try #require(controller.wallpaper(for: "first"))
+        validation.release()
+        try await waitFor("重試退出") { validation.completed == 1 }
+        #expect(controller.wallpaper(for: "first") === wallpaper)
+        #expect(controller.state.playlists["first"]?.unavailable == false)
+        #expect(controller.state.sourceStatus["first"] == nil)
+        #expect(settings.store.load().paths["first"] == second.path)
+    }
+
+    @Test func playlistSkipsMissingFilesAndKeepsLastGoodSelection() async throws {
+        let media = try MediaFixture()
+        let settings = TestSettings()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let third = try await media.video(width: 80, height: 64)
+        let displays = TestDisplayFrames()
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createWallpaper: headlessWallpaper)
+        defer { controller.stop() }
+        try await controller.selectVideo(second, for: "second")
+        let other = try #require(controller.wallpaper(for: "second"))
+        try await controller.selectVideos([first, second, third], for: "first")
+        controller.setRotationInterval(5, for: "first")
+        controller.setRotationInterval(0, for: "first")
+        #expect(controller.state.playlists["first"]?.minutes == 5)
+        try FileManager.default.removeItem(at: second)
+        await #expect(throws: (any Error).self) {
+            try await controller.selectVideos([third, second], for: "first")
+        }
+        #expect(controller.state.playlists["first"]?.urls == [first, second, third])
+        #expect(settings.store.load().paths["first"] == first.path)
+        controller.nextVideo(for: "first")
+        try await waitFor("略過缺檔") { controller.state.paths["first"] == third.path }
+        controller.nextVideo(for: "first")
+        try await waitFor("回到第一支") { controller.state.paths["first"] == first.path }
+        let original = try #require(controller.wallpaper(for: "first"))
+        try FileManager.default.removeItem(at: third)
+        controller.nextVideo(for: "first")
+        try await waitFor("其他影片均不可用") { controller.state.playlists["first"]?.unavailable == true }
+        #expect(controller.wallpaper(for: "first") === original)
+        #expect(controller.wallpaper(for: "second") === other)
+        #expect(settings.store.load().paths == ["first": first.path, "second": second.path])
+        controller.stopRotation(for: "first")
+        #expect(controller.state.playlists.isEmpty)
+        #expect(controller.wallpaper(for: "first") === original)
+        let restored = AppState(settings: settings.store)
+        #expect(restored.paths["first"] == first.path && restored.playlists.isEmpty)
+    }
+
+    @Test(arguments: ["pause", "sleep", "clear", "replace", "disconnect", "stop", "interval", "quit"])
+    func interruptedRotationCannotPublish(action: String) async throws {
+        let media = try MediaFixture()
+        let settings = TestSettings()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let displays = TestDisplayFrames()
+        let validation = RecoveryValidation()
+        var hold = false
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if hold && url == second { try await validation.verify(url) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, createWallpaper: headlessWallpaper)
+        defer { validation.release(); controller.stop() }
+        try await controller.selectVideos([first, second], for: "first")
+        hold = true
+        controller.nextVideo(for: "first")
+        try await waitFor("輪播進入驗證") { validation.count == 1 }
+        switch action {
+        case "pause": controller.togglePause(); controller.togglePause()
+        case "sleep": controller.sleepNow(); controller.wakeNow()
+        case "clear": controller.clearVideo("first")
+        case "replace": try await controller.selectVideo(first, for: "first")
+        case "disconnect":
+            let frame = displays.connected.removeValue(forKey: "first")
+            controller.screensChanged()
+            displays.connected["first"] = frame
+            controller.screensChanged()
+        case "stop": controller.stopRotation(for: "first")
+        case "interval": controller.setRotationInterval(1, for: "first")
+        default: controller.stop()
+        }
+        let revision = controller.state.previewRevisions["first"]
+        validation.release()
+        try await waitFor("舊輪播驗證完成") { validation.completed == 1 }
+        #expect(controller.state.previewRevisions["first"] == revision)
+        #expect(settings.store.load().paths["first"] == (action == "clear" ? nil : first.path))
+        #expect(controller.state.pending.isEmpty)
+        if ["replace", "stop", "clear"].contains(action) { #expect(controller.state.playlists.isEmpty) }
+    }
+
     @Test func manualRetryRecoversOnlySelectedDisplayAfterRepair() async throws {
         let settings = TestSettings()
         let media = try MediaFixture()

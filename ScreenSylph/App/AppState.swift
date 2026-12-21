@@ -20,6 +20,14 @@ final class AppState {
         }
     }
 
+    struct Playlist {
+        let urls: [URL]
+        static let intervals = [1, 5, 15, 30, 60]
+        var minutes = 15
+        var unavailable = false
+    }
+
+    var playlists: [String: Playlist] = [:]
     var paths: [String: String]
     var fits: [String: Bool]
     var errors: [String: String] = [:]
