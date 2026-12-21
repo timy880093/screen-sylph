@@ -111,6 +111,10 @@ private struct DisplaySettingsCard: View {
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let playlist = state.playlists[key] {
+                    rotationControls(playlist)
+                        .disabled(state.pending[key] != nil)
+                }
                 Toggle("完整顯示（不裁切）", isOn: Binding(
                     get: { state.fits[key] == true },
                     set: { value in
@@ -133,5 +137,35 @@ private struct DisplaySettingsCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.display.\(key)")
+    }
+
+    @ViewBuilder
+    private func rotationControls(_ playlist: AppState.Playlist) -> some View {
+        HStack {
+            Picker("輪播間隔", selection: Binding(
+                get: { playlist.minutes },
+                set: { settings.controller.setRotationInterval($0, for: key) }
+            )) {
+                ForEach(AppState.Playlist.intervals, id: \.self) { Text("\($0) 分鐘").tag($0) }
+            }
+            .fixedSize()
+            Button("下一支") { settings.controller.nextVideo(for: key) }
+                .disabled(!state.shouldPlay)
+                .accessibilityIdentifier("settings.next.\(key)")
+            Button("停止輪播") { settings.controller.stopRotation(for: key) }
+                .accessibilityIdentifier("settings.stopRotation.\(key)")
+        }
+        DisclosureGroup("本次輪播 · \(playlist.urls.count) 支影片") {
+            ForEach(playlist.urls.indices, id: \.self) { index in
+                let url = playlist.urls[index]
+                Label(url.lastPathComponent, systemImage: url.path == state.paths[key] ? "play.fill" : "film")
+                    .lineLimit(1)
+                    .help(url.path)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        if playlist.unavailable {
+            Text("沒有其他可播放的影片，請確認清單中的檔案").foregroundStyle(.red)
+        }
     }
 }

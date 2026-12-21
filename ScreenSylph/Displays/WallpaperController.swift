@@ -17,15 +17,19 @@ final class WallpaperController {
     private let createWallpaper: @MainActor (NSRect, URL, Bool) -> Wallpaper
     private var wallpapers: [String: Wallpaper] = [:]
     private var sourceRetries: [String: SourceRetry] = [:]
+    private let rotationDelay: @MainActor (Duration) async throws -> Void
+    private var rotations: [String: Task<Void, Never>] = [:]
     private var stopped = false
 
     init(settings: SettingsStore = SettingsStore(),
          validateVideo: @escaping @MainActor (URL) async throws -> Void = WallpaperController.validateVideo,
          screenFrames: @escaping @MainActor () -> [String: NSRect] = WallpaperController.connectedScreenFrames,
          pausesOccludedWallpapers: Bool = false,
+         rotationDelay: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
          createWallpaper: @escaping @MainActor (NSRect, URL, Bool) -> Wallpaper = {
              Wallpaper(frame: $0, url: $1, fit: $2)
          }) {
+        self.rotationDelay = rotationDelay
         self.settings = settings
         self.validateVideo = validateVideo
         self.screenFrames = screenFrames
@@ -49,26 +53,96 @@ final class WallpaperController {
     }
 
     func selectVideo(_ url: URL, for key: String) async throws {
-        guard !stopped else { return }
+        try await selectVideos([url], for: key)
+    }
+
+    func selectVideos(_ urls: [URL], for key: String) async throws {
+        guard !stopped, let first = urls.first else { return }
+        rotations.removeValue(forKey: key)?.cancel()
         cancelSourceRetry(for: key)
         let token = state.beginSelection(for: key)
         var retrySource = false
         defer {
-            state.finishSelection(for: key, token: token)
+            if state.pending[key] == token {
+                state.finishSelection(for: key, token: token)
+                scheduleRotation(for: key)
+            }
             if retrySource, screenFrames()[key] != nil { retryWaitingSource(for: key) }
         }
         do {
-            try await validateVideo(url)
-            guard state.acceptSelection(path: url.path, for: key, token: token) else { return }
-            state.sourceStatus[key] = nil
-            save()
-            if let frame = screenFrames()[key] { rebuild(key, frame: frame) }
+            // 最後才驗證要立即播放的首支影片，縮短驗證後到套用前的空窗
+            for url in urls.reversed() {
+                try await validateVideo(url)
+                guard state.pending[key] == token else { return }
+            }
+            if urls.count > 1 && !FileManager.default.isReadableFile(atPath: first.path) {
+                throw CocoaError(.fileReadNoSuchFile)
+            }
+            state.playlists[key] = urls.count > 1 ? AppState.Playlist(urls: urls) : nil
+            applySelection(first, for: key, token: token)
         } catch {
             // 過期操作的錯誤也不得干擾目前選片
             guard state.pending[key] == token else { return }
             retrySource = true
             throw error
         }
+    }
+
+    private func applySelection(_ url: URL, for key: String, token: UUID) {
+        guard state.acceptSelection(path: url.path, for: key, token: token) else { return }
+        cancelSourceRetry(for: key)
+        state.sourceStatus[key] = nil
+        save()
+        if let frame = screenFrames()[key] { rebuild(key, frame: frame) }
+    }
+
+    func setRotationInterval(_ minutes: Int, for key: String) {
+        guard AppState.Playlist.intervals.contains(minutes), state.playlists[key] != nil else { return }
+        state.playlists[key]?.minutes = minutes
+        scheduleRotation(for: key)
+    }
+
+    func stopRotation(for key: String) {
+        rotations.removeValue(forKey: key)?.cancel()
+        state.playlists[key] = nil
+    }
+
+    func nextVideo(for key: String) {
+        scheduleRotation(for: key, immediately: true)
+    }
+
+    private func scheduleRotation(for key: String, immediately: Bool = false) {
+        rotations.removeValue(forKey: key)?.cancel()
+        guard !stopped, state.shouldPlay, state.pending[key] == nil, screenFrames()[key] != nil,
+              let playlist = state.playlists[key] else { return }
+        rotations[key] = Task { [weak self, rotationDelay] in
+            if !immediately {
+                do { try await rotationDelay(.seconds(playlist.minutes * 60)) }
+                catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            await self?.advance(playlist, for: key)
+            if !Task.isCancelled { self?.scheduleRotation(for: key) }
+        }
+    }
+
+    private func advance(_ playlist: AppState.Playlist, for key: String) async {
+        guard let current = playlist.urls.firstIndex(where: { $0.path == state.paths[key] }) else { return }
+        // 輪播驗證不鎖住手動選片，手動操作、暫停及斷線都會取消此工作
+        for offset in 1..<playlist.urls.count {
+            let url = playlist.urls[(current + offset) % playlist.urls.count]
+            guard !Task.isCancelled else { return }
+            do { try await validateVideo(url) } catch { continue }
+            guard !Task.isCancelled, state.shouldPlay, state.pending[key] == nil,
+                  screenFrames()[key] != nil else { return }
+            guard FileManager.default.isReadableFile(atPath: url.path) else { continue }
+            state.playlists[key]?.unavailable = false
+            let token = state.beginSelection(for: key)
+            applySelection(url, for: key, token: token)
+            state.finishSelection(for: key, token: token)
+            return
+        }
+        if !Task.isCancelled { state.playlists[key]?.unavailable = true }
     }
 
     func wallpaper(for key: String) -> Wallpaper? { wallpapers[key] }
@@ -94,6 +168,12 @@ final class WallpaperController {
     func screensChanged() {
         guard !stopped else { return }
         let connected = screenFrames()
+        for key in Array(rotations.keys) where connected[key] == nil {
+            rotations.removeValue(forKey: key)?.cancel()
+        }
+        for key in state.playlists.keys where connected[key] != nil && rotations[key] == nil {
+            scheduleRotation(for: key)
+        }
         for key in Array(state.pending.keys) where connected[key] == nil {
             state.invalidateSelection(for: key)
         }
@@ -199,6 +279,7 @@ final class WallpaperController {
         wallpapers[key]?.view.video.videoGravity = state.fits[key] == true ? .resizeAspect : .resizeAspectFill
     }
     func clearVideo(_ key: String) {
+        stopRotation(for: key)
         state.invalidateSelection(for: key)
         cancelSourceRetry(for: key)
         state.paths[key] = nil
@@ -208,6 +289,7 @@ final class WallpaperController {
         save()
     }
     func updatePlayback() {
+        for key in state.playlists.keys { scheduleRotation(for: key) }
         for wallpaper in wallpapers.values { updatePlayback(for: wallpaper) }
     }
 
@@ -225,6 +307,8 @@ final class WallpaperController {
 
     func stop() {
         stopped = true
+        for task in rotations.values { task.cancel() }
+        rotations.removeAll()
         for retry in sourceRetries.values { retry.task.cancel() }
         sourceRetries.removeAll()
         for key in Array(state.pending.keys) { state.invalidateSelection(for: key) }
