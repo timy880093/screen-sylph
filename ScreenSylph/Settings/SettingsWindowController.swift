@@ -12,6 +12,7 @@ private final class SettingsWindow: NSWindow {
 @MainActor @Observable
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     let controller: WallpaperController
+    let loginItem: LoginItem
     struct Display: Identifiable, Equatable {
         let id: String
         let name: String
@@ -20,8 +21,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private(set) var screens: [Display] = []
     @ObservationIgnored private var window: NSWindow?
 
-    init(controller: WallpaperController) {
+    init(controller: WallpaperController, loginItem: LoginItem) {
         self.controller = controller
+        self.loginItem = loginItem
         super.init()
     }
 
@@ -51,6 +53,9 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    // 使用者可能在系統設定改過登入項目，回到視窗時重讀
+    func windowDidBecomeKey(_ notification: Notification) { loginItem.refresh() }
 
     func windowWillClose(_ notification: Notification) {
         // 移除內容讓縮圖 task 取消，重新開啟時再取得目前影片

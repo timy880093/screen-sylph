@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -16,6 +17,9 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.pause")
             }
             .padding()
+            LoginItemSection(loginItem: settings.loginItem)
+                .padding(.horizontal)
+                .padding(.bottom)
             Divider()
             ScrollView {
                 LazyVStack(spacing: 16) {
@@ -41,6 +45,32 @@ struct SettingsView: View {
         }
         .frame(minWidth: 480, minHeight: 360)
         .onExitCommand { settings.close() }
+    }
+}
+
+@MainActor
+private struct LoginItemSection: View {
+    let loginItem: LoginItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("登入時自動啟動", isOn: Binding(get: { loginItem.isOn },
+                                              set: { loginItem.setEnabled($0) }))
+                .accessibilityIdentifier("settings.launchAtLogin")
+            if loginItem.status == .requiresApproval {
+                HStack {
+                    Text("需在系統設定的登入項目核准後才會生效").font(.caption).foregroundStyle(.secondary)
+                    Button("打開系統設定") { SMAppService.openSystemSettingsLoginItems() }
+                        .controlSize(.small)
+                }
+            }
+            if let error = loginItem.error {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
