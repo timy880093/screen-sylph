@@ -89,11 +89,102 @@ final class WallpaperController {
     }
 
     private func applySelection(_ url: URL, for key: String, token: UUID) {
-        guard state.acceptSelection(path: url.path, for: key, token: token) else { return }
-        cancelSourceRetry(for: key)
-        state.sourceStatus[key] = nil
+        guard acceptSelection(url.path, for: key, token: token) else { return }
         save()
         if let frame = screenFrames()[key] { rebuild(key, frame: frame) }
+    }
+
+    private func acceptSelection(_ path: String, for key: String, token: UUID) -> Bool {
+        guard state.acceptSelection(path: path, for: key, token: token) else { return false }
+        cancelSourceRetry(for: key)
+        state.sourceStatus[key] = nil
+        return true
+    }
+
+    func saveScene(named input: String) throws {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !stopped, state.pending.isEmpty else { throw SceneError.busy }
+        guard !name.isEmpty, !state.scenes.contains(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame })
+        else { throw SceneError.name }
+        var displays: [String: WallpaperScene.Selection] = [:]
+        for key in screenFrames().keys {
+            guard let path = state.paths[key] else { continue }
+            displays[key] = .init(path: path, fit: state.fits[key] == true)
+        }
+        guard !displays.isEmpty else { throw SceneError.empty }
+        let scenes = state.scenes + [WallpaperScene(id: UUID(), name: name, displays: displays)]
+        try settings.saveScenes(scenes)
+        state.scenes = scenes
+    }
+
+    func deleteScene(_ id: UUID) throws {
+        guard !stopped, state.applyingScene == nil else { throw SceneError.busy }
+        let scenes = state.scenes.filter { $0.id != id }
+        try settings.saveScenes(scenes)
+        state.scenes = scenes
+    }
+
+    func applyScene(_ id: UUID) async throws {
+        guard !stopped, state.applyingScene == nil, state.pending.isEmpty else { throw SceneError.busy }
+        guard let scene = state.scenes.first(where: { $0.id == id }) else { throw SceneError.empty }
+        let frames = screenFrames()
+        let targets = scene.displays.filter { frames[$0.key] != nil }
+        guard !targets.isEmpty else { throw SceneError.disconnected }
+        state.applyingScene = id
+        var tokens: [String: UUID] = [:]
+        for key in targets.keys {
+            rotations.removeValue(forKey: key)?.cancel()
+            cancelSourceRetry(for: key)
+            tokens[key] = state.beginSelection(for: key)
+        }
+        defer {
+            state.applyingScene = nil
+            for (key, token) in tokens where state.pending[key] == token {
+                state.finishSelection(for: key, token: token)
+                scheduleRotation(for: key)
+                if screenFrames()[key] != nil { retryWaitingSource(for: key) }
+            }
+        }
+        // 任一螢幕中途被移除或改選，整組作廢，避免只切換部分螢幕
+        func current() -> Bool {
+            !Task.isCancelled && !stopped && tokens.allSatisfy { state.pending[$0.key] == $0.value }
+        }
+        for selection in targets.values {
+            do { try await validateVideo(URL(fileURLWithPath: selection.path)) }
+            catch {
+                guard current() else { return }
+                throw SceneError.invalid
+            }
+            guard current() else { return }
+        }
+        let connected = screenFrames()
+        guard targets.keys.allSatisfy({ connected[$0] != nil }) else { throw SceneError.disconnected }
+        guard targets.values.allSatisfy({ FileManager.default.isReadableFile(atPath: $0.path) })
+        else { throw SceneError.invalid }
+        for (key, token) in tokens {
+            guard let selection = targets[key] else { continue }
+            stopRotation(for: key)
+            state.fits[key] = selection.fit
+            _ = acceptSelection(selection.path, for: key, token: token)
+        }
+        save()
+        for (key, frame) in connected where targets[key] != nil {
+            rebuild(key, frame: frame)
+        }
+    }
+
+    enum SceneError: LocalizedError {
+        case name, empty, busy, disconnected, invalid
+
+        var errorDescription: String? {
+            switch self {
+            case .name: "請輸入尚未使用的情境名稱"
+            case .empty: "請先為已連線的螢幕選擇影片"
+            case .busy: "請等影片檢查完成後再試"
+            case .disconnected: "找不到情境對應的螢幕，請確認連線"
+            case .invalid: "情境中的影片無法讀取或播放，已保留原設定"
+            }
+        }
     }
 
     func setRotationInterval(_ minutes: Int, for key: String) {
@@ -274,6 +365,7 @@ final class WallpaperController {
         sourceRetries[key]?.retryWhenFinished = false
     }
     func toggleFit(_ key: String) {
+        guard state.applyingScene == nil || state.pending[key] == nil else { return }
         state.fits[key] = !(state.fits[key] ?? false)
         save()
         wallpapers[key]?.view.video.videoGravity = state.fits[key] == true ? .resizeAspect : .resizeAspectFill

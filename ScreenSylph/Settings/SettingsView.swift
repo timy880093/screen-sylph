@@ -23,6 +23,7 @@ struct SettingsView: View {
             Divider()
             ScrollView {
                 LazyVStack(spacing: 16) {
+                    SceneSettings(settings: settings)
                     if settings.screens.isEmpty {
                         ContentUnavailableView("沒有連接的螢幕", systemImage: "display",
                                                description: Text("連接螢幕後即可設定動態桌布"))
@@ -120,6 +121,7 @@ private struct DisplaySettingsCard: View {
                     set: { value in
                         if value != (state.fits[key] == true) { settings.controller.toggleFit(key) }
                     }))
+                    .disabled(state.applyingScene != nil && state.pending[key] != nil)
                     .accessibilityLabel("\(name)：完整顯示")
                 HStack {
                     Button("選擇 MP4…") { settings.chooseVideo(for: key) }
@@ -166,6 +168,63 @@ private struct DisplaySettingsCard: View {
         }
         if playlist.unavailable {
             Text("沒有其他可播放的影片，請確認清單中的檔案").foregroundStyle(.red)
+        }
+    }
+}
+
+@MainActor
+private struct SceneSettings: View {
+    let settings: SettingsWindowController
+    @State private var name = ""
+    @State private var error: String?
+    @State private var deleting: WallpaperScene?
+    private var state: AppState { settings.controller.state }
+
+    var body: some View {
+        DisclosureGroup("桌布情境（\(state.scenes.count)）") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("保存已連線螢幕的目前影片和顯示模式。套用時只更換對應螢幕，並停止該螢幕的輪播。")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    TextField("情境名稱", text: $name)
+                    Button("保存目前配置") {
+                        do {
+                            try settings.controller.saveScene(named: name)
+                            name = ""
+                            error = nil
+                        } catch let failure { error = failure.localizedDescription }
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if let error { Text(error).foregroundStyle(.red) }
+                ForEach(state.scenes) { scene in
+                    HStack {
+                        Text(scene.name).lineLimit(1).help(scene.name)
+                        Spacer()
+                        Text("\(scene.displays.count) 台螢幕").foregroundStyle(.secondary)
+                        Button("套用") { settings.applyScene(scene.id) }
+                            .accessibilityLabel("套用情境 \(scene.name)")
+                        Button(role: .destructive) { deleting = scene } label: {
+                            Image(systemName: "trash")
+                        }
+                        .accessibilityLabel("刪除情境 \(scene.name)")
+                    }
+                }
+            }
+            .padding(.top, 6)
+            .disabled(!state.pending.isEmpty || state.applyingScene != nil)
+        }
+        .alert("刪除桌布情境？", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }
+        ), presenting: deleting) { scene in
+            Button("取消", role: .cancel) {}
+            Button("刪除", role: .destructive) {
+                do { try settings.controller.deleteScene(scene.id) }
+                catch let failure { error = failure.localizedDescription }
+            }
+        } message: { scene in
+            Text("刪除「\(scene.name)」會保留目前桌布及原始影片。")
         }
     }
 }

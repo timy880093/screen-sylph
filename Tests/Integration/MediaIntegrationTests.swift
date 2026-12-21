@@ -255,6 +255,113 @@ struct MediaIntegrationTests {
         try await expectAdvancingFrames(restored)
     }
 
+    @Test func sceneRestoresConnectedDisplaysAndKeepsPause() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let first = try await media.video()
+        let second = try await media.video(width: 48, height: 64)
+        let displays = TestDisplayFrames()
+        let original = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                           createWallpaper: headlessWallpaper)
+        defer { original.stop() }
+        #expect(throws: WallpaperController.SceneError.empty) { try original.saveScene(named: "工作") }
+        try await original.selectVideo(first, for: "first")
+        try await original.selectVideo(second, for: "second")
+        original.toggleFit("second")
+        try original.saveScene(named: " 工作 ")
+        #expect(throws: WallpaperController.SceneError.name) { try original.saveScene(named: "工作") }
+        #expect(throws: WallpaperController.SceneError.name) { try original.saveScene(named: "  ") }
+        original.stop()
+        settings.store.save(paths: ["first": second.path, "second": first.path, "other": second.path], fits: ["first": true])
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createWallpaper: headlessWallpaper)
+        defer { controller.stop() }
+        let scene = try #require(controller.state.scenes.first)
+        #expect(scene.name == "工作")
+        controller.togglePause()
+        try await controller.selectVideos([second, first], for: "first")
+        try await controller.applyScene(scene.id)
+        #expect(settings.store.load().paths == ["first": first.path, "second": second.path, "other": second.path])
+        #expect(settings.store.load().fits == ["first": false, "second": true])
+        #expect(controller.state.playlists.isEmpty)
+        #expect(controller.wallpaper(for: "first")?.player.rate == 0)
+        #expect(controller.wallpaper(for: "second")?.view.video.videoGravity == .resizeAspect)
+        try controller.deleteScene(scene.id)
+        #expect(settings.store.loadScenes().isEmpty)
+        #expect(controller.state.paths["first"] == first.path)
+        #expect(FileManager.default.fileExists(atPath: first.path))
+    }
+
+    @Test func invalidScenePreservesBothWallpapersAndRotation() async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let first = try await media.video()
+        let lost = try await media.video()
+        let current = try await media.video()
+        let displays = TestDisplayFrames()
+        settings.store.save(paths: ["first": first.path, "second": lost.path], fits: ["first": true])
+        let controller = WallpaperController(settings: settings.store, screenFrames: { displays.connected },
+                                             createWallpaper: headlessWallpaper)
+        defer { controller.stop() }
+        try controller.saveScene(named: "外接")
+        let id = try #require(controller.state.scenes.first?.id)
+        controller.toggleFit("first")
+        try await controller.selectVideos([current, first], for: "first")
+        try await controller.selectVideo(current, for: "second")
+        let a = try #require(controller.wallpaper(for: "first"))
+        let b = try #require(controller.wallpaper(for: "second"))
+        try FileManager.default.removeItem(at: lost)
+        await #expect(throws: WallpaperController.SceneError.invalid) { try await controller.applyScene(id) }
+        #expect(controller.wallpaper(for: "first") === a && controller.wallpaper(for: "second") === b)
+        #expect(controller.state.playlists["first"] != nil)
+        #expect(settings.store.load().paths == ["first": current.path, "second": current.path])
+        #expect(settings.store.load().fits["first"] == false)
+        displays.connected["second"] = nil
+        controller.screensChanged()
+        try await controller.applyScene(id)
+        #expect(settings.store.load().paths == ["first": first.path, "second": current.path])
+        displays.connected = [:]
+        controller.screensChanged()
+        await #expect(throws: WallpaperController.SceneError.disconnected) { try await controller.applyScene(id) }
+    }
+
+    @Test(arguments: ["clear", "replace", "disconnect", "stop", "cancel"])
+    func staleSceneCannotOverwriteAnotherSelection(action: String) async throws {
+        let settings = TestSettings()
+        let media = try MediaFixture()
+        let next = try await media.video()
+        let current = try await media.video()
+        let displays = TestDisplayFrames()
+        let gate = RecoveryValidation()
+        settings.store.save(paths: ["first": next.path, "second": next.path], fits: [:])
+        let controller = WallpaperController(settings: settings.store, validateVideo: { url in
+            if url == next { try await gate.verify(url) }
+            else { try await WallpaperController.validateVideo(url) }
+        }, screenFrames: { displays.connected }, createWallpaper: headlessWallpaper)
+        defer { gate.release(); controller.stop() }
+        try controller.saveScene(named: "工作")
+        let id = try #require(controller.state.scenes.first?.id)
+        try await controller.selectVideo(current, for: "first")
+        try await controller.selectVideo(current, for: "second")
+        let task = Task { try await controller.applyScene(id) }
+        try await waitFor("情境驗證開始") { gate.count == 1 }
+        await #expect(throws: WallpaperController.SceneError.busy) { try await controller.applyScene(id) }
+        switch action {
+        case "clear": controller.clearVideo("first")
+        case "replace": try await controller.selectVideo(current, for: "first")
+        case "disconnect":
+            displays.connected["first"] = nil
+            controller.screensChanged()
+        case "stop": controller.stop()
+        default: task.cancel()
+        }
+        gate.release()
+        try await task.value
+        #expect(settings.store.load().paths["first"] == (action == "clear" ? nil : current.path))
+        #expect(settings.store.load().paths["second"] == current.path)
+        #expect(controller.state.pending.isEmpty && controller.state.applyingScene == nil)
+    }
+
     @Test func rotationRestartsAfterPauseAndRepeats() async throws {
         let media = try MediaFixture()
         let settings = TestSettings()
