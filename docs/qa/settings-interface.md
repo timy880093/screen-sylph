@@ -17,6 +17,14 @@
 - 共用暫停 smoke 補上由選單繼續後，設定按鈕與重新開啟的選單同步恢復；只測可見接線，不證明實際播放，仍未在隔離環境執行
 - 完整 Xcode Unit／Integration、Debug／Release 與 UI build-for-testing 由 PR CI 執行，本機未安裝完整 Xcode
 
+## 設定快捷鍵複驗
+
+2026-12-21，macOS 27.3 arm64，基線 `c8775ab`。外部送鍵未在設定視窗觀察到事件，改用暫存 Dev 建置，透過 `NSApp.postEvent` 將按鍵送到已開啟的設定視窗，並以本機事件監聽確認送達。只在暫存副本加入測試入口
+
+- 基線與修正後均可用 ⌘P 暫停再繼續，⌘W 關閉後可從選單重開
+- 基線兩次收到 Escape 後視窗仍存在。由設定視窗處理 AppKit 取消動作後，同一組事件下 Escape 會關閉視窗
+- 以輔助使用按鈕文字及 Dev 視窗清單核對。此測試未涵蓋實體鍵盤、VoiceOver 與隔離環境的 `testSettingsKeyboardShortcuts`
+
 ## 未驗收
 
 一般操作進度見[本機 Dev 複驗](local-functional-test.md)，完整條件如下。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
