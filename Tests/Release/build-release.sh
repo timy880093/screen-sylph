@@ -23,6 +23,18 @@ expect_failure() {
   fi
   grep -F -- "$message" "$test_dir/error.log" >/dev/null || { cat "$test_dir/error.log"; exit 1; }
 }
+iconutil -c iconset "$app/Contents/Resources/AppIcon.icns" -o "$test_dir/AppIcon.iconset"
+for size in 16 32 128 256 512; do
+  for scale in 1 2; do
+    suffix=""
+    if (( scale == 2 )); then suffix="@2x"; fi
+    png="$test_dir/AppIcon.iconset/icon_${size}x${size}${suffix}.png"
+    pixels=$((size * scale))
+    sips -g pixelWidth -g pixelHeight "$png" | awk -v n="$pixels" '
+      /pixelWidth:|pixelHeight:/ && $2 == n { count++ }
+      END { exit count != 2 }' || { print -u2 "圖示尺寸錯誤：$png"; exit 1; }
+  done
+done
 expect_failure '用法' zsh build.sh invalid
 expect_failure 'SIGNING_IDENTITY' env -u SIGNING_IDENTITY -u NOTARY_PROFILE zsh scripts/release
 expect_failure 'NOTARY_PROFILE' env -u NOTARY_PROFILE SIGNING_IDENTITY='Developer ID Application: test' zsh scripts/release
