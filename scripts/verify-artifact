@@ -17,6 +17,7 @@ check CFBundleShortVersionString "$SS_APP_VERSION"
 check CFBundleVersion "$SS_BUILD_NUMBER"
 check LSMinimumSystemVersion "$SS_MIN_MACOS"
 check LSUIElement true
+check CFBundleDevelopmentRegion zh-Hant
 expected=("$(uname -m)")
 [[ "$mode" == universal ]] && expected=(${=SS_RELEASE_ARCHS})
 actual=(${=$(xcrun lipo -archs "$binary")})
