@@ -11,7 +11,7 @@
 | Integration：媒體／controller／縮圖 | Swift Testing＋真實合成 AVFoundation 素材 | 驗證元件合作；用可控制完成順序的驗證 closure 測競態，真實解碼案例仍走正式驗證路徑 |
 | IntegrationGUI：播放器／視窗 | Swift Testing，在隔離桌面直接呼叫產品碼 | 循環、換片與釋放；不能以 mock 播放器或編譯結果替代 |
 | UI：關鍵使用者流程 | XCTest＋XCUIAutomation | 經真實控制項驗證選片、取消、錯誤、移除與重啟；不在 UI 重複窮舉全部狀態組合 |
-| 效能 | Instruments 固定實機基準；基準建立後才用 XCTest metrics 自動判定 | 先完成 H3 的播放／資源量測；目前沒有自動門檻或 Performance plan |
+| 效能 | Instruments 固定實機基準；基準建立後才用 XCTest metrics 自動判定 | H3 的實機量測 2026-12-25 決定不做，沒有實機基準，所以沒有自動門檻或 Performance plan |
 | CLI／測試工具 | 沿用 assert、shell／Python／Swift 自我測試 | CLI 只保護 CLT 編譯連結與設定相容；自測保護 preflight／互斥／錯誤拒絕，不複製完整產品規則 |
 
 - 非同步測試直接 `await`，競態用可觀察的等待點控制順序；等待播放器／UI 使用條件與期限，不用固定 sleep 猜完成或重試掩蓋首次失敗
@@ -83,8 +83,8 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 |---|---|---|---|
 | 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在Lume 客體 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
 | 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在 Lume 客體 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻，2026-12-24 已在 Lume 客體達成，見[紀錄](../docs/qa/playback-integration.md#lume-客體實跑2026-12-24) |
-| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA，限 Lume 客體 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
-| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，涉及畫面僅限 Lume，實機基準待驗 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
+| 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA，限 Lume 客體 | 無可取代實機的單一指令；按[測試計畫 H1](../docs/plans/testing-adoption.md)操作 Spaces、Stage Manager、滑鼠穿透，拔插與睡眠只能在客體以虛擬螢幕模擬；實體拔插、整機睡眠與鎖定（H2）已於 2026-12-25 決定不做，沒有驗證過 |
+| 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，涉及畫面僅限 Lume，實機基準（H3）已於 2026-12-25 決定不做 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
 | 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
 
 隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記

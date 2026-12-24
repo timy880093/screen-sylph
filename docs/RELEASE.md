@@ -98,7 +98,7 @@ zsh scripts/release
 
 發布工具與開發產物測試已存在，不代表正式發布已完成；上方 PR #5 紀錄是歷史工具驗證，最新候選仍須依 [Tests/README.md](../Tests/README.md) 核對同一 head 的 `static` 與本機檢查
 2026-12-01 重新執行唯讀 preflight：目前選用 CLT（Swift build 與 SDK 符合基準），預設發布 Xcode 路徑未通過、該環境找不到 notarytool／stapler，且有效簽章清單沒有 Developer ID Application；這不證明其他位置沒有 Xcode，也不驗證公證認證
-目前已有 Lume macOS VM，客體測試配置待驗，GUI／播放器、H1／H2 硬體桌面整合及 H3 效能仍阻擋；[H3 採樣程序](qa/release-performance-readiness.md#可重現效能採樣入口)已建立但尚無有效 Release 隔離入口、實機基準與回歸門檻
+目前已有 Lume macOS VM，客體測試配置待驗，GUI／播放器、H1 桌面整合仍阻擋；H2 實體硬體與 H3 效能於 2026-12-25 決定不做，尚未驗證，公開發布前需重新決定是否補做；[H3 採樣程序](qa/release-performance-readiness.md#可重現效能採樣入口)已建立但尚無有效 Release 隔離入口、實機基準與回歸門檻
 正式簽章／公證／Gatekeeper、最終下載一致性、四組 OS／CPU 矩陣、更新回復與長時間雙螢幕驗收均未完成；取得發布工具鏈、有效 identity／私鑰、公證 profile 及由 QA／環境管理者配置的驗收設備後，由發布負責人與 QA 逐項補證，不能以建置或 preflight 成功替代
 正式簽章與公證需要 Developer ID Application 憑證及公證認證；只能從 Keychain 或受保護的 CI secret 取得，禁止提交憑證或密碼
 實機驗收尚未完成；固定工具鏈與編譯通過不代表支援所有未來系統，也不保證二進位逐位元可重現
