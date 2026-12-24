@@ -23,7 +23,7 @@ zsh scripts/test-xcode Integration
 SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui
 ```
 
-整合 PR16 的預設 Integration plan 明確選取 `MediaIntegrationTests` 與 `VideoPreviewTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，正常 PR CI 僅編譯 GUI
+整合 PR16 的預設 Integration plan 明確選取 `MediaIntegrationTests` 與 `VideoPreviewTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，`scripts/verify-local` 僅編譯 GUI
 最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；是否足以實際完成循環與視窗釋放仍待隔離環境執行，編譯不算證明
 GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostname 標記，失敗不 skip；不得在工作 Mac 建標記或執行 GUI suite
 UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 原子目錄鎖，建立 GUI 前取得，清理本例 GUI 後釋放；直接 Xcode Test 與不同 DerivedData 同樣受限，腳本不另持鎖

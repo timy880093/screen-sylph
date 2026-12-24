@@ -24,7 +24,7 @@
 - 所有修改必須透過獨立分支建立 PR，再合併至 `main`；禁止直接 push 至 `main`
 - 分支從最新 `origin/main` 建立，命名為 `<類型>/<英文短述>`，類型用 feat、fix、docs、chore、ci、refactor；一個分支只做一件事
 - commit 標題用繁體中文、動詞開頭（新增、修正、調整、移除），不加類型前綴與句號；內文寫原因與影響，不重述 diff
-- PR 描述依 `.github/pull_request_template.md` 填寫，以 `gh pr create --body` 建立時同樣照模板；最新待合併版本的 CI `build` 與 `integration` 未全部通過不得合併
+- PR 描述依 `.github/pull_request_template.md` 填寫，以 `gh pr create --body` 建立時同樣照模板；最新待合併版本的 GitHub `static` 與本機 `zsh scripts/verify-local` 未全部通過不得合併，本機結果需在 PR 註明 commit 與 Xcode 版本
 
 ## 驗證
 
@@ -36,7 +36,7 @@
 ## 安裝與畫面測試
 
 - 所有涉及畫面的測試一律在 Lume macOS VM（`macOS-QA`）內執行，包含手動操作、GUI 自動化、截圖、錄影與目視驗收。禁止在宿主機或其他實機試跑，VM 不可用或無法重現時只將該項列為待驗
-- 宿主機與一般 CI 可建置、僅編譯 GUI 測試及執行無視窗測試。操作與環境確認見[測試規範](Tests/README.md#畫面測試環境)
+- GitHub 只跑不需要 macOS 的靜態檢查；宿主機可建置、僅編譯 GUI 測試及執行無視窗測試；畫面測試在 `macOS-QA` 內由 Cua Driver 背景操作，不佔用宿主機焦點。操作與環境確認見[測試規範](Tests/README.md#畫面測試環境)
 - VM 內手動操作測試用 `SS_DEV=1 zsh build.sh` 產生的 `ScreenSylph Dev.app`，不以正式 Bundle ID 版本測試換片、移除等會改設定的操作
 - 正式版只從最新 `main` 建置；未合併的分支只裝成 Dev 版
 - 兩版都直接安裝在內建硬碟 `/Applications`，不用連結指向外接碟；取代前先結束執行中的同版 App

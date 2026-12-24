@@ -5,7 +5,7 @@
 ## 驗證
 
 - [ ] `zsh build.sh`（程式或建置修改）
-- [ ] 依 [測試規範](../Tests/README.md) 執行相關測試，最新待合併版本的 `build` 與 `integration` 皆成功
+- [ ] 依 [測試規範](../Tests/README.md) 執行相關測試，最新待合併版本的 GitHub `static` 與本機 `zsh scripts/verify-local` 皆成功（註明 commit 與 Xcode 版本）
 - [ ] 建置／發布變更：Universal 建置與 `zsh Tests/Release/build-release.sh`（不適用請註明）
 - [ ] 工具鏈、最低 OS、架構變更：列出前後版本與對應驗收證據（不適用請註明）
 - [ ] `git diff --check`（文件與忽略規則修改）

@@ -21,7 +21,7 @@ Xcode group 對應磁碟實體目錄，依現有責任分類；不另外建立 w
 | `TestPlans/` | 四份共享測試計畫，由 scheme 選擇測試範圍，無視窗和需隔離桌面的測試分開執行 |
 | `scripts/`、`config/` | 開發、測試與發布指令放在 scripts，工具鏈與產品版本基準放在 config/build.env |
 | `docs/` | plans 放開發計畫，qa 放驗收流程與紀錄，research 放研究依據 |
-| `.github/` | workflows 放 CI 與隔離測試工作流程，PR 模板放在 .github 根目錄 |
+| `.github/` | workflows 放靜態檢查與隔離測試工作流程，PR 模板放在 .github 根目錄 |
 
 ### Xcode 導覽與編譯範圍
 
@@ -100,7 +100,7 @@ Integration plan 僅選媒體與預覽案例，IntegrationGUI 才包含視窗播
 ## 建置與發布
 
 `config/build.env` 保存產品版本、最低系統、語言模式與發布工具鏈基準；`build.sh` 支援原生與 Universal App，維持開發用 ad-hoc 簽章
-`worktree-setup --release` 嚴格檢查發布工具鏈；CI 共用這個檢查，不修改全域 xcode-select
+`worktree-setup --release` 嚴格檢查發布工具鏈，不修改全域 xcode-select
 `verify-artifact` 驗證 bundle、Mach-O 架構與最低系統、簽章；`package-dmg` 封裝 App 與 Applications 捷徑
 `release` 負責 Developer ID 簽章、公證與票證附加，再產生 DMG 及 checksum，不自動上傳 GitHub
 詳細操作與未完成驗收只維護於 [發布文件](docs/RELEASE.md)
