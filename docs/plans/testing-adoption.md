@@ -168,15 +168,17 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 其餘保護未變：strict false、enforce_admins true、PR review count 0；dismiss_stale_reviews、require_code_owner_reviews、require_last_push_approval、required_signatures、required_linear_history、allow_force_pushes、allow_deletions、block_creations、required_conversation_resolution、lock_branch、allow_fork_syncing 均 false；含繼承規則的 rulesets 前後皆 `[]`
   - 查核：`gh api repos/timy880093/screen-sylph/branches/main/protection`、`gh api 'repos/timy880093/screen-sylph/rulesets?includes_parents=true'`；遠端設定不隨 Git 版本回復，日後調整需重新讀回核對
   - 驗證：wt-review 獨立 tech lead＋CI／QA 執行前審查無 blocking，證據路徑描述已修正並於寫入前重取快照；`git diff --check` 通過，11 個共享 Xcode／config／test plans 追蹤檔均未被忽略。此項不包含 GUI、硬體或產品驗收，合併仍須最終文件審查與 [PR 最新 `build`／`integration`](https://github.com/timy880093/screen-sylph/pull/19/checks) 成功
-- [ ] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：V1 preview worker｜部分交付：[PR #21](https://github.com/timy880093/screen-sylph/pull/21)／[PR #23](https://github.com/timy880093/screen-sylph/pull/23)
+- [x] V1 補齊縮圖生成中取消測試｜責任：Settings／Tests/Integration｜owner：V1 preview worker｜交付：[PR #21](https://github.com/timy880093/screen-sylph/pull/21)／[PR #23](https://github.com/timy880093/screen-sylph/pull/23)
   - 有效素材先確認能產生影格，再控制或觀察生成已開始後取消；只接受明確取消結果並設定完成期限，不能 catch 任意錯誤即通過
   - 記錄底層生成停止與資源釋放的證據；若只能證明不回傳／不發布結果，停止延遲仍標未驗收，不據此宣稱洩漏或立即停止
   - 發現真實失敗才修正產品取消路徑；畫面關閉／換片的 publication 驗收歸 UI2，不以函式測試代替
   - 已補：相同合成素材成功控制組、AVFoundation 真實影格 callback 直接取消、正常完成原影格，不使用人工閘門或 sleep 猜進度，僅接受 `CancellationError`
   - 已補本機 probe 證據：函式結束、已進入 callback 全部結束、generator 確實被觀察後弱參照歸零；記錄取消到各觀察點的時間，不設效能門檻，正式測試仍須最新 PR CI 驗證
-  - 未完成：底層取消停止延遲與解碼器資源量測；自然完成時間及 generator 不再存活不能直接替代這些證據，保留在 V1，不轉移給 H3。具體結果及可由 hosted CI 重現的範圍見[設定介面驗收](../qa/settings-interface.md#生成中取消的證據邊界)
+  - 2026-12-25 補齊底層量測：取消不會中斷已送出的單格，做完該格即停，素材檔關閉最慢為 1080p 29 ms、4K 74 ms。取消 600 次後，本程序與解碼服務的資源未比正常完成 600 次累積更多，刻意保留 generator 與解碼 session 的對照組則明顯增加
+  - 新增 `repeatedCancellationClosesSourceFile`，50 輪生成中取消後素材檔須在期限內關閉；持有 generator、不取消、移除取消檢查三種破壞均會失敗。未發現洩漏，產品程式未修改
+  - 範圍限 M4、macOS 27.3 與合成 H.264，未量 HEVC、HDR 與其他機型。數據、對照與限制見[設定介面驗收](../qa/settings-interface.md#取消後的底層停止與資源釋放)
 
-C1／C2 已完成，接續補齊 V1 未驗收部分；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
+C1／C2／V1 已完成；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度

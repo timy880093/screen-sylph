@@ -117,6 +117,44 @@ struct VideoPreviewTests {
             #expect((observation.cancelledAt != nil) == cancel)
         }
     }
+
+    @Test func repeatedCancellationClosesSourceFile() async throws {
+        let media = try MediaFixture()
+        let url = try await media.video(width: 1920, height: 1080)
+        // 控制組：刻意保留 generator 時素材必須仍開啟，否則這個訊號無法分辨資源未釋放
+        var retained: AVAssetImageGenerator?
+        _ = try await VideoPreview.thumbnail(url: url) { retained = $0 }
+        try #require(retained != nil)
+        #expect(try openDescriptors(of: url) > 0)
+        retained = nil
+        try await waitForPreview("正常完成後關閉素材", timeout: .seconds(1)) { try openDescriptors(of: url) == 0 }
+
+        for round in 1...50 {
+            var finished = false
+            let task = Task { @MainActor in
+                defer { finished = true }
+                return try await VideoPreview.thumbnail(url: url)
+            }
+            defer { task.cancel() }
+            // 素材已開啟才取消，確保底層工作真的開始；不經 composition，走正式呼叫路徑
+            while try !finished && openDescriptors(of: url) == 0 { await Task.yield() }
+            try #require(!finished, "第 \(round) 輪未能在生成中取消")
+            task.cancel()
+            await #expect(throws: CancellationError.self) { _ = try await task.value }
+            // 實測最慢 74 ms（4K），1 秒用來攔截未釋放，不是效能門檻
+            try await waitForPreview("第 \(round) 輪取消後關閉素材", timeout: .seconds(1)) { try openDescriptors(of: url) == 0 }
+        }
+    }
+}
+
+// 本程序指向素材的檔案描述符數；以檔名比對，避開暫存目錄的符號連結
+private func openDescriptors(of url: URL) throws -> Int {
+    try FileManager.default.contentsOfDirectory(atPath: "/dev/fd").filter { name in
+        guard let descriptor = Int32(name) else { return false }
+        var path = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(descriptor, F_GETPATH, &path) == 0 else { return false }
+        return path.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }.hasSuffix(url.lastPathComponent)
+    }.count
 }
 
 private final class PreviewFrameObservation: Sendable {
@@ -175,9 +213,10 @@ private final class PreviewGeneratorLifetime {
 }
 
 @MainActor
-private func waitForPreview(_ description: String, _ condition: () -> Bool) async throws {
-    let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-    while !condition() {
+private func waitForPreview(_ description: String, timeout: Duration = .seconds(5),
+                            _ condition: () throws -> Bool) async throws {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+    while try !condition() {
         guard ContinuousClock.now < deadline else {
             Issue.record("逾時：\(description)")
             throw MediaFixture.FixtureError.timeout
