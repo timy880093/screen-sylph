@@ -1,0 +1,39 @@
+#!/bin/zsh
+# 合併前的 macOS 無視窗檢查，GitHub 只跑靜態檢查；不掛載 DMG、不開啟視窗
+set -euo pipefail
+cd "${0:A:h:h}"
+[[ -z "$(git status --porcelain)" ]] || { print -u2 '工作樹有未提交變更，結果無法對應 commit'; exit 1; }
+commit=$(git rev-parse HEAD)
+zsh scripts/worktree-setup
+mkdir -p build
+# 命令列與 Xcode 產物互不共用，兩組同時執行
+{
+  zsh scripts/test-gui-lock
+  zsh build.sh
+  zsh build.sh universal build/compatibility
+  zsh scripts/verify-artifact build/compatibility/ScreenSylph.app universal
+  zsh scripts/test
+  zsh scripts/test-mutation
+} > build/verify-local-cli.log 2>&1 &
+cli=$!
+trap 'wait' EXIT
+
+xcode() { xcodebuild -quiet -project ScreenSylph.xcodeproj -destination 'platform=macOS' -derivedDataPath DerivedData "$@"; }
+print -rl -- "$PWD"/ScreenSylph/**/*.swift | sort > build/cli-sources.txt
+for configuration in Debug Release; do
+  xcode -scheme ScreenSylph -configuration $configuration ONLY_ACTIVE_ARCH=YES build
+  zsh scripts/verify-artifact DerivedData/Build/Products/$configuration/ScreenSylph.app native
+  # 只比對本次建置的架構，快取可能留有其他架構的舊清單
+  sort "DerivedData/Build/Intermediates.noindex/ScreenSylph.build/$configuration/ScreenSylph.build/Objects-normal/$(uname -m)/ScreenSylph.SwiftFileList" | diff -u build/cli-sources.txt -
+done
+
+zsh scripts/test-xcode Unit
+# GUI 測試只編譯，不執行
+xcode -scheme ScreenSylphUITests -configuration Debug build-for-testing
+xcode -scheme ScreenSylphIntegrationGUITests -configuration Debug build-for-testing
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' DerivedData/Build/Products/Debug/ScreenSylphTestApp.app/Contents/Info.plist)" == local.timmy.mp4wallpaper.tests.app ]]
+wait $cli || { cat build/verify-local-cli.log; exit 1; }
+# 對時間敏感，等其他工作結束後單獨執行
+for iteration in 1 2 3; do zsh scripts/test-xcode Integration; done
+[[ "$(git rev-parse HEAD)" == "$commit" && -z "$(git status --porcelain)" ]] || { print -u2 '檢查期間版本或檔案有變動，請重跑'; exit 1; }
+print "✓ 本機 macOS 檢查全部通過：$commit"

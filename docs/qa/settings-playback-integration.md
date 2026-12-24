@@ -28,6 +28,6 @@
 ## 未驗收與風險邊界
 
 設定介面與 Swift 6 已實作；產品 GUI 仍未操作，深淺色、鍵盤／VoiceOver、原生選片、設定視窗與桌布同步以 [設定驗收](settings-interface.md) 為準
-播放器循環／資源釋放案例與手動 workflow 已交付，GUI 僅編譯；真實 GUI、強制中斷清理及三輪穩定性需專用 Mac／VM
+播放器循環／資源釋放案例與手動 workflow 已交付，GUI 僅編譯；真實 GUI、強制中斷清理及三輪穩定性需 Lume macOS VM
 拔插螢幕、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透、效能、正式發布及跨 OS／Intel 驗收均未完成
 本機不執行 DMG 掛載；CI 保留既有發布檢查，建置或無視窗綠燈不能代替上述驗收

@@ -48,11 +48,17 @@ struct VideoPreview: View {
         }
     }
 
-    static func thumbnail(url: URL) async throws -> CGImage {
+    // 測試觀察真實影格處理與生成結束後的弱參照，正式呼叫不注入
+    static func thumbnail(url: URL, composition: AVVideoComposition? = nil,
+                          onGeneratorFinished: (AVAssetImageGenerator) -> Void = { _ in }) async throws -> CGImage {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.videoComposition = composition
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 960, height: 540)
-        defer { generator.cancelAllCGImageGeneration() }
+        defer {
+            generator.cancelAllCGImageGeneration()
+            onGeneratorFinished(generator)
+        }
         let result = try await generator.image(at: .zero)
         try Task.checkCancellation()
         return result.image

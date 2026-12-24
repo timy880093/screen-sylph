@@ -1,0 +1,40 @@
+name: isolated-ui
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screensylph-isolated-gui
+  cancel-in-progress: false
+jobs:
+  ui:
+    runs-on: [self-hosted, macOS, screensylph-isolated-gui]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: zsh -e -o pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: 選取發布工具鏈
+        run: |
+          source config/build.env
+          print "DEVELOPER_DIR=/Applications/Xcode_${SS_XCODE_VERSION}.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: 核對工具鏈與執行一輪 UI（不重試）
+        env:
+          SCREENSYLPH_UI_TESTS: '1'
+        run: |
+          mkdir -p build/test-results
+          {
+            git rev-parse HEAD
+            zsh scripts/worktree-setup --release
+          } 2>&1 | tee build/test-results/ui-toolchain.log
+          zsh scripts/test-xcode UI
+      - name: 保存成功結果與首次失敗診斷
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-gui-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/test-results/
+          if-no-files-found: error

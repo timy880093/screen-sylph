@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
-cd "${0:A:h:h}"
+cd "${0:A:h:h:h}"
 app=${1:-build/compatibility/ScreenSylph.app}
 app=${app:A}
 zsh scripts/verify-artifact "$app" universal
@@ -23,6 +23,18 @@ expect_failure() {
   fi
   grep -F -- "$message" "$test_dir/error.log" >/dev/null || { cat "$test_dir/error.log"; exit 1; }
 }
+iconutil -c iconset "$app/Contents/Resources/AppIcon.icns" -o "$test_dir/AppIcon.iconset"
+for size in 16 32 128 256 512; do
+  for scale in 1 2; do
+    suffix=""
+    if (( scale == 2 )); then suffix="@2x"; fi
+    png="$test_dir/AppIcon.iconset/icon_${size}x${size}${suffix}.png"
+    pixels=$((size * scale))
+    sips -g pixelWidth -g pixelHeight "$png" | awk -v n="$pixels" '
+      /pixelWidth:|pixelHeight:/ && $2 == n { count++ }
+      END { exit count != 2 }' || { print -u2 "圖示尺寸錯誤：$png"; exit 1; }
+  done
+done
 expect_failure '用法' zsh build.sh invalid
 expect_failure 'SIGNING_IDENTITY' env -u SIGNING_IDENTITY -u NOTARY_PROFILE zsh scripts/release
 expect_failure 'NOTARY_PROFILE' env -u NOTARY_PROFILE SIGNING_IDENTITY='Developer ID Application: test' zsh scripts/release
@@ -30,6 +42,7 @@ expect_failure '必須使用 Developer ID' env SIGNING_IDENTITY=- NOTARY_PROFILE
 expect_failure '沒有指定的有效簽章憑證' env SIGNING_IDENTITY='Developer ID Application: ScreenSylph Test Missing Identity' NOTARY_PROFILE=test zsh scripts/release
 expect_failure 'requirement' zsh scripts/verify-artifact "$app" universal release
 expect_failure '無效的驗證模式' zsh scripts/verify-artifact "$app" universal invalid
+expect_failure '開發版不得作為發布產物' env SS_DEV=1 zsh scripts/verify-artifact "$app" universal release
 
 bad="$test_dir/Bad.app"
 ditto "$app" "$bad"

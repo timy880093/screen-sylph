@@ -2,8 +2,8 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback workflow；未建立隔離環境或完成 GUI 產品流程驗收，P3／UI3 仍為未完成
-一般本機執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，客體設定與 GUI 產品流程仍待驗收，P3／UI3 仍為未完成
+依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
 python3 scripts/gui-preflight.py
@@ -11,19 +11,19 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
 ```
 
 檢查項目：macOS、既有標記格式／hostname、目前 console 使用者、非 root、完整 Xcode 入口及 foundation 腳本是否存在
-CI 依副檔名分開檢查 Python 與 shell 語法並略過目錄，執行上述自我測試，不執行 GUI preflight 或 GUI 測試
-回傳 0 僅表示這些配置吻合；不能證明 VM／專機身份、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
+GitHub 靜態檢查依副檔名分開檢查 Python 與 shell 語法並略過目錄；共享鎖自測由 `scripts/verify-local` 執行，兩者都不執行 GUI preflight 或 GUI 測試
+回傳 0 僅表示這些配置吻合；不能證明 Lume 客體身分、桌面解鎖、自動化權限、互斥或最低版本相容，須依下表驗收
 標記與環境變數都只是操作確認，不是安全邊界；工具不接受替換標記路徑或偽造 hostname 的參數
 
 ## 環境管理者準備與還原
 
 | 步驟 | 必要證據與限制 |
 |---|---|
-| 分配環境 | 提供專用 Mac 資產編號或既有 macOS VM 客體編號、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
-| 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟；專機僅清理明確屬於測試的資料，不重置整台 Mac |
-| 工具鏈 | 客體／專機內備妥 macOS 15+、發布基準 Xcode 26.2，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；版本依 config/build.env 與測試基礎驗收 |
+| 分配環境 | 記錄 Lume 客體名稱、管理者與存取方式，確認沒有使用者工作資料；找不到環境即 blocked |
+| 建立／還原 | VM 由管理者依已核准的虛擬化平台流程建立或還原到乾淨基線，記錄基線 ID；本指南不提供磁碟建立、掛載、抹除指令，代理不得操作磁碟 |
+| 工具鏈 | Lume 客體內備妥 macOS 15+、發布基準 Xcode 26.2，記錄 `sw_vers`、`uname -m`、`xcodebuild -version` 與 commit；版本依 config/build.env 與測試基礎驗收 |
 | GUI 與權限 | 在該環境登入專用帳號，確認 GUI 可操作；管理者只在該環境核准測試需要的自動化權限，不改宿主安全、鎖定、睡眠或輔助使用設定 |
-| 隔離證據 | 記錄 App 與 XCTest runner 都在同一客體／專機執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
+| 隔離證據 | 記錄 App 與 XCTest runner 都在同一 Lume 客體執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
 | 標記 | 隔離確認後才依 foundation 的 `Tests/README.md` 配置 `/Users/Shared/ScreenSylphUITestEnvironment.json`；不得在工作 Mac 建立標記來使檢查通過 |
 | runner | 建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
 | 互斥 | 每個 GUI 環境只配置一個 runner service；以環境 ID 作為所有 GUI jobs 共用的 concurrency group，`cancel-in-progress: false`；人工測試須先停止派工並確認無執行中 job，再獨占該環境 |
@@ -32,7 +32,7 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 鎖由測試程序持有至本例 GUI 清理結束，直接 Xcode Test、另一個 xcodebuild 或不同 DerivedData 都無法繞過；腳本只做 preflight，不另持有同一路徑鎖
 正常／拋錯會釋放鎖；程序強制中止可能留鎖，管理者確認沒有測試程序或測試 App 後才可清除，不自動搶鎖
 適用範圍為這兩個已接線的測試入口，不阻止手動啟動 App、其他未接線工具或蓄意移除鎖；同機不同案例可輪流取得鎖，但不能同時進入 GUI 區段
-`.github/workflows/playback-gui.yml` 僅手動觸發並用共用 concurrency group 串行派工；尚無專用 UI workflow，所有後續 GUI workflow 都必須遵守相同部署要求
+`playback-gui.yml` 與 `ui-gui.yml` 僅手動觸發，共用 `screensylph-isolated-gui` concurrency group 且不取消執行中工作；兩者使用同一組 runner 標籤，所有後續 GUI workflow 都必須遵守相同部署要求
 `zsh scripts/test-gui-lock` 用 UUID 暫存鎖與子程序驗證 UI／playback 兩方向競爭、拒絕後原持有者仍持鎖、正常與拋錯釋放，完全不載入 AppKit；不能當作實際 GUI runner 的互斥或中斷清理驗收
 開始前仍須確認沒有手動或其他工具占用 GUI；若無法確認排他使用，維持 blocked
 不在持有持久權限的 self-hosted runner 自動執行未受信任 PR，第一階段僅人工審核 commit 後觸發
@@ -44,10 +44,25 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 3. 保存 commit、環境 ID／基線、macOS／Xcode、起迄時間、命令、退出碼與 `build/test-results/*.xcresult`；截圖只含合成素材與測試桌面，失敗記錄 AX tree 或存取阻擋原因
 4. 首次失敗不以重試覆蓋；連續三次獨立通過才記為初始穩定性證據，零案例／全部 skip 不能算通過；目前 UI smoke 不代表原生選片或完整流程完成
 5. 正常結束確認測試 App 已退出；中斷時由管理者僅結束該次測試程序，按本次 session UUID 定向處理測試網域與素材，保留結果，不使用全域 kill 或刪除正式設定
-6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，專機先盤點殘留，不自動重置或繼續測試
+6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，不自動重置或繼續測試
 
 缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
-睡眠、鎖定、Spaces、Stage Manager、實體拔插與 GPU 效能另由專用實機驗收；本工具與 VM smoke 均不能替代
+Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠、鎖定與 GPU 效能若無法在客體驗證，保留待驗
+
+## 手動 UI job 操作契約
+
+由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
+未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
+
+1. 管理者完成上方環境與權限驗收，核對 repository runner 為 online、idle 且標籤吻合，確認沒有手動測試占用桌面；無法確認即 blocked
+2. 維護者準備指向已審查 commit 且不再改動的分支／標籤，記錄完整 SHA；不得把未受信任 PR ref 派到持久 runner，也不要在審查後移動 ref
+3. 手動執行 `gh workflow run ui-gui.yml --ref <已審查且固定的分支或標籤>`；workflow 須先存在預設分支，沒有 runner 時不執行此命令
+4. 用 `gh run list --workflow ui-gui.yml` 找到本次 run，再以 `gh run view <run-id> --json headSha,event,status,conclusion,url` 核對 `event` 為 `workflow_dispatch`、`headSha` 等於審查 SHA，並比對 artifact 日誌的 `git rev-parse HEAD`；不符就停止該 run，結果不得採信
+5. job 以程序級 `DEVELOPER_DIR` 選取 config/build.env 的 Xcode，透過 `worktree-setup --release` 核對 Xcode build、Swift 與 SDK，再走 `test-xcode UI` 的唯讀 preflight、序列執行及既有結果檢查；零案例、skip、漏 MenuBarUITests、失敗或取消均不算通過
+6. 每次 dispatch 只跑一輪、不重試；初始穩定性需同一 SHA 連續三次獨立成功，每輪結束並確認清理後才派下一輪，首次失敗即停並保留證據，修復後以新紀錄重新驗收，不用重跑掩蓋失敗
+7. 下載 `ui-gui-results-<run-id>-<attempt>`，保存每輪 UUID `.xcresult`、同名 `.log`、成功後的 summary／tests JSON 與工具鏈日誌；XCTest 失敗環境／App AX 附件位於 xcresult，細節見 Tests/README.md。啟動前失敗可能沒有 xcresult，應保留日誌與 Actions 失敗原因；中斷仍依上方清理規則處理
+
+僅上傳測試輸出，不上傳私人影片、正式設定或憑證；本機證據放 ignored `build/` 或 `/tmp`，不提交 raw QA。job 未新增 PR 自動執行、夜間排程、runner 安裝或權限升級
 
 ## 本次盤點與阻擋（2026-11-30）
 
