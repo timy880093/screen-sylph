@@ -31,7 +31,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     // 不放純顯示列：螢幕名稱用系統分組標題，目前影片、檢查中與錯誤併入選片項目的副標題
-    func menuWillOpen(_ menu: NSMenu) {
+    // 在 menuWillOpen 重建項目會讓 VoiceOver 讀不到選單內容
+    func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         for (index, screen) in NSScreen.screens.enumerated() {
             let key = displayKey(screen)
