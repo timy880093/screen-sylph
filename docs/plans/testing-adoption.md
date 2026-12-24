@@ -1,6 +1,6 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。UI 自動測試（Automation Mode 待授權）、I3、H2、H3 尚未完成
+研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、I3、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。I3 已勾選（本機 Lume 範圍）。UI 自動測試（Automation Mode 待授權）、H2、H3 尚未完成
 
 ## 範圍與基準
 
@@ -102,11 +102,13 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 換片／移除／stop 驗證舊視窗不可見、播放項目與持有釋放；可控延遲驗證舊非同步結果不覆寫新選片
   - 驗收：以有期限的狀態等待與錯誤訊息判定，不用固定延遲保證成功；系統通知直接呼叫與真實系統事件分開命名，不能替代硬體驗收
   - 2026-12-24 已在 Lume `macOS-QA`（macOS 27.3、Xcode 26.3）對 `4335bce` 連續三輪通過 `PlaybackWindowIntegrationTests` 2 案例；首次失敗與修正見[播放整合測試](../qa/playback-integration.md#lume-客體實跑2026-12-24)。發布基準 Xcode 26.2 與 macOS 15 未驗
-- [ ] I3 整合 test plan 與獨立 CI job｜責任：CI｜依賴：I2
+- [x] I3 整合 test plan 與獨立 CI job｜責任：CI｜依賴：I2
   - 完成條件（依專案決策，公開 repo 不註冊 self-hosted runner，GUI 改在本機 Lume 客體手動執行，操作見 [runner 指南](../qa/isolated-gui-runner.md#本機-lume-執行方式與紀錄2026-12-24)）：同一 commit 連續 3 次獨立執行通過，每輪保存 `.xcresult`、素材資訊及失敗診斷，重試不得掩蓋首次失敗；執行期間以共用 GUI 鎖互斥；成功、錯誤與逾時均停止播放器、關閉測試視窗並清除本例素材
   - 已交付 plan 分流、共用 GUI 鎖、C1 結果門檻、每輪日誌及素材規格快照，非 GUI 自測見[播放 QA](../qa/playback-integration.md)。`playback-gui.yml` 與 `ui-gui.yml` 因無 runner 未觸發，不當作完成證據
   - 現有證據：Lume 客體對 `4335bce` 連續三輪通過並各有獨立 `.xcresult`（見上方 I2）；正常結束後已清除 defaults 並確認無殘留鎖
-  - 缺口，不自行勾選，由負責人判定：(1) 三份 `.xcresult` 與輪次日誌只存在客體的 ignored `build/`，未依「保存」另行交付或記錄位置；(2) 互斥只有無 GUI 的 `test-gui-lock` 自測，未在 Lume 實跑兩個 GUI 入口競爭；(3) 錯誤與逾時路徑的清理只有首次與第 2 次失敗兩例，且未記錄逐例清理核對，強制中斷後的殘留鎖與素材未驗；(4) 三輪使用 Xcode 26.3 與 macOS 27.3，發布基準 Xcode 26.2 與 macOS 15 未驗
+  - 2026-12-25 補驗（執行 commit `a0125eb`，之後僅文件；細節與雜湊見[I3 補驗](../qa/playback-integration.md#i3-補驗2026-12-25)）：(1) 三輪 `.xcresult`、日誌與 summary／tests JSON 另取回宿主機 ignored 的 `build/guest/evidence/i3/`，文件記錄檔名與 SHA-256，只存本機不提交；(2) 兩個真實測試程序（不同 DerivedData）競爭，先到者通過、後到者在建立視窗前以鎖錯誤失敗，結束後鎖釋放；(3) 斷言失敗、拋錯、條件逾時與 Xcode 逾時中止，皆已逐例核對無視窗、程序、鎖與素材，defaults 清空；強制中斷（`SIGKILL`）殘留鎖、素材與 defaults，依[人工清理](../qa/isolated-gui-runner.md#強制中斷後的人工清理)處理後下一輪通過；(4) 同 commit 重新連續三輪首次即通過
+  - 勾選範圍：本機 Lume 客體、Xcode 26.3、macOS 27.3；發布基準 Xcode 26.2 與 macOS 15 未驗，GitHub 手動 workflow 因無 runner 未觸發，不在範圍。互斥與中斷僅涵蓋 playback 入口，UI 入口待 UI3
+  - 第一次互斥嘗試與前三案的視窗檢查因我方注入／檢查方式有誤作廢並重做，原證據保留；無產品問題
 
 ### 階段 3：UI 測試，先驗證可操作性
 
@@ -201,7 +203,7 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 | P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境，不勾完成 |
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
-| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 改以本機 Lume 執行為完成條件，缺口列於 I3，I1 維持原狀 |
+| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 改以本機 Lume 執行為完成條件，2026-12-25 補驗後勾選，I1 維持原狀 |
 | P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，H1 操作內容已在 VM 完成但依賴 UI3，硬體與效能後續驗收 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
@@ -214,4 +216,4 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 - [x] GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
 - [ ] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：播放器生命週期與三輪已於 Lume 客體完成（見 I2）；產品 GUI／設定視窗待 UI 套件授權後驗收
 
-P1／U1–U3 延續第一批完成狀態；P2／P3、I1–I3、UI1–UI3 與 H1–H3 的完整門檻尚未滿足，不以工具已交付或 GUI 編譯通過代替驗收
+P1／U1–U3 延續第一批完成狀態；P2／P3、I1、UI1–UI3 與 H1–H3 的完整門檻尚未滿足，不以工具已交付或 GUI 編譯通過代替驗收

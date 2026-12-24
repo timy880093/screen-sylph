@@ -35,7 +35,7 @@ Plash 雖有 4,046 stars、產品用途接近，但[查詢時的公開樹](https
 - 已採用：淺層責任分組、AppState 共用狀態、小型 controller 與按實際需求增加抽象；不導入整套 MVVM 或架構框架
 - 未採用：將 `Displays/` 與 `Playback/` 合併為 `Wallpaper/`，以及把 `SettingsStore` 移至 `Persistence/`；現行決策沿用既有目錄，設定畫面與儲存同屬 `Settings/`，兩項搬移均非承諾欠項
 - 已交付：SwiftUI／Observation 設定介面、Swift 6、無宿主 Swift Testing targets、獨立 test plans 與 CLI 入口；測試 App 使用獨立設定，未為測試拆 package
-- 仍待驗收：GUI 啟動／中斷清理、播放器生命週期與硬體行為；test targets 已建立不等於隔離 GUI 或產品驗收通過，狀態以測試導入計畫為準
+- 仍待驗收：UI 入口的啟動、互斥與中斷清理，以及硬體行為；播放器入口的中斷清理已於 2026-12-25 驗證；test targets 已建立不等於隔離 GUI 或產品驗收通過，狀態以測試導入計畫為準
 
 ## 資料邊界
 

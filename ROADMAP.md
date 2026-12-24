@@ -18,7 +18,6 @@
 | 項目 | 阻擋原因 | 誰能解除 |
 |---|---|---|
 | UI 自動測試（P3、UI1–UI3；H1 的勾選依賴 UI3，操作內容已完成） | 客體的 Automation Mode 尚未授權，XCUITest 從未實跑 | 使用者在 VM 內授權；之後由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)執行 |
-| I3 的判定 | 公開 repo 不註冊 self-hosted runner，GUI 改在本機 Lume 執行；證據缺口見[導入計畫 I3](docs/plans/testing-adoption.md#階段-2整合測試真實解碼與生命週期) | 維護者判定是否勾選 |
 | H2 實體硬體 | 無專用設備；實體拔插、驗證中斷線、整機睡眠與鎖定，VM 無法替代 | 提供設備與操作人員，依[H2 程序](docs/qa/display-power-acceptance.md)執行 |
 | H3 效能基準 | 依賴 I3、H2；需實機 Instruments，VM 數據不作基準 | 同上，另需固定影片與量測程序 |
 | 實體鍵盤確認 | Control-F8 聚焦選單列後，開啟的視窗偶發收不到鍵盤輸入，原因未定，詳見[已知問題](docs/qa/lume-vm-acceptance.md#已知問題) | 使用者以實體鍵盤重現 |

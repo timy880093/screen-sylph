@@ -33,7 +33,7 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 正常／拋錯會釋放鎖；程序強制中止可能留鎖，管理者確認沒有測試程序或測試 App 後才可清除，不自動搶鎖
 適用範圍為這兩個已接線的測試入口，不阻止手動啟動 App、其他未接線工具或蓄意移除鎖；同機不同案例可輪流取得鎖，但不能同時進入 GUI 區段
 `playback-gui.yml` 與 `ui-gui.yml` 僅手動觸發，共用 `screensylph-isolated-gui` concurrency group 且不取消執行中工作；兩者使用同一組 runner 標籤，所有後續 GUI workflow 都必須遵守相同部署要求
-`zsh scripts/test-gui-lock` 用 UUID 暫存鎖與子程序驗證 UI／playback 兩方向競爭、拒絕後原持有者仍持鎖、正常與拋錯釋放，完全不載入 AppKit；不能當作實際 GUI runner 的互斥或中斷清理驗收
+`zsh scripts/test-gui-lock` 用 UUID 暫存鎖與子程序驗證 UI／playback 兩方向競爭、拒絕後原持有者仍持鎖、正常與拋錯釋放，完全不載入 AppKit；本身不能當作實際 GUI 的互斥或中斷清理驗收。playback 入口的真實競爭、失敗與逾時清理、強制中斷已於 2026-12-25 在 Lume 客體實跑，見[I3 補驗](playback-integration.md#i3-補驗2026-12-25)
 開始前仍須確認沒有手動或其他工具占用 GUI；若無法確認排他使用，維持 blocked
 不在持有持久權限的 self-hosted runner 自動執行未受信任 PR，第一階段僅人工審核 commit 後觸發
 
@@ -43,11 +43,20 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 2. 只有環境管理者完成上述驗收及互斥確認後，才在該環境內依 `Tests/README.md` 執行 `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`
 3. 保存 commit、環境 ID／基線、macOS／Xcode、起迄時間、命令、退出碼與 `build/test-results/*.xcresult`；截圖只含合成素材與測試桌面，失敗記錄 AX tree 或存取阻擋原因
 4. 首次失敗不以重試覆蓋；連續三次獨立通過才記為初始穩定性證據，零案例／全部 skip 不能算通過；目前 UI smoke 不代表原生選片或完整流程完成
-5. 正常結束確認測試 App 已退出；中斷時由管理者僅結束該次測試程序，按本次 session UUID 定向處理測試網域與素材，保留結果，不使用全域 kill 或刪除正式設定
+5. 正常結束確認測試 App 已退出；中斷時由管理者僅結束該次測試程序，按本次 session UUID 定向處理測試網域與素材，保留結果，不使用全域 kill 或刪除正式設定，步驟見[強制中斷後的人工清理](#強制中斷後的人工清理)
 6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，不自動重置或繼續測試
 
 缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
 Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠、鎖定與 GPU 效能若無法在客體驗證，保留待驗
+
+## 強制中斷後的人工清理
+
+`SIGKILL`、斷電或關閉終端機會讓測試程序來不及清理，會留下 `/tmp/ScreenSylph-GUI-tests.lock`、`ScreenSylphMedia-<UUID>` 素材目錄與 `ScreenSylphTests.<UUID>` defaults；視窗隨程序消失。`xcodebuild` 會自動重啟測試程序，但重啟後仍被殘留鎖擋下，這是不自動搶鎖的設計，不是新的失敗原因
+1. 確認沒有屬於本次的 `xcodebuild`、`xctest` 程序，也沒有測試視窗；只以 PID 結束自己啟動的程序
+2. 移除鎖：`rmdir /tmp/ScreenSylph-GUI-tests.lock`
+3. 刪除本次新出現的 `$TMPDIR/ScreenSylphMedia-<UUID>` 與 `~/Library/Preferences/ScreenSylphTests.<UUID>.plist`；只刪能對應到本次測試時間的項目，不動 `ScreenSylph Dev`、正式 App 的網域
+4. 重新執行一輪確認通過，再開始新一輪計算
+正常結束的每個 GUI 案例也會留下一個沒有 key 的 `ScreenSylphTests.<UUID>.plist`，確認無 key 後可一併刪除。不要從 SSH 對 Terminal 下 `osascript`：會觸發自動化授權視窗，授權只能由使用者處理
 
 ## 手動 UI job 操作契約
 
@@ -86,4 +95,4 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 3. 客體 SSH 無法提供 GUI session，改由客體 Terminal 開啟 `.command`，內容為設定 `DEVELOPER_DIR` 後執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，輸出寫到客體檔案再取回
 4. 每輪獨立執行、每輪看 `EXIT` 與結果檢查，首次失敗保留後才修正；結束後結束 Terminal，清除 `ScreenSylphTests.*` 的空 defaults 檔，重新開啟 Dev 版
 環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3；`/bin/hostname` 大小寫與標記不同曾使 preflight 誤擋，已修正為不分大小寫。三輪結果、案例數與耗時見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
-未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗，XCUITest 從未實跑；基線建立／還原紀錄、強制中斷後清理，以及 GUI 入口互斥的實跑競爭仍未驗收
+未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗，XCUITest 從未實跑；基線建立／還原紀錄仍未驗收。playback 入口的互斥競爭與強制中斷清理已於 2026-12-25 實跑（[I3 補驗](playback-integration.md#i3-補驗2026-12-25)），UI 入口的互斥仍未實跑
