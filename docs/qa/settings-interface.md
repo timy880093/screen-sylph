@@ -53,7 +53,7 @@
 - 本機 CLT 暫存 probe：先在產品副本的生成結束處加入弱參照觀察，無閘門的三次取消到函式結束為 6.94／3.61／3.83 ms，callback 均結束且弱參照歸零；正式邏輯 probe 同樣通過。值僅為這個合成素材的觀察，未據此制定回歸門檻
 - 負向 probe：暫存副本移除 `thumbnail` 的取消檢查會以 `notCancelled` 失敗；刻意額外持有 generator 則因弱參照未歸零而逾時。原始產品碼還原後通過，探針／原始輸出只保留在 ignored `build/v1-lifecycle`
 - 本機 `zsh build.sh`、`zsh scripts/test` 通過；完整 Xcode 26.2 Unit／Integration 由 PR CI 執行，需核對最新 head 的 required checks、三輪真實結果與 CI 附件，CLT probe 不替代 Swift Testing。上述案例無 App host／視窗，可在既有 hosted macOS CI 重現，不需專用硬體
-- 當時未量測的底層停止延遲與解碼器資源，已由下節補上；UI2 載入中關閉／換片後不發布舊縮圖及畫面釋放仍需 Lume macOS VM 驗收，H3 另負責長時間資源趨勢
+- 當時未量測的底層停止延遲與解碼器資源，已由下節補上；UI2 載入中關閉／換片後不發布舊縮圖及畫面釋放仍需 Lume macOS VM 驗收，H3 原負責的長時間資源趨勢於 2026-12-25 決定不做，未驗證
 - wt-review 的 tech lead／Swift 並行與 QA 均未發現程式 blocking；驗收狀態 finding 已修正，不另加「必須主動中斷解碼」的產品需求
 
 ## 取消後的底層停止與資源釋放

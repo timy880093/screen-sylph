@@ -45,7 +45,7 @@ workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查�
 - 本機 `zsh scripts/test` 與 `gui-preflight-test.py` 三組自我測試通過；上述三次穩定性只適用無視窗集合
 - I1 媒體與可控競態已實作；I2 GUI 案例已於 Lume 客體驗收（見下節），I3 手動 workflow 因無 runner 未觸發，改以本機 Lume 手動執行，證據見 I3 補驗，完成條件見[導入計畫 I3](../plans/testing-adoption.md#階段-2整合測試真實解碼與生命週期)；三次無視窗結果不得冒充三次 GUI 穩定性
 - 中斷清理（強制終止程序後的殘留鎖與素材）已於 I3 補驗驗證：殘留鎖、素材與 defaults 需人工清理，清理後下一輪通過
-- 重啟、拔插（虛擬螢幕模擬）、螢幕睡眠喚醒、Spaces、Stage Manager 與滑鼠穿透的桌面操作，已另在 Lume 客體手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；測試中的 window 屬性斷言不能代替桌面操作，實體拔插與整機睡眠仍待驗
+- 重啟、拔插（虛擬螢幕模擬）、螢幕睡眠喚醒、Spaces、Stage Manager 與滑鼠穿透的桌面操作，已另在 Lume 客體手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；測試中的 window 屬性斷言不能代替桌面操作，實體拔插與整機睡眠未驗證（H2 2026-12-25 決定不做）
 
 共同 ROADMAP 與測試計畫由整合 PR16 更新；保留正式 Bundle ID、設定 keys 與顯示器識別
 
