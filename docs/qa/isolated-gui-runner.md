@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見下節），P3 的基線與 runner 部分、UI3 仍為未完成
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見[本機 Lume 執行方式](#本機-lume-執行方式與紀錄2026-12-24)）。P3 的基線建立／還原紀錄、UI 套件所需的 Automation Mode 授權與 UI3 仍未完成；公開 repo 依決策不註冊 self-hosted runner，下方 runner、標籤與 workflow 內容僅在未來改變決策時適用
 依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -25,7 +25,7 @@ GitHub 靜態檢查依副檔名分開檢查 Python 與 shell 語法並略過目�
 | GUI 與權限 | 在該環境登入專用帳號，確認 GUI 可操作；管理者只在該環境核准測試需要的自動化權限，不改宿主安全、鎖定、睡眠或輔助使用設定 |
 | 隔離證據 | 記錄 App 與 XCTest runner 都在同一 Lume 客體執行的證據；遠端控制工作 Mac、不同 Bundle ID 或獨立 defaults 不算桌面隔離 |
 | 標記 | 隔離確認後才依 foundation 的 `Tests/README.md` 配置 `/Users/Shared/ScreenSylphUITestEnvironment.json`；不得在工作 Mac 建立標記來使檢查通過 |
-| runner | 建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
+| runner | 現行不註冊。若日後決定部署，建議標籤 `self-hosted`、`macOS`、`screensylph-isolated-gui`；標籤也不證明隔離，需對應上述環境記錄 |
 | 互斥 | 每個 GUI 環境只配置一個 runner service；以環境 ID 作為所有 GUI jobs 共用的 concurrency group，`cancel-in-progress: false`；人工測試須先停止派工並確認無執行中 job，再獨占該環境 |
 
 UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／建立 AppKit 視窗前，透過同一 `GUIExclusiveAccess` 原子建立 `/tmp/ScreenSylph-GUI-tests.lock`；取得失敗直接報錯，不跳過或進入 GUI
@@ -51,6 +51,7 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 
 ## 手動 UI job 操作契約
 
+現行未觸發：沒有 runner，UI 套件也還在等 Automation Mode 授權，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
 由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
 未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
 
@@ -85,4 +86,4 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 3. 客體 SSH 無法提供 GUI session，改由客體 Terminal 開啟 `.command`，內容為設定 `DEVELOPER_DIR` 後執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，輸出寫到客體檔案再取回
 4. 每輪獨立執行、每輪看 `EXIT` 與結果檢查，首次失敗保留後才修正；結束後結束 Terminal，清除 `ScreenSylphTests.*` 的空 defaults 檔，重新開啟 Dev 版
 環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3；`/bin/hostname` 大小寫與標記不同曾使 preflight 誤擋，已修正為不分大小寫。三輪結果、案例數與耗時見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
-未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗；基線建立／還原紀錄與強制中斷後清理仍未驗收
+未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗，XCUITest 從未實跑；基線建立／還原紀錄、強制中斷後清理，以及 GUI 入口互斥的實跑競爭仍未驗收

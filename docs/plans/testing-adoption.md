@@ -1,6 +1,6 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜決策更新：2026-12-01｜狀態：P1／U1–U3、I2 完成，P2 非 GUI 部分完成，播放器 GUI 已在 Lume 客體連續三輪通過，UI／實機尚未驗收
+研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。UI 自動測試（Automation Mode 待授權）、I3、H2、H3 尚未完成
 
 ## 範圍與基準
 
@@ -48,14 +48,14 @@ TestPlans/
 
 | 測試集合 | 現有 target／工具 | 執行環境 | 預設啟用 |
 |---|---|---|---|
-| CLI smoke | 現有 swiftc 腳本 | CLT、本機或 CI | 是；保留命令列建置能力 |
-| Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode、本機或 CI | 是；不啟動 AppDelegate 或桌布 |
-| Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode、本機或 hosted CI | 主 scheme 不啟用；每 PR 獨立 job 必跑 |
+| CLI smoke | 現有 swiftc 腳本 | CLT 或完整 Xcode，本機 | 是；保留命令列建置能力 |
+| Unit | ScreenSylphUnitTests／Swift Testing，無 App host | 完整 Xcode，本機 `verify-local` | 是；不啟動 AppDelegate 或桌布 |
+| Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode，本機 `verify-local` | 主 scheme 不啟用；`verify-local` 三輪必跑 |
 | IntegrationGUI | 同一 Integration target，單獨選取播放器視窗 suite | Lume macOS VM；最小 AppKit runtime 待實測 | 否；專用環境手動執行 |
 | UI | ScreenSylphUITests／XCTest，測試專用 App configuration | Lume 客體已登入的 GUI session | 否；通過環境前置檢查才執行 |
 | 系統／硬體 | 人工驗收清單與 Instruments | 畫面限 Lume，實體硬體項目待驗 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
-Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime 仍待 I1 實測
+Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime（測試程序內的 `NSApplication.shared`）已由 I2 的 Lume 三輪實跑證實可行，I1 的最小宿主需求結論仍待補
 CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
 
 ## 任務與完成定義
@@ -75,7 +75,7 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
 - [ ] P3 建立隔離 GUI 環境｜責任：測試環境／CI｜依賴：P1
   - 交付：Lume macOS VM 的建立／還原步驟、版本、GUI 登入與自動化權限、runner 標籤、執行互斥規則
   - 驗收：App 與自動化工具在同一客體執行；一般本機命令不啟動 GUI；不支援的環境明確失敗或標記阻擋，不能靜默改操控宿主
-  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；尚缺基線建立／還原紀錄、自動化權限（Automation Mode 停用）與 runner 標籤，不勾完成
+  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；尚缺基線建立／還原紀錄與自動化權限（客體的 Automation Mode 待使用者在 VM 內授權）。公開 repo 依決策不註冊 runner，「runner 標籤」不再是缺口，是否從交付移除由負責人決定。不勾完成
   - 不自動變更宿主鎖定、安全、Spaces 或 Stage Manager 設定；環境變數僅是執行確認，不當成隔離保證
 
 ### 階段 1：單元測試，第一批可交付
@@ -89,6 +89,7 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 驗收：每例獨立且可單跑、並行執行不互相污染；刻意破壞一條規則時對應案例失敗，再還原；CLI 僅留相容性 smoke，避免完整雙份規則長期維護
 - [x] U3 將 Unit 加入 PR CI｜責任：CI｜依賴：U2
   - 驗收：保留既有 `build` 檢查，新增 unit 執行與失敗結果附件；零案例、漏選 target 或測試失敗均不能當綠燈
+  - 2026-12-24 起 GitHub 只跑 Linux `static`（[PR #59](https://github.com/timy880093/screen-sylph/pull/59)），上述 macOS 檢查改由本機 `verify-local` 執行，見 [Tests/README](../../Tests/README.md#每個-pr-必跑的檢查)
 
 ### 階段 2：整合測試，真實解碼與生命週期
 
@@ -102,8 +103,10 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 驗收：以有期限的狀態等待與錯誤訊息判定，不用固定延遲保證成功；系統通知直接呼叫與真實系統事件分開命名，不能替代硬體驗收
   - 2026-12-24 已在 Lume `macOS-QA`（macOS 27.3、Xcode 26.3）對 `4335bce` 連續三輪通過 `PlaybackWindowIntegrationTests` 2 案例；首次失敗與修正見[播放整合測試](../qa/playback-integration.md#lume-客體實跑2026-12-24)。發布基準 Xcode 26.2 與 macOS 15 未驗
 - [ ] I3 整合 test plan 與獨立 CI job｜責任：CI｜依賴：I2
-  - 驗收：專用環境串行跑視窗／播放器套件，保存 `.xcresult`、素材資訊及失敗診斷；連續 3 次獨立執行通過作為初始穩定性門檻，重試不得掩蓋首次失敗；成功、錯誤與逾時均停止播放器、關閉測試視窗並清除本例素材
-  - 已交付 plan 分流、手動串行 workflow 與共用 GUI 鎖；補齊 GUI 的 C1 結果門檻、每輪日誌及素材規格快照，非 GUI 自測見[播放 QA](../qa/playback-integration.md)。Lume 客體已實跑三輪（見上方 I2），但專用 CI job 未部署、GUI runner 未註冊，錯誤與逾時路徑的清理也只有首次失敗一例，不勾完成
+  - 完成條件（依專案決策，公開 repo 不註冊 self-hosted runner，GUI 改在本機 Lume 客體手動執行，操作見 [runner 指南](../qa/isolated-gui-runner.md#本機-lume-執行方式與紀錄2026-12-24)）：同一 commit 連續 3 次獨立執行通過，每輪保存 `.xcresult`、素材資訊及失敗診斷，重試不得掩蓋首次失敗；執行期間以共用 GUI 鎖互斥；成功、錯誤與逾時均停止播放器、關閉測試視窗並清除本例素材
+  - 已交付 plan 分流、共用 GUI 鎖、C1 結果門檻、每輪日誌及素材規格快照，非 GUI 自測見[播放 QA](../qa/playback-integration.md)。`playback-gui.yml` 與 `ui-gui.yml` 因無 runner 未觸發，不當作完成證據
+  - 現有證據：Lume 客體對 `4335bce` 連續三輪通過並各有獨立 `.xcresult`（見上方 I2）；正常結束後已清除 defaults 並確認無殘留鎖
+  - 缺口，不自行勾選，由負責人判定：(1) 三份 `.xcresult` 與輪次日誌只存在客體的 ignored `build/`，未依「保存」另行交付或記錄位置；(2) 互斥只有無 GUI 的 `test-gui-lock` 自測，未在 Lume 實跑兩個 GUI 入口競爭；(3) 錯誤與逾時路徑的清理只有首次與第 2 次失敗兩例，且未記錄逐例清理核對，強制中斷後的殘留鎖與素材未驗；(4) 三輪使用 Xcode 26.3 與 macOS 27.3，發布基準 Xcode 26.2 與 macOS 15 未驗
 
 ### 階段 3：UI 測試，先驗證可操作性
 
@@ -113,15 +116,15 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 驗收：在 VM 連續 3 次通過且沒有正式 App 誤操作；失敗時記錄 AX tree／版本並另開阻擋 task，不回退操控使用者桌面、不重複開檔案瀏覽器
 - [ ] UI2 實作關鍵使用者流程｜責任：Tests/UI｜依賴：UI1、I2
   - 局部接線案例：沿用現有 smoke 的選單與 `settings.pause` 定位，補設定暫停後由選單繼續、設定按鈕及選單同步恢復；尚未實跑，不代表播放或 UI1 可行性驗收
-  - 完整流程 blocked：UI1 原生選片／錯誤提示可存取性與三輪穩定性、I2 隔離播放驗收尚未通過；Lume 客體工具鏈與權限確認前，不擴充原生對話框 selectors、fixture seed 或啟動旁路，待依賴驗收後再擴完整案例
+  - 完整流程 blocked：I2 已通過（2026-12-24），剩 UI1 的原生選片／錯誤提示可存取性與三輪穩定性尚未驗收，且客體的 Automation Mode 待使用者授權（代理不得代為點選）。授權與 UI1 通過前，不擴充原生對話框 selectors、fixture seed 或啟動旁路，待依賴驗收後再擴完整案例
   - 案例：空白啟動、原生選片成功、取消保留原片、無效檔案提示且保留有效設定、換片、完整／填滿、暫停／繼續、移除、選單結束與重啟恢復
   - 重啟前後使用同一個測試網域；必要 fixture seed 只作前置條件，不能冒充 UI 選片成功
   - 預覽回歸：檔案放回原路徑或同路徑內容替換後重新選片，畫面確實刷新；載入中關閉／換片不發布舊縮圖
   - 驗收：實際經選單／對話框動作，核對可見狀態與必要播放證據；只保存合成影片與測試桌面的截圖；逾時停止該例並清理測試 App
 - [ ] UI3 建立專用 UI job 與操作指南｜責任：CI／QA｜依賴：UI2
   - 工具交付：手動 `ui-gui.yml`、共用 GUI concurrency、工具鏈核對、每輪日誌與既有結果門檻；[操作契約](../qa/isolated-gui-runner.md#手動-ui-job-操作契約)明定 SHA 審查與首次失敗停止
-  - 尚未部署或觸發：Lume 客體內的 runner 待確認；UI1／UI2 完整流程、實際 UI job 互斥、失敗附件與三輪穩定性均未驗收，本項與依賴維持未勾選
-  - 先手動觸發於隔離 runner，確認穩定再考慮 PR 自動執行；未受信任 PR 不自動在有持久權限的 self-hosted runner 執行
+  - 完成條件與 I3 一致（公開 repo 不註冊 runner，改在本機 Lume 客體執行 UI suite）：連續三輪、保存 `.xcresult`、同一 GUI session 互斥、每例清理。不得因 workflow 或操作指南已交付而直接勾選
+  - 尚未執行：UI1／UI2 完整流程、實際 UI 互斥、失敗附件與三輪穩定性均未驗收，本項與依賴維持未勾選。是否自動執行（PR 或排程）不在此範圍，未受信任 PR 不自動執行
   - 驗收：同一 GUI session 不並行跑多份測試，失敗有 `.xcresult`／截圖／原因；不支援的 case 明列 blocked，不能全部 skip 後宣稱通過
 
 ### 階段 4：系統、硬體與效能驗收
@@ -182,7 +185,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 新增 `repeatedCancellationClosesSourceFile`，50 輪生成中取消後素材檔須在期限內關閉；持有 generator、不取消、移除取消檢查三種破壞均會失敗。未發現洩漏，產品程式未修改
   - 範圍限 M4、macOS 27.3 與合成 H.264，未量 HEVC、HDR 與其他機型。數據、對照與限制見[設定介面驗收](../qa/settings-interface.md#取消後的底層停止與資源釋放)
 
-C1／C2／V1 已完成；P3 環境建立可平行準備，環境就緒後依 I1–I3 → UI1–UI3 → H1–H3 執行既有驗收，UI2 納入同路徑預覽與取消回歸
+C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3 缺基線紀錄與 Automation Mode 授權，之後依 UI1–UI3 → H1 勾選 → H2／H3 執行，UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度
@@ -198,8 +201,8 @@ C1／C2／V1 已完成；P3 環境建立可平行準備，環境就緒後依 I1�
 | P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；實際 GUI 啟動、中斷及清理待隔離環境，不勾完成 |
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
-| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪 CI、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 缺專用 job 部署，I1 維持原狀 |
-| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線與 runner 未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，硬體與效能後續驗收 |
+| I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 改以本機 Lume 執行為完成條件，缺口列於 I3，I1 維持原狀 |
+| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，H1 操作內容已在 VM 完成但依賴 UI3，硬體與效能後續驗收 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
 
