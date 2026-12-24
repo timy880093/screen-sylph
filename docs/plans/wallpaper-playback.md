@@ -32,7 +32,7 @@
 **主螢幕被完全遮住時暫停該台，另一台可見的桌布繼續播放**
 
 - [ ] 先驗證 AppKit 的 [視窗遮蔽通知](https://developer.apple.com/documentation/appkit/nswindow/didchangeocclusionstatenotification)與 occlusionState 在桌布層是否可靠。逐一比對部分遮蔽、完全遮蔽、半透明視窗、全螢幕、Spaces 與 Stage Manager。訊號不明時不因遮蔽而暫停
-  - 2026-12-25 在 Lume 客體的虛擬雙螢幕實測部分遮蔽、完全遮蔽、半透明、全螢幕、Spaces 與 Stage Manager，只有被不透明視窗完全遮住的那台暫停，移開後恢復。多數情境只讀螢幕 1，螢幕 2 的全螢幕與 Stage Manager 未測，也未在實體螢幕驗證，不勾選
+  - 2026-12-25 在 Lume 客體的虛擬雙螢幕實測部分遮蔽、完全遮蔽、半透明、全螢幕、Spaces 與 Stage Manager，只有被不透明視窗完全遮住的那台暫停，移開後恢復。多數情境只讀螢幕 1。同日補驗螢幕 2 的全螢幕、不透明遮蔽與 Stage Manager，兩台同時讀取皆符合，見[H1 補驗](../qa/lume-vm-acceptance.md#2026-12-25-h1-桌面整合補驗vm-模擬)。仍未在實體螢幕驗證，不勾選
 - [x] 每個 Wallpaper 只觀察自己的視窗，建立時讀取初始狀態，釋放時取消觀察。由 WallpaperController 統一判斷新建、重連、喚醒及顯示變動後的播放行為，不用單一全域狀態代表兩台螢幕
 - [x] 只在播放條件改變時呼叫 AVQueuePlayer 的 pause 或 play。遮蔽期間保留播放器與播放位置，不從頭載入。若快速切換引發反覆停播，先量測再決定是否延後暫停，恢復可見時立即重算
 
@@ -52,7 +52,7 @@
 
 - [x] 每項分開提交審查，沿用 Bundle ID、設定 key、螢幕識別與選片驗證。保留桌面滑鼠穿透，不加帳號、遙測、影片上傳或第三方依賴
 - [ ] 實作時依[測試規範](../../Tests/README.md)執行建置、Swift Testing 單元與媒體整合測試。由 QA 在隔離環境補驗換片、移除、暫停、重啟、拔插、睡眠喚醒、Spaces、Stage Manager 與結束後資源釋放
-  - Lume 客體已補驗換片、移除、暫停、重啟、模擬拔插、螢幕睡眠喚醒、Spaces、Stage Manager 與資源釋放（`footprint` 降幅），未測項目見上述雙螢幕驗收的「尚未驗收」，不勾選
+  - Lume 客體已補驗換片、移除、暫停、重啟、模擬拔插、螢幕睡眠喚醒、Spaces、Stage Manager（含兩種狀態往返與螢幕 2）與資源釋放（`footprint` 降幅），未測項目見[驗收紀錄](../qa/lume-vm-acceptance.md#尚未驗收)，不勾選
 - [ ] 記錄測試者、系統版本、硬體、測試影片、預期與實際結果及未測原因。缺設備或隔離環境列為阻擋，最新待合併版本的 build 與 integration 必須成功
 
 本次不含登入自啟、輪播、低耗電模式開關、跨螢幕同步或桌面小工具
