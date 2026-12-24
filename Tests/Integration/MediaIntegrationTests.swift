@@ -1071,13 +1071,17 @@ private func expectAdvancingFrames(_ wallpaper: Wallpaper) async throws {
 }
 
 @MainActor
-private func waitFor(_ description: String, timeout: TimeInterval = 10,
+private func waitFor(_ description: String, timeout: TimeInterval = 10, pumpsAppKitEvents: Bool = false,
                      _ condition: () -> Bool) async throws {
     let deadline = Date().addingTimeInterval(timeout)
     while !condition() {
         guard Date() < deadline else {
             Issue.record("逾時：\(description)")
             throw MediaFixture.FixtureError.timeout
+        }
+        // 測試程序沒有 NSApplication.run，視窗遮蔽狀態要處理事件才會更新
+        while pumpsAppKitEvents, let event = NSApp.nextEvent(matching: .any, until: nil, inMode: .default, dequeue: true) {
+            NSApp.sendEvent(event)
         }
         try await Task.sleep(nanoseconds: 10_000_000)
     }
@@ -1198,7 +1202,7 @@ struct PlaybackWindowIntegrationTests {
         defer { controller.stop() }
         controller.screensChanged()
         let wallpaper = try #require(controller.wallpaper(for: key))
-        try await waitFor("初次建立時已被完全遮住") {
+        try await waitFor("初次建立時已被完全遮住", pumpsAppKitEvents: true) {
             wallpaper.occlusion == .occluded && wallpaper.player.currentItem?.status == .readyToPlay
         }
         #expect(wallpaper.player.rate == 0)
@@ -1206,14 +1210,14 @@ struct PlaybackWindowIntegrationTests {
         var partialFrame = screen.frame
         partialFrame.size.width /= 2
         cover.setFrame(partialFrame, display: true)
-        try await waitFor("部分遮住時仍可見") { wallpaper.occlusion == .visible }
+        try await waitFor("部分遮住時仍可見", pumpsAppKitEvents: true) { wallpaper.occlusion == .visible }
         try await expectAdvancingFrames(wallpaper)
 
         cover.setFrame(screen.frame, display: true)
-        try await waitFor("完全遮住時暫停") { wallpaper.occlusion == .occluded && wallpaper.player.rate == 0 }
+        try await waitFor("完全遮住時暫停", pumpsAppKitEvents: true) { wallpaper.occlusion == .occluded && wallpaper.player.rate == 0 }
         let pausedTime = wallpaper.player.currentTime()
         cover.orderOut(nil)
-        try await waitFor("移開遮蔽視窗後立即重新判斷") { wallpaper.occlusion == .visible }
+        try await waitFor("移開遮蔽視窗後立即重新判斷", pumpsAppKitEvents: true) { wallpaper.occlusion == .visible }
         try await expectAdvancingFrames(wallpaper)
         #expect(wallpaper.player.currentTime() > pausedTime)
         #expect(controller.wallpaper(for: key) === wallpaper)

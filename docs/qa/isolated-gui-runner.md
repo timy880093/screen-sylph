@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，客體設定與 GUI 產品流程仍待驗收，P3／UI3 仍為未完成
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見下節），P3 的基線與 runner 部分、UI3 仍為未完成
 依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -76,3 +76,13 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 - 未驗收：任何 GUI 執行、實際權限提示、UI job／互斥效果、中斷清理／還原與三次穩定性；沒有操作宿主桌面或建立隔離標記
 
 環境交接後需補上資產／基線 ID、管理者、版本、runner 標籤、互斥配置、執行結果附件與未測原因，再由主整合者更新共同計畫；不要僅因本文件合併勾選 P3／UI3
+
+## 本機 Lume 執行方式與紀錄（2026-12-24）
+
+公開 repository 不註冊 self-hosted runner，GUI 測試改由維護者在客體內手動執行；GitHub 手動 workflow 因此未觸發
+1. 在宿主機建好 commit，將 git bundle 經 SSH 傳進客體並 clone，核對客體 `git rev-parse HEAD` 與要宣稱的 commit 相同
+2. 正常結束客體正在執行的 Dev 版，確認程序已退出且沒有 `/tmp/ScreenSylph-GUI-tests.lock`
+3. 客體 SSH 無法提供 GUI session，改由客體 Terminal 開啟 `.command`，內容為設定 `DEVELOPER_DIR` 後執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，輸出寫到客體檔案再取回
+4. 每輪獨立執行、每輪看 `EXIT` 與結果檢查，首次失敗保留後才修正；結束後結束 Terminal，清除 `ScreenSylphTests.*` 的空 defaults 檔，重新開啟 Dev 版
+環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3；`/bin/hostname` 大小寫與標記不同曾使 preflight 誤擋，已修正為不分大小寫。三輪結果、案例數與耗時見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
+未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗；基線建立／還原紀錄與強制中斷後清理仍未驗收
