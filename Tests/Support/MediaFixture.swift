@@ -52,6 +52,13 @@ final class MediaFixture {
         return url
     }
 
+    // 固定檔名只在本例的 UUID 目錄內，UI 以檔名核對可見結果
+    func named(_ name: String, from url: URL) throws -> URL {
+        let target = directory.appendingPathComponent(name)
+        try FileManager.default.moveItem(at: url, to: target)
+        return target
+    }
+
     func video(width: Int = 64, height: Int = 48, frameCount: Int = 15) async throws -> URL {
         let url = directory.appendingPathComponent("\(UUID()).mp4")
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)

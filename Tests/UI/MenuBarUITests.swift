@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 
 @MainActor
@@ -15,7 +16,7 @@ final class MenuBarUITests: XCTestCase {
             let data = try Data(contentsOf: marker)
             let config = try JSONDecoder().decode(Environment.self, from: data)
             guard ["macos-vm", "dedicated-mac"].contains(config.kind),
-                  config.hostname == ProcessInfo.processInfo.hostName,
+                  config.hostname.caseInsensitiveCompare(Self.localHostName) == .orderedSame,
                   ProcessInfo.processInfo.environment["SCREENSYLPH_UI_TESTS"] == "1" else {
                 throw EnvironmentError.notIsolated
             }
@@ -59,21 +60,21 @@ final class MenuBarUITests: XCTestCase {
     }
 
     func testEmptyMenuAndQuit() {
-        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        let status = app.statusItems["ScreenSylph"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         status.click()
-        let choose = app.menuItems["選擇 MP4…"].firstMatch
+        let choose = app.menuItems["chooseVideo:"]
         XCTAssertTrue(choose.waitForExistence(timeout: 5))
         XCTAssertTrue(choose.isEnabled)
-        XCTAssertFalse(app.menuItems["完整顯示（不裁切）"].firstMatch.isEnabled)
-        let remove = app.menuItems["移除動態桌布"].firstMatch
+        XCTAssertFalse(app.menuItems["toggleFit:"].isEnabled)
+        let remove = app.menuItems["clearVideo:"]
         XCTAssertFalse(remove.isEnabled)
         app.menuItems["結束 ScreenSylph"].click()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
     }
 
     func testSettingsKeyboardShortcuts() {
-        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        let status = app.statusItems["ScreenSylph"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         let window = app.windows["ScreenSylph 設定"]
         let pause = window.buttons["settings.pause"]
@@ -95,7 +96,7 @@ final class MenuBarUITests: XCTestCase {
     }
 
     func testSettingsWindowAndSharedPauseState() {
-        let status = app.menuBars.menuBarItems["ScreenSylph"]
+        let status = app.statusItems["ScreenSylph"]
         XCTAssertTrue(status.waitForExistence(timeout: 5))
         status.click()
         app.menuItems["設定…"].click()
@@ -122,6 +123,99 @@ final class MenuBarUITests: XCTestCase {
         waitForExpectations(timeout: 5)
         status.click()
         XCTAssertTrue(app.menuItems["暫停全部播放"].exists)
+    }
+
+    // MARK: UI1 可行性：選單、原生選檔、有效與無效素材
+
+    func testMenuListsDisplays() {
+        openMenu()
+        let header = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "螢幕 1")).firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        XCTAssertTrue(chooseItem.exists)
+        XCTAssertTrue(chooseItem.title.hasPrefix("選擇 MP4…"))
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func testOpenPanelCancelKeepsEmptySettings() {
+        let panel = openChoosePanel()
+        panel.buttons["CancelButton"].click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+        openMenu()
+        XCTAssertTrue(chooseItem.waitForExistence(timeout: 5))
+        XCTAssertTrue(chooseItem.title.hasPrefix("選擇 MP4…"))
+        XCTAssertFalse(app.menuItems["clearVideo:"].isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func testValidVideoSelectionSucceeds() async throws {
+        let fixture = try MediaFixture()
+        let valid = try fixture.named("valid-fixture.mp4", from: await fixture.video())
+        try choose(valid)
+        assertSelected("valid-fixture.mp4")
+    }
+
+    func testInvalidFileShowsErrorAndKeepsPreviousVideo() async throws {
+        let fixture = try MediaFixture()
+        let valid = try fixture.named("valid-fixture.mp4", from: await fixture.video())
+        let invalid = fixture.directory.appendingPathComponent("invalid-fixture.mp4")
+        try Data("not an mp4".utf8).write(to: invalid)
+        try choose(valid)
+        assertSelected("valid-fixture.mp4")
+        try choose(invalid)
+        let message = app.staticTexts["無法使用這支影片"]
+        XCTAssertTrue(message.waitForExistence(timeout: 10), app.debugDescription)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(message.waitForNonExistence(timeout: 5))
+        assertSelected("valid-fixture.mp4")
+    }
+
+    private var status: XCUIElement { app.statusItems["ScreenSylph"] }
+    private var chooseItem: XCUIElement { app.menuItems["chooseVideo:"] }
+
+    private func openMenu() {
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        status.click()
+    }
+
+    private func openChoosePanel() -> XCUIElement {
+        openMenu()
+        XCTAssertTrue(chooseItem.waitForExistence(timeout: 5))
+        chooseItem.click()
+        let panel = app.dialogs["open-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), app.debugDescription)
+        return panel
+    }
+
+    // 以「前往檔案夾」輸入完整路徑，不依賴面板目前位置或檔案列表順序
+    private func choose(_ url: URL) throws {
+        let panel = openChoosePanel()
+        panel.typeKey("g", modifierFlags: [.command, .shift])
+        let field = panel.textFields["PathTextField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+        field.typeText(url.path)
+        field.typeKey(.return, modifierFlags: [])
+        let open = panel.buttons["OKButton"]
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: open)
+        waitForExpectations(timeout: 5)
+        open.click()
+        XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
+    }
+
+    // 選單的選片項目標題含副標題：成功後為「更換影片…」並列出固定檔名，移除項目可用
+    private func assertSelected(_ name: String) {
+        openMenu()
+        let predicate = NSPredicate(format: "title BEGINSWITH %@ AND title CONTAINS %@", "更換影片…", name)
+        expectation(for: predicate, evaluatedWith: chooseItem)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(app.menuItems["clearVideo:"].isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    // ProcessInfo.hostName 會做網路反查，客體內實測卡約 35 秒並吃掉測試時限；gethostname 與 /bin/hostname 同源。主機名稱不分大小寫
+    private static var localHostName: String {
+        var buffer = [CChar](repeating: 0, count: 256)
+        gethostname(&buffer, buffer.count)
+        return String(cString: buffer)
     }
 
     private struct Environment: Decodable { let kind: String; let hostname: String }
