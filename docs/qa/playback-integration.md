@@ -8,7 +8,7 @@
 |---|---|---|
 | Integration | AVFoundation 橫／直式 H.264、解碼、音軌 MP4、純音訊拒絕、遺失與損壞素材、設定保存；兩個 `selectVideo` 真實先後呼叫，在第一個驗證暫停後完成第二個，分測過期成功與失敗 | 無視窗，使用不存在的顯示器 key 或注入模擬螢幕，不啟動 AppDelegate |
 | Integration | 重建控制器、喚醒與螢幕重接、原路徑重試及取消、逐台遮蔽與暫停優先順序，透過 AVPlayerItemVideoOutput 檢查解碼影格 | 模擬螢幕與事件，使用真實 AVFoundation 播放器，不驗證系統通知 |
-| IntegrationGUI | `selectVideo` 建立正式 Wallpaper；首次選片、換片及移除後再選時檢查視窗層級、跨 Spaces 行為、忽略滑鼠及不取得焦點的屬性，不替代 Finder 操作驗收；readyToPlay、至少兩次 looper 循環、靜音、暫停／繼續、暫停中換片、fit、無效選片保留設定與原播放器；換片／移除／stop 後視窗不可見、queue 清空、weak wallpaper/player/window 釋放，以及不透明視窗部分與完全遮蔽時的播放狀態 | 僅 Lume macOS VM，尚未實際執行 |
+| IntegrationGUI | `selectVideo` 建立正式 Wallpaper；首次選片、換片及移除後再選時檢查視窗層級、跨 Spaces 行為、忽略滑鼠及不取得焦點的屬性，不替代 Finder 操作驗收；readyToPlay、至少兩次 looper 循環、靜音、暫停／繼續、暫停中換片、fit、無效選片保留設定與原播放器；換片／移除／stop 後視窗不可見、queue 清空、weak wallpaper/player/window 釋放，以及不透明視窗部分與完全遮蔽時的播放狀態 | 僅 Lume macOS VM；2026-12-24 已實跑，見下方 |
 
 素材每例在 UUID 暫存目錄重建：15 fps、預設 15 幀，播放進度案例加長至 60 或 90 幀，64×48 或 48×64 H.264；音訊為一秒 8 kHz 單聲道 16-bit PCM 方波，AVMutableComposition 匯出音軌 MP4；不提交影片
 音軌數量、無影像軌與正式驗證皆有斷言，內容生成方式保存在 `MediaFixture`，失敗 `.xcresult` 保留測試位置與逾時原因
@@ -43,8 +43,29 @@ workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查�
 - 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面
 - [PR #14](https://github.com/timy880093/screen-sylph/pull/14)，程式提交 `6395ff4` 的 [CI integration job](https://github.com/timy880093/screen-sylph/actions/runs/46413520254/job/141830461792) 通過：三次各 6 個測試（含成功／失敗兩組及 remove／stop／disconnect 三組參數），耗時 3.293／2.320／2.494 秒；GUI `build-for-testing` 通過，附件 `integration-results` 含三份獨立 `.xcresult`
 - 本機 `zsh scripts/test` 與 `gui-preflight-test.py` 三組自我測試通過；上述三次穩定性只適用無視窗集合
-- I1 媒體與可控競態已實作；I2 GUI 案例、I3 手動 workflow 已實作但未驗收；三次無視窗結果不得冒充三次 GUI 穩定性
-- 仍需已登入且有權限的 Lume macOS VM，實際驗證測試 runtime、播放器與視窗釋放、中斷清理、GUI 三次穩定性
+- I1 媒體與可控競態已實作；I2 GUI 案例已於 Lume 客體驗收（見下節），I3 手動 workflow 因無 runner 未觸發；三次無視窗結果不得冒充三次 GUI 穩定性
+- 中斷清理（強制終止程序後的殘留鎖與素材）仍未驗收
 - 未測：重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作；需 Lume macOS VM，測試中的 window 屬性斷言不能代替桌面操作
 
 共同 ROADMAP 與測試計畫由整合 PR16 更新；保留正式 Bundle ID、設定 keys 與顯示器識別
+
+## Lume 客體實跑（2026-12-24）
+
+環境：Lume `macOS-QA`，macOS 27.3（26C62）arm64，4 CPU／8 GB，使用者已登入桌面；Xcode 26.3（17C529），發布基準 26.2，差異未驗是否影響結果。主機名稱標記已由管理者建立。每輪由客體 Terminal 執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，執行前已結束客體的 Dev 版，測完還原
+素材為測試自行生成的合成影片，證據保存於不提交的 `build/`，不含私人影片
+
+| 輪次 | commit | 結果 | 案例 | 整支腳本耗時 |
+|---|---|---|---|---|
+| 首次 | `3c52cc3` | 失敗：preflight 擋下，未進入測試 | 0 | 約 1 秒 |
+| 第 2 次 | `b65df6e` | 失敗：`opaqueWindowPausesWallpaperOnlyWhileFullyCovered` 逾時 | 2 例中 1 例失敗 | 47 秒（含首次建置） |
+| 成功 1 | `4335bce` | Passed，結果檢查通過 | 2／2 | 31 秒（含首次建置），測試 3.9 秒 |
+| 成功 2 | `4335bce` | Passed | 2／2 | 17 秒，測試 4.1 秒 |
+| 成功 3 | `4335bce` | Passed | 2／2 | 16 秒，測試 4.0 秒 |
+
+兩次失敗保留未覆蓋，修正後才開始計三輪。三輪均產生獨立 `.xcresult`，`check-test-results.py` 回報必要 suite `PlaybackWindowIntegrationTests` 通過。三輪後的文件提交只改文件，不含可執行差異
+
+首次失敗根因：客體 `/bin/hostname` 回傳 `QAdexunijiqi.local`，標記與測試用的 `ProcessInfo.hostName` 為小寫，preflight 以區分大小寫比對，使客體永遠無法通過。改為不分大小寫（測試本身仍嚴格比對 `ProcessInfo`）並補自測
+第 2 次失敗根因為產品問題：macOS 27 的 `NSWindow.occlusionState` 在完全遮蔽時是未公開的 `0x2000`，部分可見是 `0x2002`，而 `Wallpaper.refreshOcclusion` 以 `isEmpty` 判斷遮蔽，因此永遠是 unknown。改依文件以是否含 `.visible` 判斷。影響範圍：`--enable-wallpaper-occlusion-pausing` 預設關閉，此前開啟也不會因遮蔽暫停。另外測試程序沒有 `NSApplication.run`，視窗遮蔽狀態要處理事件才更新，遮蔽案例的等待改為同時處理 AppKit 事件
+
+未驗：macOS 15 與 Xcode 26.2 組合、`0x2000` 在較舊 macOS 的行為、重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作、強制中斷後的清理、`UI` 套件（Automation Mode 在客體停用，待使用者在 VM 內授權）、GitHub 手動 workflow（未註冊 runner，公開 repo 不使用 self-hosted）
+客體測試後清除了 `ScreenSylphTests.*` 的空 defaults 檔，沒有留下素材目錄或鎖
