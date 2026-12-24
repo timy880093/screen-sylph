@@ -9,7 +9,7 @@
   "defaultOptions": {
     "testTimeoutsEnabled": true,
     "defaultTestExecutionTimeAllowance": 30,
-    "maximumTestExecutionTimeAllowance": 60,
+    "maximumTestExecutionTimeAllowance": 120,
     "environmentVariableEntries": [
       {
         "key": "SCREENSYLPH_UI_TESTS",

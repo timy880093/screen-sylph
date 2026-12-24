@@ -155,6 +155,8 @@ final class MenuBarUITests: XCTestCase {
     }
 
     func testInvalidFileShowsErrorAndKeepsPreviousVideo() async throws {
+        // 兩次原生選檔各約 30 秒：選單與面板每次互動 XCUITest 都等約 5 秒閒置，不是流程卡住
+        executionTimeAllowance = 120
         let fixture = try MediaFixture()
         let valid = try fixture.named("valid-fixture.mp4", from: await fixture.video())
         let invalid = fixture.directory.appendingPathComponent("invalid-fixture.mp4")
