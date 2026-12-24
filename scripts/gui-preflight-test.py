@@ -21,9 +21,14 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(self.check(), [])
         self.assertEqual(self.check(marker={'kind': 'dedicated-mac', 'hostname': 'guest'}), [])
 
+    def test_hostname_case_is_ignored(self):
+        self.assertEqual(self.check(hostname='Guest'), [])
+        self.assertEqual(self.check(marker={'kind': 'macos-vm', 'hostname': 'GUEST'}), [])
+
     def test_missing_malformed_or_wrong_marker(self):
         for marker in (None, [], 'guest', {}, {'kind': 'host', 'hostname': 'guest'},
-                       {'kind': 'macos-vm', 'hostname': 'other'}):
+                       {'kind': 'macos-vm', 'hostname': 'other'},
+                       {'kind': 'macos-vm', 'hostname': None}, {'kind': 'macos-vm', 'hostname': 7}):
             with self.subTest(marker=marker):
                 self.assertTrue(self.check(marker=marker))
 

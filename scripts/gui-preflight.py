@@ -19,7 +19,9 @@ def problems(system, marker, hostname, uid, console_uid, xcode, entrypoint):
         errors.append('需要 macOS')
     if not isinstance(marker, dict) or marker.get('kind') not in ('macos-vm', 'dedicated-mac'):
         errors.append('缺少有效的 VM／專用 Mac 管理者標記')
-    if not isinstance(marker, dict) or marker.get('hostname') != hostname or not hostname:
+    # 主機名稱不分大小寫；VM 內 /bin/hostname 可能保留大寫，ProcessInfo 則為小寫
+    marked = marker.get('hostname') if isinstance(marker, dict) else None
+    if not isinstance(marked, str) or not hostname or marked.casefold() != hostname.casefold():
         errors.append('標記 hostname 與本機不符或無法讀取')
     if uid == 0 or console_uid != uid:
         errors.append('需以目前 console 登入使用者執行，不能使用 root')
