@@ -144,7 +144,7 @@ P2 與 U1 若同時執行，先分清 App 啟動／設定與 Xcode 專案檔的�
 
 每個 task 的交付記錄至少包含：owner、PR、執行命令、OS／Xcode、結果附件、未測／阻擋原因
 checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代，硬體缺席不算通過
-產品碼或建置修改仍須 `zsh build.sh`、對應測試與最新 CI `build`／`integration` 通過；文件修改執行 `git diff --check`
+產品碼或建置修改仍須 `zsh build.sh`、對應測試與最新 `static`／`scripts/verify-local` 通過；文件修改執行 `git diff --check`
 
 本計畫將 ROADMAP 第 3 階段的測試機制提前分批導入，以支援第 1 階段驗收；Swift 6 遷移、設定介面與 MVVM 決策不綁在測試任務內
 

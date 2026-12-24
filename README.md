@@ -90,5 +90,5 @@ open ./ScreenSylph.app --args --enable-wallpaper-occlusion-pausing
 ## 自動測試
 
 完整 Xcode 的開發快速檢查：`zsh build.sh && zsh scripts/test && zsh scripts/test-xcode Unit && zsh scripts/test-xcode Integration`，不操作桌面；CLT 僅能執行前兩項
-Xcode 的 `ScreenSylph` scheme 按 ⌘U 只跑 Unit，不能當完整測試；PR 合併需確認 `build` 與 `integration` 皆成功
+Xcode 的 `ScreenSylph` scheme 按 ⌘U 只跑 Unit，不能當完整測試；PR 合併需確認 GitHub `static` 與本機 `zsh scripts/verify-local` 皆成功
 工具鏈、CI 必跑項目、非 CI 驗收的時機／負責人／指令與目前強制門檻缺口，統一見 [測試規範](Tests/README.md)
