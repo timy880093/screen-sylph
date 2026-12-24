@@ -66,14 +66,8 @@ final class Wallpaper {
             setOcclusion(.unknown)
             return
         }
-        let state = window.occlusionState
-        if state.contains(.visible) {
-            setOcclusion(.visible)
-        } else if state.isEmpty {
-            setOcclusion(.occluded)
-        } else {
-            setOcclusion(.unknown)
-        }
+        // 依 AppKit 文件，缺少 .visible 即完全被遮；macOS 27 會在遮蔽時額外帶未公開的 0x2000，不能用 isEmpty 判斷
+        setOcclusion(window.occlusionState.contains(.visible) ? .visible : .occluded)
     }
 
     func setOcclusion(_ value: Occlusion) {
