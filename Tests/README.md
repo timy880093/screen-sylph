@@ -82,18 +82,18 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 | 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
 |---|---|---|---|
 | 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在Lume 客體 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
-| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在 Lume 客體 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻 |
+| 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在 Lume 客體 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻，2026-12-24 已在 Lume 客體達成，見[紀錄](../docs/qa/playback-integration.md#lume-客體實跑2026-12-24) |
 | 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA，限 Lume 客體 | 無可取代實機的單一指令；按[測試計畫 H1／H2](../docs/plans/testing-adoption.md)操作拔插、睡眠、Spaces、Stage Manager、滑鼠穿透，記錄設備與結果 |
 | 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，涉及畫面僅限 Lume，實機基準待驗 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
 | 正式簽章、公證、安裝／更新／回復 | 每個正式發布候選產物 | 發布負責人＋QA | `zsh scripts/release-preflight` 只查前置；正式命令與憑證要求依[發布操作](../docs/RELEASE.md)，最後下載產物再測 Gatekeeper 與相容矩陣 |
 
 隔離環境與權限需先由管理者依[runner 指南](../docs/qa/isolated-gui-runner.md)確認；測試標記不是授權、不代表真正隔離，不得為試跑在工作 Mac 建立標記
-Lume 客體內的 runner 已部署且 commit 已審查後，維護者可手動執行 `gh workflow run playback-gui.yml --ref <已審查且不再改動的分支或標籤>`，核對該 run 的 head SHA；此 workflow 只跑播放器三輪，不跑 UI suite；UI 使用獨立 `ui-gui.yml`，逐輪執行、SHA 核對與 artifact 契約見 [runner 指南](../docs/qa/isolated-gui-runner.md#手動-ui-job-操作契約)
+公開 repo 不註冊 self-hosted runner，GUI 測試由維護者在 Lume 客體內手動執行，步驟見 [runner 指南](../docs/qa/isolated-gui-runner.md#本機-lume-執行方式與紀錄2026-12-24)；`playback-gui.yml` 與 `ui-gui.yml` 因此未觸發，只在日後部署 runner 時使用，契約見同文件的[手動 UI job](../docs/qa/isolated-gui-runner.md#手動-ui-job-操作契約)
 GUI 目前不得對未受信任 PR 自動執行；未來排程必須另行部署、指定負責人與失敗處理，不能將建議排程寫成已存在
 
 ## 規範與自動強制的落差
 
-main 的 required check 應為 `static`，綁定 GitHub Actions（app_id `15368`），管理員同樣受保護。2026-12-24 前要求的 `build` 與 `integration` 已移出 GitHub，保護設定需同步替換，否則 PR 會一直等待不存在的檢查
+main 的 required check 為 `static`，綁定 GitHub Actions（app_id `15368`），管理員同樣受保護。2026-12-24 前要求的 `build` 與 `integration` 已移出 GitHub，2026-12-25 以下列查核命令讀回，required checks 僅剩 `static`
 平台無法強制 `verify-local` 與 Lume 驗收，合併前由維護者核對 PR 記錄的 commit 與最新 head 相同；目標分支更新後的重驗責任仍依上方規範。舊設定的變更證據見[測試導入計畫 C2](../docs/plans/testing-adoption.md#定案後收尾順序)
 查核命令：`gh api repos/timy880093/screen-sylph/branches/main/protection/required_status_checks`
 
@@ -125,7 +125,7 @@ Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭�
 
 ## 隔離環境的 UI 測試
 
-UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行；NSOpenPanel 可行性與完整流程仍未驗收
+UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行：客體的 Automation Mode 待使用者授權，XCUITest 從未實跑；NSOpenPanel 可行性與完整流程仍未驗收
 `verify-local` 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
 環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight

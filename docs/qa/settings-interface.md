@@ -15,7 +15,7 @@
 - 預覽函式在取消後拒絕回傳影格，生成結束時取消 generator；生成中測試及未驗收邊界見下節，畫面 publication 仍屬 UI2
 - 新增 UI 案例：設定入口、空白卡片、設定／選單共用暫停、單視窗重開；只供已驗證隔離環境執行
 - 共用暫停 smoke 補上由選單繼續後，設定按鈕與重新開啟的選單同步恢復；只測可見接線，不證明實際播放，仍未在隔離環境執行
-- 完整 Xcode Unit／Integration、Debug／Release 與 UI build-for-testing 由 PR CI 執行，本機未安裝完整 Xcode
+- 完整 Xcode Unit／Integration、Debug／Release 與 UI build-for-testing 由本機 `zsh scripts/verify-local` 執行；GitHub 只跑 Linux `static`
 
 ## 設定快捷鍵複驗
 
@@ -27,7 +27,7 @@
 
 ## 未驗收
 
-一般操作進度見[本機 Dev 複驗](local-functional-test.md)，完整條件如下。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
+下表是完整驗收條件，並非全部未做：單螢幕的設定視窗、選片、控制與重啟、鍵盤、VoiceOver 標籤、深淺色，已在 Lume VM 手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；一般操作進度另見[本機 Dev 複驗](local-functional-test.md)。仍缺的是 UI 自動測試（Automation Mode 待授權）、檢查中移除／斷線、VoiceOver 實際語音、實體鍵盤與實體螢幕。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
 
 | 情境 | 驗收條件 |
 |---|---|

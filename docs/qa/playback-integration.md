@@ -24,13 +24,13 @@ SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui
 ```
 
 整合 PR16 的預設 Integration plan 明確選取 `MediaIntegrationTests` 與 `VideoPreviewTests`；GUI plan 只選 `PlaybackWindowIntegrationTests`，共用無宿主 target，`scripts/verify-local` 僅編譯 GUI
-最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；是否足以實際完成循環與視窗釋放仍待隔離環境執行，編譯不算證明
+最小 AppKit runtime 為測試程序內的 `NSApplication.shared`，不啟動正式 AppDelegate；2026-12-24 已在 Lume 客體實跑三輪，足以完成循環與視窗釋放（見[下方](#lume-客體實跑2026-12-24)），編譯本身不算證明
 GUI 腳本先跑既有唯讀 preflight，測試本身再查環境與既有 hostname 標記，失敗不 skip；不得在工作 Mac 建標記或執行 GUI suite
 UI 與 playback 的測試入口透過 `GUIExclusiveAccess` 共用 `/tmp/ScreenSylph-GUI-tests.lock` 原子目錄鎖，建立 GUI 前取得，清理本例 GUI 後釋放；直接 Xcode Test 與不同 DerivedData 同樣受限，腳本不另持鎖
 無 GUI 自我測試 `zsh scripts/test-gui-lock` 使用 UUID 暫存路徑，驗證兩方向跨程序競爭、拒絕不移除原鎖及正常／拋錯釋放，Swift 6 編譯通過；強制中斷殘留鎖需人工確認沒有程序後清理，不自動搶鎖，真實 GUI 與中斷清理仍未驗收
 隔離部署與人工驗收遵循 [runner 交接](isolated-gui-runner.md)，同一 GUI 環境只部署一個 runner service
 
-`isolated-playback` workflow 僅 `workflow_dispatch`，管理者先審核所選分支 commit，才在 `screensylph-isolated-gui` 專用 runner 執行；不自動執行 PR
+`playback-gui.yml` 僅 `workflow_dispatch`，設計上由管理者先審核所選分支 commit，才在 `screensylph-isolated-gui` 專用 runner 執行；不自動執行 PR。公開 repo 依決策不註冊 self-hosted runner，此 workflow 未觸發，實跑改在本機 Lume 客體手動執行（[操作紀錄](isolated-gui-runner.md#本機-lume-執行方式與紀錄2026-12-24)）
 所有 GUI workflows 共用 concurrency group `screensylph-isolated-gui` 並不取消執行中的工作；每次測試產生獨立 `.xcresult`，三次是穩定性門檻而非失敗重試，第一次失敗即停止
 workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查，要求整體 Passed、無零案例／skip／fail，且 `PlaybackWindowIntegrationTests` 有成功執行的案例
 每輪保存同名 `.log`（commit、preflight 環境資訊與命令診斷）及 `-fixture.swift`（合成素材生成規格）；xcodebuild 成功後再保存 `-summary.json`／`-tests.json`。啟動前失敗可能沒有 `.xcresult`，以日誌記錄原因，不視為通過
@@ -38,14 +38,14 @@ workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查�
 ## 證據與未完成
 
 - I3 結果門檻補強：`python3 scripts/test-gates-test.py` 在暫存副本替換外部命令，驗證 GUI suite 缺漏／取消被拒絕、preflight／建置失敗與逾時退出碼不被日誌管線掩蓋，並核對成功結果附件；不建立隔離標記、不執行 GUI，不能證明真實中斷清理
-- I2 斷言補強：換片前才擷取非空 currentItem 的弱參照，避免將循環自然離隊當成換片釋放；stop 前等待重選的播放器 ready 且播放時間進展，確認清理涵蓋已開始播放的資源。兩項仍需隔離 GUI 實跑，I2 維持未驗收
+- I2 斷言補強：換片前才擷取非空 currentItem 的弱參照，避免將循環自然離隊當成換片釋放；stop 前等待重選的播放器 ready 且播放時間進展，確認清理涵蓋已開始播放的資源。兩項已隨 2026-12-24 的 Lume 三輪實跑驗收，I2 已勾選
 - 本機 macOS 15.7.4，只有 CLT；`zsh build.sh` native development 通過，`git diff --check` 與腳本語法通過
 - 本機 `test-xcode Integration` 因完整 Xcode 缺席回傳 2；GUI 入口 preflight 因標記及完整 Xcode 缺席回傳 2，未建立標記或操作桌面
 - [PR #14](https://github.com/timy880093/screen-sylph/pull/14)，程式提交 `6395ff4` 的 [CI integration job](https://github.com/timy880093/screen-sylph/actions/runs/46413520254/job/141830461792) 通過：三次各 6 個測試（含成功／失敗兩組及 remove／stop／disconnect 三組參數），耗時 3.293／2.320／2.494 秒；GUI `build-for-testing` 通過，附件 `integration-results` 含三份獨立 `.xcresult`
 - 本機 `zsh scripts/test` 與 `gui-preflight-test.py` 三組自我測試通過；上述三次穩定性只適用無視窗集合
-- I1 媒體與可控競態已實作；I2 GUI 案例已於 Lume 客體驗收（見下節），I3 手動 workflow 因無 runner 未觸發；三次無視窗結果不得冒充三次 GUI 穩定性
+- I1 媒體與可控競態已實作；I2 GUI 案例已於 Lume 客體驗收（見下節），I3 手動 workflow 因無 runner 未觸發，完成條件與缺口見[導入計畫 I3](../plans/testing-adoption.md#階段-2整合測試真實解碼與生命週期)；三次無視窗結果不得冒充三次 GUI 穩定性
 - 中斷清理（強制終止程序後的殘留鎖與素材）仍未驗收
-- 未測：重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作；需 Lume macOS VM，測試中的 window 屬性斷言不能代替桌面操作
+- 重啟、拔插（虛擬螢幕模擬）、螢幕睡眠喚醒、Spaces、Stage Manager 與滑鼠穿透的桌面操作，已另在 Lume 客體手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；測試中的 window 屬性斷言不能代替桌面操作，實體拔插與整機睡眠仍待驗
 
 共同 ROADMAP 與測試計畫由整合 PR16 更新；保留正式 Bundle ID、設定 keys 與顯示器識別
 
@@ -67,5 +67,5 @@ workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查�
 首次失敗根因：客體 `/bin/hostname` 回傳 `QAdexunijiqi.local`，標記與測試用的 `ProcessInfo.hostName` 為小寫，preflight 以區分大小寫比對，使客體永遠無法通過。改為不分大小寫（測試本身仍嚴格比對 `ProcessInfo`）並補自測
 第 2 次失敗根因為產品問題：macOS 27 的 `NSWindow.occlusionState` 在完全遮蔽時是未公開的 `0x2000`，部分可見是 `0x2002`，而 `Wallpaper.refreshOcclusion` 以 `isEmpty` 判斷遮蔽，因此永遠是 unknown。改依文件以是否含 `.visible` 判斷。影響範圍：`--enable-wallpaper-occlusion-pausing` 預設關閉，此前開啟也不會因遮蔽暫停。另外測試程序沒有 `NSApplication.run`，視窗遮蔽狀態要處理事件才更新，遮蔽案例的等待改為同時處理 AppKit 事件
 
-未驗：macOS 15 與 Xcode 26.2 組合、`0x2000` 在較舊 macOS 的行為、重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透實際操作、強制中斷後的清理、`UI` 套件（Automation Mode 在客體停用，待使用者在 VM 內授權）、GitHub 手動 workflow（未註冊 runner，公開 repo 不使用 self-hosted）
+未驗：macOS 15 與 Xcode 26.2 組合、`0x2000` 在較舊 macOS 的行為、強制中斷後的清理（重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透的桌面操作，其後已手動驗收，見[驗收紀錄](lume-vm-acceptance.md)）、`UI` 套件（Automation Mode 在客體停用，待使用者在 VM 內授權）、GitHub 手動 workflow（未註冊 runner，公開 repo 不使用 self-hosted）
 客體測試後清除了 `ScreenSylphTests.*` 的空 defaults 檔，沒有留下素材目錄或鎖

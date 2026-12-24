@@ -4,40 +4,41 @@
 
 | 階段 | 工作 | 驗收條件 |
 |---|---|---|
-| 0. 公開發布 | [發布計畫與驗收](docs/RELEASE.md)：Universal App、簡單 DMG、簽章與公證 | 靜態與本機檢查通過，最終下載產物通過支援環境的安裝、播放、視窗及設定保留驗收 |
-| 1. 專案結構（實作完成，待實機驗收） | Xcode App 專案與責任拆分已完成，保留命令列建置 | 兩種入口可編譯啟動，既有功能與設定保留；實機驗收見下方 |
-| 2. 設定介面（實作完成，待 GUI 驗收） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
-| 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源 | 換片、重啟、螢幕拔插、睡眠喚醒、Spaces 與 Stage Manager 通過實機驗收；雙螢幕播放與暫停有 CPU、記憶體及耗電基準，無持續資源累積 |
+| 0. 公開發布 | [發布計畫與驗收](docs/RELEASE.md)：Universal App、簡單 DMG、簽章與公證。決定先自用，暫不付費取得 Developer ID 與公證 | 靜態與本機檢查通過，最終下載產物通過支援環境的安裝、播放、視窗及設定保留驗收 |
+| 1. 專案結構（實作完成，Lume VM 手動驗收已做，實體硬體待驗） | Xcode App 專案與責任拆分已完成，保留命令列建置 | 兩種入口可編譯啟動，既有功能與設定保留；剩餘驗收見下方 |
+| 2. 設定介面（實作完成，Lume VM 手動驗收已做，自動化 UI 待驗） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
+| 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源 | 播放器 GUI 三輪、雙螢幕模擬與桌面整合已在 Lume VM 驗收；實體螢幕拔插與電源、雙螢幕 CPU、記憶體及耗電基準仍待驗，無持續資源累積 |
 
 ## 下一輪驗收順序
 
-以主線 `399a2ec` 為盤點基準。下列功能已合併，逐項記錄可重現的結果，未通過時保留失敗步驟與版本
+以主線 `0a9201f` 為盤點基準。單螢幕、鍵盤與 VoiceOver、縮圖取消資源量測、播放器 GUI 三輪，以及虛擬雙螢幕、模擬拔插、遮蔽、螢幕睡眠、Spaces、Stage Manager 與滑鼠穿透的手動驗收，已在 Lume VM 完成，紀錄見[驗收紀錄](docs/qa/lume-vm-acceptance.md)與[播放整合測試](docs/qa/playback-integration.md)。這些結果是 VM 模擬，不替代實機
 
-第 1 至 4 項的單螢幕手動驗收已於 2026-12-24 在 Lume VM 執行，結果與剩餘缺口見[驗收紀錄](docs/qa/lume-vm-acceptance.md)。缺口補齊前各項仍保留
+以下是仍未完成的項目，未通過時保留失敗步驟與版本
 
-| 順序 | 待驗項目 | 通過條件 |
+| 項目 | 阻擋原因 | 誰能解除 |
 |---|---|---|
-| 1 | Lume 畫面測試環境 | 確認客體可存取待測 Dev 版及指定素材。自動化另依 [runner 指南](docs/qa/isolated-gui-runner.md) 驗證工具鏈、權限與互斥，手動結果分開記錄 |
-| 2 | 設定、選單與來源恢復 | 在客體確認開啟設定、選片、暫停及重啟。缺檔時保留原路徑，恢復後「重試原影片」只影響該螢幕。登入啟動切換結果與系統狀態一致 |
-| 3 | 輪播、情境與每日切換 | 確認多選、到點換片、下一支及停止。重啟後輪播清單不保留，具名情境與每日規則仍在。未啟用排程時保留最後影片，已啟用時套用當前時段。驗證失敗保留原配置，手動選片到下個時段才切換，移除的桌布不被排程加回 |
-| 4 | 桌面與播放穩定性 | 在客體核對 Finder 點擊與拖曳、Spaces、Stage Manager 及長時間播放。縮圖取消後的底層解碼器停止與資源釋放仍需獨立量測，詳見[證據邊界](docs/qa/settings-interface.md#生成中取消的證據邊界) |
-| 5 | 發布候選版 | 依[發布計畫](docs/RELEASE.md)確認指定工具鏈、Developer ID、公證、下載產物與支援矩陣。開發用 Universal 建置不能替代正式產物驗收 |
+| UI 自動測試（P3、UI1–UI3；H1 的勾選依賴 UI3，操作內容已完成） | 客體的 Automation Mode 尚未授權，XCUITest 從未實跑 | 使用者在 VM 內授權；之後由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)執行 |
+| I3 的判定 | 公開 repo 不註冊 self-hosted runner，GUI 改在本機 Lume 執行；證據缺口見[導入計畫 I3](docs/plans/testing-adoption.md#階段-2整合測試真實解碼與生命週期) | 維護者判定是否勾選 |
+| H2 實體硬體 | 無專用設備；實體拔插、驗證中斷線、整機睡眠與鎖定，VM 無法替代 | 提供設備與操作人員，依[H2 程序](docs/qa/display-power-acceptance.md)執行 |
+| H3 效能基準 | 依賴 I3、H2；需實機 Instruments，VM 數據不作基準 | 同上，另需固定影片與量測程序 |
+| 實體鍵盤確認 | Control-F8 聚焦選單列後，開啟的視窗偶發收不到鍵盤輸入，原因未定，詳見[已知問題](docs/qa/lume-vm-acceptance.md#已知問題) | 使用者以實體鍵盤重現 |
+| 發布候選版 | Developer ID、公證與 Gatekeeper 暫不處理；DMG 產物測試要掛載映像，須先取得使用者同意才能執行 `build-release.sh` | 使用者決定付費簽章時程與同意掛載 |
 
 輪播清單是否跨重啟保存，待[原型試用](docs/research/wallpaper-needs.md#3-只驗證自選-mp4-定時換片的需求)比較手動換片次數、錯片與保留意願後決定。逐螢幕遮蔽暫停維持預設關閉，等 H3 有可比較的資源數據與錯停紀錄，再決定預設行為及電池策略
 
 ## 專案結構驗收
 
 - 自動檢查：命令列建置、設定相容、選片操作過期與暫停／睡眠組合，由 `scripts/verify-local` 在本機執行；Xcode Debug／Release 也需建置通過
-- 待實機驗收：Xcode Run、有效／無效換片、完整顯示切換、暫停／繼續、移除與結束後還原桌布、重啟保留選片
-- [歷史實測](docs/qa/local-functional-test.md)已記錄雙螢幕拔插及整機喚醒後兩台正常。選片檢查中斷線、暫停後喚醒與完整硬體矩陣仍待驗，不以這次紀錄涵蓋後續版本
-- 狀態測試不代表 AVFoundation 解碼、視窗行為或實機效能通過；完成上述驗收後才結束第 1 階段
+- 已在 Lume VM 驗收（[紀錄](docs/qa/lume-vm-acceptance.md)）：有效／無效換片、完整顯示切換、暫停／繼續、結束後還原桌布、重啟保留選片、手動暫停後螢幕睡眠喚醒
+- 待驗：Xcode Run、選片檢查中移除或斷線、整機睡眠與鎖定、實體拔插與接回後的螢幕識別
+- [歷史實測](docs/qa/local-functional-test.md)已記錄雙螢幕拔插及整機喚醒後兩台正常，不以這次紀錄涵蓋後續版本
+- 狀態測試不代表 AVFoundation 解碼、視窗行為或實機效能通過；完成待驗項目後才結束第 1 階段
 
 ## 測試導入
 
 單元、整合、UI 與實機驗收依[分階段測試導入計畫](docs/plans/testing-adoption.md)執行；task ID、checkbox、依賴與驗收條件以該文件為準
-測試基礎、Swift 6 與設定介面均已實作；GUI／硬體與完整驗收門檻仍依該計畫追蹤
+測試基礎、Swift 6 與設定介面均已實作；C1、C2、V1 已完成，I2 已勾選。UI 自動測試、實體硬體與效能仍依該計畫追蹤
 
-開發分工依 [ARCHITECTURE](ARCHITECTURE.md#已採用的開發決策)，框架、CI 與驗收責任依 [測試規範](Tests/README.md)；技術選型已定案
-下一批依[定案後收尾順序](docs/plans/testing-adoption.md#定案後收尾順序)補齊測試門檻、生成中取消與關鍵 UI 流程；隔離環境不足的項目保持阻擋
+開發分工依 [ARCHITECTURE](ARCHITECTURE.md#已採用的開發決策)，框架、檢查位置與驗收責任依 [測試規範](Tests/README.md)；技術選型已定案
 
-已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3／UI3／H3 與正式發布仍未驗收
+已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3／UI1–UI3／H2／H3 與正式發布仍未驗收
