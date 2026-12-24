@@ -1,6 +1,28 @@
 import ServiceManagement
 import SwiftUI
 
+private extension EnvironmentValues {
+    @Entry var scrollTo: (UUID) -> Void = { _ in }
+}
+
+// SwiftUI 不會把鍵盤焦點所在的控制項捲進可見範圍，可能在看不到時誤觸
+private struct ScrollOnFocus: ViewModifier {
+    @Environment(\.scrollTo) private var scrollTo
+    @State private var id = UUID()
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .onChange(of: focused) { if focused { scrollTo(id) } }
+            .id(id)
+    }
+}
+
+private extension View {
+    func scrollsOnFocus() -> some View { modifier(ScrollOnFocus()) }
+}
+
 @MainActor
 struct SettingsView: View {
     let settings: SettingsWindowController
@@ -21,8 +43,9 @@ struct SettingsView: View {
                 .padding(.horizontal)
                 .padding(.bottom)
             Divider()
-            ScrollView {
-                LazyVStack(spacing: 16) {
+            ScrollViewReader { proxy in ScrollView {
+                // LazyVStack 會卸載畫面外的項目，Tab 因此走不到
+                VStack(spacing: 16) {
                     SceneSettings(settings: settings)
                     DailyScheduleSettings(controller: settings.controller)
                     if settings.screens.isEmpty {
@@ -37,6 +60,9 @@ struct SettingsView: View {
                 }
                 .padding()
             }
+            .environment(\.scrollTo) { proxy.scrollTo($0) }
+            // 讓 Tab 先走完捲動區，再到「關閉」
+            .focusSection() }
             HStack {
                 Text("預覽為靜態縮圖，不播放聲音或影片").font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -107,6 +133,7 @@ private struct DisplaySettingsCard: View {
                         .disabled(status == .checking || state.pending[key] != nil)
                         .accessibilityLabel("\(name)：重試原影片")
                         .accessibilityIdentifier("settings.retry.\(key)")
+                        .scrollsOnFocus()
                 }
                 if let error = state.errors[key] {
                     Label(error, systemImage: "exclamationmark.triangle")
@@ -124,13 +151,16 @@ private struct DisplaySettingsCard: View {
                     }))
                     .disabled(state.applyingScene != nil && state.pending[key] != nil)
                     .accessibilityLabel("\(name)：完整顯示")
+                    .scrollsOnFocus()
                 HStack {
                     Button("選擇 MP4…") { settings.chooseVideo(for: key) }
                         .disabled(state.pending[key] != nil)
                         .accessibilityLabel("\(name)：選擇 MP4")
+                        .scrollsOnFocus()
                     Button("移除動態桌布") { settings.controller.clearVideo(key) }
                         .disabled(state.paths[key] == nil && state.pending[key] == nil)
                         .accessibilityLabel("\(name)：移除動態桌布")
+                        .scrollsOnFocus()
                 }
             }
             .padding(8)
@@ -158,6 +188,7 @@ private struct DisplaySettingsCard: View {
             Button("停止輪播") { settings.controller.stopRotation(for: key) }
                 .accessibilityIdentifier("settings.stopRotation.\(key)")
         }
+        .scrollsOnFocus()
         DisclosureGroup("本次輪播 · \(playlist.urls.count) 支影片") {
             ForEach(playlist.urls.indices, id: \.self) { index in
                 let url = playlist.urls[index]
@@ -167,6 +198,7 @@ private struct DisplaySettingsCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .scrollsOnFocus()
         if playlist.unavailable {
             Text("沒有其他可播放的影片，請確認清單中的檔案").foregroundStyle(.red)
         }
@@ -179,6 +211,7 @@ private struct SceneSettings: View {
     @State private var name = ""
     @State private var error: String?
     @State private var deleting: WallpaperScene?
+    @FocusState private var nameFocused: Bool
     private var state: AppState { settings.controller.state }
 
     var body: some View {
@@ -188,16 +221,19 @@ private struct SceneSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    TextField("情境名稱", text: $name)
+                    TextField("情境名稱", text: $name).focused($nameFocused)
                     Button("保存目前配置") {
                         do {
                             try settings.controller.saveScene(named: name)
                             name = ""
                             error = nil
+                            // 按鈕隨後停用，不移走焦點會讓 Tab 從視窗開頭重來
+                            nameFocused = true
                         } catch let failure { error = failure.localizedDescription }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+                .scrollsOnFocus()
                 if let error { Text(error).foregroundStyle(.red) }
                 ForEach(state.scenes) { scene in
                     HStack {
@@ -211,11 +247,13 @@ private struct SceneSettings: View {
                         }
                         .accessibilityLabel("刪除情境 \(scene.name)")
                     }
+                    .scrollsOnFocus()
                 }
             }
             .padding(.top, 6)
             .disabled(!state.pending.isEmpty || state.applyingScene != nil)
         }
+        .scrollsOnFocus()
         .alert("刪除桌布情境？", isPresented: Binding(
             get: { deleting != nil }, set: { if !$0 { deleting = nil } }
         ), presenting: deleting) { scene in
@@ -259,6 +297,7 @@ private struct DailyScheduleSettings: View {
                         set: { enabled in update { $0.enabled = enabled } }
                     ))
                     .disabled(state.schedule.rules.isEmpty)
+                    .scrollsOnFocus()
                     Text("啟用時依本地時間切換已有桌布的螢幕。手動換片會保留到下一次切換。")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -275,6 +314,7 @@ private struct DailyScheduleSettings: View {
                             }
                             .accessibilityLabel("移除每日 \(rule.time) 的切換")
                         }
+                        .scrollsOnFocus()
                     }
                     HStack {
                         Picker("時", selection: $hour) {
@@ -294,6 +334,7 @@ private struct DailyScheduleSettings: View {
                         }
                         .disabled(sceneID == nil)
                     }
+                    .scrollsOnFocus()
                     .onChange(of: state.scenes) {
                         if !state.scenes.contains(where: { $0.id == sceneID }) { sceneID = nil }
                     }
@@ -312,6 +353,7 @@ private struct DailyScheduleSettings: View {
                 }
             }
         }
+        .scrollsOnFocus()
         if let message = state.scheduleError {
             Text("每日切換失敗，\(message)").foregroundStyle(.red)
         }
