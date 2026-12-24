@@ -1,6 +1,6 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、I3、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。I3 已勾選（本機 Lume 範圍）。UI 自動測試（Automation Mode 待授權）尚未完成；H2、H3 2026-12-25 決定不做
+研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、I3、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。I3 已勾選（本機 Lume 範圍）。UI 自動測試已在客體開始實跑（Automation Mode 不需授權），UI1 因 runner 的區域網路授權視窗暫停，尚未完成；H2、H3 2026-12-25 決定不做
 
 ## 範圍與基準
 
@@ -75,7 +75,9 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
 - [ ] P3 建立隔離 GUI 環境｜責任：測試環境／CI｜依賴：P1
   - 交付：Lume macOS VM 的建立／還原步驟、版本、GUI 登入與自動化權限、runner 標籤、執行互斥規則
   - 驗收：App 與自動化工具在同一客體執行；一般本機命令不啟動 GUI；不支援的環境明確失敗或標記阻擋，不能靜默改操控宿主
-  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；尚缺基線建立／還原紀錄與自動化權限（客體的 Automation Mode 待使用者在 VM 內授權）。公開 repo 依決策不註冊 runner，「runner 標籤」不再是缺口，是否從交付移除由負責人決定。不勾完成
+  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；尚缺基線建立／還原紀錄；Automation Mode 已證實不需授權，UI 套件已能啟動，但 runner 的區域網路授權視窗待使用者處理。公開 repo 依決策不註冊 runner，「runner 標籤」不再是缺口，是否從交付移除由負責人決定。不勾完成
+  - 基線文字紀錄（2026-12-24，僅描述現況，未做快照或還原）：`macOS-QA`、macOS 27.3 arm64、Xcode 26.3（`/Applications/Xcode_26.3.app`）、4 CPU／8 GB、專用帳號 `qa` 已登入 GUI、Automation Mode 不需使用者驗證（UI 套件已能啟動）、隔離標記 `/Users/Shared/ScreenSylphUITestEnvironment.json`。重建：由管理者建立該 VM 與帳號、安裝 Xcode、依[隔離 runner 指南](../qa/isolated-gui-runner.md)配置標記，以 git bundle 經 SSH 送入原始碼。「還原」沒有實跑證據，未驗
+  - 判定：P3 仍不勾，缺還原實證與 UI1 三輪；P2 的 GUI 啟動與強制中斷清理已有實證（playback 入口 I3、UI 入口殘留鎖與測試網域依文件清除），但 UI 入口的三輪未完成，亦不勾；I1 的最小宿主結論（測試程序內 `NSApplication.shared` 足夠）已由 I2 證實，素材清單未逐項核對，暫不勾
   - 不自動變更宿主鎖定、安全、Spaces 或 Stage Manager 設定；環境變數僅是執行確認，不當成隔離保證
 
 ### 階段 1：單元測試，第一批可交付
@@ -118,7 +120,7 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 驗收：在 VM 連續 3 次通過且沒有正式 App 誤操作；失敗時記錄 AX tree／版本並另開阻擋 task，不回退操控使用者桌面、不重複開檔案瀏覽器
 - [ ] UI2 實作關鍵使用者流程｜責任：Tests/UI｜依賴：UI1、I2
   - 局部接線案例：沿用現有 smoke 的選單與 `settings.pause` 定位，補設定暫停後由選單繼續、設定按鈕及選單同步恢復；尚未實跑，不代表播放或 UI1 可行性驗收
-  - 完整流程 blocked：I2 已通過（2026-12-24），剩 UI1 的原生選片／錯誤提示可存取性與三輪穩定性尚未驗收，且客體的 Automation Mode 待使用者授權（代理不得代為點選）。授權與 UI1 通過前，不擴充原生對話框 selectors、fixture seed 或啟動旁路，待依賴驗收後再擴完整案例
+  - 完整流程 blocked：I2 已通過（2026-12-24），剩 UI1 的原生選片／錯誤提示可存取性與三輪穩定性尚未驗收，且 runner 的區域網路授權視窗待使用者處理（代理不得代為點選）。UI1 通過前，不擴充原生對話框 selectors、fixture seed 或啟動旁路，待依賴驗收後再擴完整案例
   - 案例：空白啟動、原生選片成功、取消保留原片、無效檔案提示且保留有效設定、換片、完整／填滿、暫停／繼續、移除、選單結束與重啟恢復
   - 重啟前後使用同一個測試網域；必要 fixture seed 只作前置條件，不能冒充 UI 選片成功
   - 預覽回歸：檔案放回原路徑或同路徑內容替換後重新選片，畫面確實刷新；載入中關閉／換片不發布舊縮圖
@@ -189,7 +191,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 新增 `repeatedCancellationClosesSourceFile`，50 輪生成中取消後素材檔須在期限內關閉；持有 generator、不取消、移除取消檢查三種破壞均會失敗。未發現洩漏，產品程式未修改
   - 範圍限 M4、macOS 27.3 與合成 H.264，未量 HEVC、HDR 與其他機型。數據、對照與限制見[設定介面驗收](../qa/settings-interface.md#取消後的底層停止與資源釋放)
 
-C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3 缺基線紀錄與 Automation Mode 授權，之後依 UI1–UI3 → H1 勾選（H2／H3 已於 2026-12-25 決定不做），UI2 納入同路徑預覽與取消回歸
+C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3 缺基線紀錄，UI1 待處理區域網路授權視窗，之後依 UI1–UI3 → H1 勾選（H2／H3 已於 2026-12-25 決定不做），UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度
@@ -206,7 +208,7 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
 | I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 改以本機 Lume 執行為完成條件，2026-12-25 補驗後勾選，I1 維持原狀 |
-| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，H1 操作內容已在 VM 完成但依賴 UI3；H2／H3 2026-12-25 決定不做，實體硬體與耗電沒有驗證過 |
+| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI1 已實跑選單案例，選檔案例待使用者處理 runner 的區域網路授權視窗，H1 操作內容已在 VM 完成但依賴 UI3；H2／H3 2026-12-25 決定不做，實體硬體與耗電沒有驗證過 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
 

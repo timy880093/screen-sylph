@@ -17,7 +17,7 @@
 
 | 項目 | 阻擋原因 | 誰能解除 |
 |---|---|---|
-| UI 自動測試（P3、UI1–UI3；H1 的勾選依賴 UI3，操作內容已完成） | 客體的 Automation Mode 尚未授權，XCUITest 從未實跑 | 使用者在 VM 內授權；之後由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)執行 |
+| UI 自動測試（P3、UI1–UI3；H1 的勾選依賴 UI3，操作內容已完成） | XCUITest 已在客體實跑，選單案例通過；原生選檔案例被 runner 的區域網路授權視窗擋住 | 使用者在 VM 內處理該視窗；之後由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)執行 UI1 三輪 |
 | 實體鍵盤確認 | Control-F8 聚焦選單列後，開啟的視窗偶發收不到鍵盤輸入，原因未定，詳見[已知問題](docs/qa/lume-vm-acceptance.md#已知問題) | 使用者以實體鍵盤重現 |
 | 發布候選版 | Developer ID、公證與 Gatekeeper 暫不處理；DMG 產物測試要掛載映像，須先取得使用者同意才能執行 `build-release.sh` | 使用者決定付費簽章時程與同意掛載 |
 

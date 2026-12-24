@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見[本機 Lume 執行方式](#本機-lume-執行方式與紀錄2026-12-24)）。P3 的基線建立／還原紀錄、UI 套件所需的 Automation Mode 授權與 UI3 仍未完成；公開 repo 依決策不註冊 self-hosted runner，下方 runner、標籤與 workflow 內容僅在未來改變決策時適用
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見[本機 Lume 執行方式](#本機-lume-執行方式與紀錄2026-12-24)）。P3 的基線建立／還原紀錄與 UI3 仍未完成，UI1 因 runner 的區域網路授權視窗暫停（見[UI1 實跑紀錄](#ui1-實跑紀錄2026-12-24)）；公開 repo 依決策不註冊 self-hosted runner，下方 runner、標籤與 workflow 內容僅在未來改變決策時適用
 依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -60,7 +60,7 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 
 ## 手動 UI job 操作契約
 
-現行未觸發：沒有 runner，UI 套件也還在等 Automation Mode 授權，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
+現行未觸發：沒有 runner，UI 套件也還沒完成 UI1 三輪，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
 由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
 未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
 
@@ -95,4 +95,15 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 3. 客體 SSH 無法提供 GUI session，改由客體 Terminal 開啟 `.command`，內容為設定 `DEVELOPER_DIR` 後執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，輸出寫到客體檔案再取回
 4. 每輪獨立執行、每輪看 `EXIT` 與結果檢查，首次失敗保留後才修正；結束後結束 Terminal，清除 `ScreenSylphTests.*` 的空 defaults 檔，重新開啟 Dev 版
 環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3；`/bin/hostname` 大小寫與標記不同曾使 preflight 誤擋，已修正為不分大小寫。三輪結果、案例數與耗時見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
-未驗：`UI` 套件需要 Automation Mode，客體目前停用，待使用者在 VM 內授權，不得由代理點選授權視窗，XCUITest 從未實跑；基線建立／還原紀錄仍未驗收。playback 入口的互斥競爭與強制中斷清理已於 2026-12-25 實跑（[I3 補驗](playback-integration.md#i3-補驗2026-12-25)），UI 入口的互斥仍未實跑
+未驗：`UI` 套件三輪穩定性（見下節）；基線建立／還原紀錄仍未驗收。playback 入口的互斥競爭與強制中斷清理已於 2026-12-25 實跑（[I3 補驗](playback-integration.md#i3-補驗2026-12-25)），UI 入口的互斥仍未實跑
+
+## UI1 實跑紀錄（2026-12-24）
+
+環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3、基準 commit `09b8dc9` 加本分支修改。以客體 Terminal 開 `.command` 執行，每次前先結束 Dev 版並確認沒有 `/tmp/ScreenSylph-GUI-tests.lock`
+- 首次（原樣 `09b8dc9`，xcresult `UI-F253E43B-A48A-4CA9-9508-602B700A99D6`，SHA-256 `8deac80174593d6a120a35886cb4a663d5a92ffb31e3d9c15ba69a9f8204b322`，為該目錄 tar 的雜湊）：三案皆 `notIsolated`。根因：runner 內 `ProcessInfo.hostName` 為 `QAdexunijiqi.local`，標記為小寫，而測試用區分大小寫比對（preflight 早已不分大小寫）。同時發現該呼叫在 runner 內卡約 35 秒
+- 修正比對後第二個失敗：runner 為沙盒，`mkdir /tmp/ScreenSylph-GUI-tests.lock` 回 `EPERM`。以專屬 entitlements 關閉沙盒後可取得鎖
+- 第三個失敗：macOS 27 的選單列項目是 `StatusItem` 而非 `MenuBarItem`；選單項目標題含副標題（`選擇 MP4…, 目前：尚未設定`），改用 AX 自動提供的 selector 識別（`chooseVideo:`、`clearVideo:`、`toggleFit:`），不需新增 accessibility identifier 或產品旁路
+- 確認可存取：LSUIElement App 的 StatusItem 與選單、`open-panel` 對話框（`CancelButton`／`OKButton`／`PathTextField`）；`testEmptyMenuAndQuit`、`testMenuListsDisplays` 已通過；選檔案例中有效 MP4 已成功選出並寫入測試網域
+- 阻擋：選檔期間系統跳出「要允許「ScreenSylphUITests-Runner」尋找區域網路上的裝置嗎？ Access is necessary for automated testing.」（不允許／允許），由 UserNotificationCenter 顯示。代理依規則未點選，案例逾時停止；此視窗位置與面板重疊，持續測試可能誤點，故暫停 GUI 執行。需使用者在 VM 內決定後再重跑
+- 逾時殘留的互斥鎖與測試網域已依[人工清理](#強制中斷後的人工清理)清除，證實殘留鎖行為與文件一致
+- 尚無三輪結果；UI1、P2 的 GUI 部分、P3 皆未勾

@@ -125,7 +125,8 @@ Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭�
 
 ## 隔離環境的 UI 測試
 
-UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行：客體的 Automation Mode 待使用者授權，XCUITest 從未實跑；NSOpenPanel 可行性與完整流程仍未驗收
+UI 含空白選單／結束、設定視窗 smoke，以及 UI1 的開啟選單、選檔取消、有效 MP4、無效檔案四案。2026-12-24 起已在 Lume 客體實跑：Automation Mode 不需授權，選單案例通過，NSOpenPanel 可操作到選出有效 MP4；runner 跳出區域網路授權視窗後停止，三輪穩定性與完整流程仍未驗收，細節見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)
+測試 runner 預設沙盒，無法建立 `/tmp` 互斥鎖，已用 `Tests/UI/ScreenSylphUITests.entitlements` 關閉；`ProcessInfo.hostName` 在 runner 內會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 `verify-local` 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
 環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
