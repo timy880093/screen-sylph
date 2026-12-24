@@ -1,6 +1,6 @@
 # 分階段測試導入計畫
 
-研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、I3、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。I3 已勾選（本機 Lume 範圍）。UI 自動測試（Automation Mode 待授權）、H2、H3 尚未完成
+研究日期：2026-11-29｜決策更新：2026-12-01｜進度同步：2026-12-25｜狀態：P1／U1–U3、I2、I3、C1／C2、V1 完成，P2 非 GUI 部分完成。播放器 GUI 已在 Lume 客體連續三輪通過，H1 操作內容已在 VM 做完但依賴 UI3 不勾。I3 已勾選（本機 Lume 範圍）。UI 自動測試（Automation Mode 待授權）尚未完成；H2、H3 2026-12-25 決定不做
 
 ## 範圍與基準
 
@@ -53,7 +53,7 @@ TestPlans/
 | Integration | ScreenSylphIntegrationTests／Swift Testing，無視窗 | 完整 Xcode，本機 `verify-local` | 主 scheme 不啟用；`verify-local` 三輪必跑 |
 | IntegrationGUI | 同一 Integration target，單獨選取播放器視窗 suite | Lume macOS VM；最小 AppKit runtime 待實測 | 否；專用環境手動執行 |
 | UI | ScreenSylphUITests／XCTest，測試專用 App configuration | Lume 客體已登入的 GUI session | 否；通過環境前置檢查才執行 |
-| 系統／硬體 | 人工驗收清單與 Instruments | 畫面限 Lume，實體硬體項目待驗 | 否；不由一般 CI 發送睡眠／鎖定指令 |
+| 系統／硬體 | 人工驗收清單與 Instruments | 畫面限 Lume，實體硬體項目（H2、H3）已於 2026-12-25 決定不做 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
 Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime（測試程序內的 `NSApplication.shared`）已由 I2 的 Lume 三輪實跑證實可行，I1 的最小宿主需求結論仍待補
 CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
@@ -137,18 +137,20 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
   - 滑鼠穿透：每種上述狀態下點選桌面測試檔、拖曳至另一位置並以空白桌面拖曳框選，確認 Finder 收到操作且桌布未搶焦點；若設定隱藏桌面項目，先記錄並於測試環境顯示項目後執行，不將不可操作算通過
   - 證據與還原：保存各狀態切換前後的實際桌面合成畫面及 Finder 操作錄影或逐步觀察紀錄，對應動作、預期與結果；視窗屬性斷言或單獨擷取桌布視窗不算通過。正常結束或失敗都停止測試 App、移除本次測試檔，按測前記錄還原系統設定並核對；未還原或未測項目明列，原始證據僅存 ignored build/ 或 /tmp
   - 進度：2026-12-25 已在 Lume 客體的雙螢幕（虛擬第二螢幕）手動驗證 Spaces 切換、Stage Manager 開啟與桌面右鍵、圖示選取穿透，結果見[雙螢幕驗收](../qa/lume-vm-acceptance.md#2026-12-25-雙螢幕-dev-版驗收vm-模擬)。2026-12-25 已補驗 Stage Manager 開關各往返兩個 Spaces、切換視窗群組、桌面拖曳與框選，以及螢幕 2 的全螢幕、獨立 Spaces、Stage Manager 與雙螢幕遮蔽暫停，全數通過，見[H1 補驗](../qa/lume-vm-acceptance.md#2026-12-25-h1-桌面整合補驗vm-模擬)。操作內容已完成，剩下依賴 UI3，且螢幕 2 副螢幕角色的合成畫面無法擷取，全為虛擬螢幕，是否勾選由負責人決定，暫維持未勾選
-- [ ] H2 螢幕與電源管理實機驗收（待驗）｜責任：QA／硬體操作人員｜依賴：I3、UI3
+- [ ] H2 螢幕與電源管理實機驗收（不做，2026-12-25 決定）｜責任：QA／硬體操作人員｜依賴：I3、UI3
+  - 狀態：不勾選，原條目保留作紀錄。實體拔插、驗證中斷線、整機睡眠與鎖定從未驗證，不代表通過；其他任務不再依賴本項，公開發布前需重新決定是否補做
   - 操作、通知取證與每例還原依[H2 實機程序](../qa/display-power-acceptance.md)；目前沒有專用設備，程序交付不等於驗收完成
   - 案例：兩台實體螢幕獨立播放、播放中拔插、驗證中斷線、螢幕睡眠與整機睡眠分開測、手動暫停與播放兩種狀態、鎖定／解鎖後恢復
   - VM 模擬進度（不算 H2）：2026-12-25 已在 Lume 客體以虛擬螢幕確認雙螢幕獨立播放、模擬拔插（播放中與手動暫停）、螢幕睡眠喚醒。實體拔插、驗證中斷線、整機睡眠與鎖定仍待驗
   - 驗收：每例記錄裝置／OS、前後狀態與通知證據；模擬通知不算實機通過；畫面測試限 Lume，客體無法驗證的硬體情境明列阻擋
-- [ ] H3 建立資源基準與回歸門檻｜責任：效能／QA｜依賴：I3、H2
+- [ ] H3 建立資源基準與回歸門檻（不做，2026-12-25 決定）｜責任：效能／QA｜依賴：I3、H2
+  - 狀態：不勾選，原條目保留作紀錄。沒有實機 CPU、記憶體與耗電基準，也沒有回歸門檻，不宣稱省電；公開發布前需重新決定是否補做
   - 固定影片、解析度、顯示器數量與量測時間，用 Instruments 記錄 CPU、記憶體、能源與反覆換片後的資源趨勢
   - 驗收：以首輪有效量測訂門檻並記錄工具版本，不先捏造數值，不把 VM 效能當實機基準
 
 ## 分派與完成門檻
 
-建議順序：P1 → P2／P3／U1 → U2 → U3；之後 I1 → I2 → I3 與 UI1 可依依賴分派，UI2 → UI3 → H1／H2 → H3
+建議順序：P1 → P2／P3／U1 → U2 → U3；之後 I1 → I2 → I3 與 UI1 可依依賴分派，UI2 → UI3 → H1（H2、H3 2026-12-25 決定不做，不在順序內）
 P2 與 U1 若同時執行，先分清 App 啟動／設定與 Xcode 專案檔的修改 ownership；多個任務修改 pbxproj 或 CI 時由單一負責人整合
 
 每個 task 的交付記錄至少包含：owner、PR、執行命令、OS／Xcode、結果附件、未測／阻擋原因
@@ -187,7 +189,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 新增 `repeatedCancellationClosesSourceFile`，50 輪生成中取消後素材檔須在期限內關閉；持有 generator、不取消、移除取消檢查三種破壞均會失敗。未發現洩漏，產品程式未修改
   - 範圍限 M4、macOS 27.3 與合成 H.264，未量 HEVC、HDR 與其他機型。數據、對照與限制見[設定介面驗收](../qa/settings-interface.md#取消後的底層停止與資源釋放)
 
-C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3 缺基線紀錄與 Automation Mode 授權，之後依 UI1–UI3 → H1 勾選 → H2／H3 執行，UI2 納入同路徑預覽與取消回歸
+C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3 缺基線紀錄與 Automation Mode 授權，之後依 UI1–UI3 → H1 勾選（H2／H3 已於 2026-12-25 決定不做），UI2 納入同路徑預覽與取消回歸
 不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
 
 ## 第一批實作進度
@@ -204,7 +206,7 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
 | I1／I2／I3 | 媒體、真實延遲競態、預覽與 GUI 播放器測試；無視窗三輪、GUI 手動 workflow | 無視窗範圍見第二批證據；2026-12-24 起 GUI 播放器已在 Lume 客體三輪通過，I2 勾選；I3 改以本機 Lume 執行為完成條件，2026-12-25 補驗後勾選，I1 維持原狀 |
-| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，H1 操作內容已在 VM 完成但依賴 UI3，硬體與效能後續驗收 |
+| P3／UI1–UI3／H1–H3 | UI 僅編譯、GUI preflight 與發布／效能準備已整合 | P3 已有 Lume 客體跑通播放器 GUI 的證據，但建立／還原基線未備，維持未勾選；UI 需使用者在 VM 內授權 Automation Mode，H1 操作內容已在 VM 完成但依賴 UI3；H2／H3 2026-12-25 決定不做，實體硬體與耗電沒有驗證過 |
 
 操作契約見 [Tests/README.md](../../Tests/README.md)；標記不等於真正隔離，禁止在工作 Mac 建立標記以跳過限制
 
@@ -216,4 +218,4 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 - [x] GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
 - [ ] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：播放器生命週期與三輪已於 Lume 客體完成（見 I2）；產品 GUI／設定視窗待 UI 套件授權後驗收
 
-P1／U1–U3 延續第一批完成狀態；P2／P3、I1、UI1–UI3 與 H1–H3 的完整門檻尚未滿足，不以工具已交付或 GUI 編譯通過代替驗收
+P1／U1–U3 延續第一批完成狀態；P2／P3、I1、UI1–UI3 與 H1 的完整門檻尚未滿足，H2／H3 於 2026-12-25 決定不做，不以工具已交付或 GUI 編譯通過代替驗收

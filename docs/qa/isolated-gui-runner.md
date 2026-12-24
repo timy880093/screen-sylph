@@ -47,7 +47,7 @@ UI `setUpWithError` 與 `PlaybackWindowIntegrationTests` 在啟動測試 App／�
 6. 若無法確認中斷後清理，停止接受新工作；VM 交回管理者按既有基線還原，不自動重置或繼續測試
 
 缺少 `.xcresult`（例如啟動前即失敗）須留下命令輸出與原因，不得捏造附件或算成功
-Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠、鎖定與 GPU 效能若無法在客體驗證，保留待驗
+Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠、鎖定與 GPU 效能若無法在客體驗證，保留待驗；H2／H3 已於 2026-12-25 決定不做，不安排實機
 
 ## 強制中斷後的人工清理
 
