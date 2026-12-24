@@ -7,7 +7,7 @@
 | 0. 公開發布 | [發布計畫與驗收](docs/RELEASE.md)：Universal App、簡單 DMG、簽章與公證。決定先自用，暫不付費取得 Developer ID 與公證 | 靜態與本機檢查通過，最終下載產物通過支援環境的安裝、播放、視窗及設定保留驗收 |
 | 1. 專案結構（實作完成，Lume VM 手動驗收已做，實體硬體待驗） | Xcode App 專案與責任拆分已完成，保留命令列建置 | 兩種入口可編譯啟動，既有功能與設定保留；剩餘驗收見下方 |
 | 2. 設定介面（實作完成，Lume VM 手動驗收已做，自動化 UI 待驗） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
-| 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源 | 播放器 GUI 三輪、雙螢幕模擬與桌面整合已在 Lume VM 驗收；實體螢幕拔插與電源、雙螢幕 CPU、記憶體及耗電基準仍待驗，無持續資源累積 |
+| 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源。播放器 GUI 三輪、雙螢幕模擬與桌面整合已在 Lume VM 驗收，實體硬體與效能基準待驗 | 換片、重啟、螢幕拔插、睡眠喚醒、Spaces 與 Stage Manager 通過實機驗收；雙螢幕播放與暫停有 CPU、記憶體及耗電基準，無持續資源累積 |
 
 ## 下一輪驗收順序
 
