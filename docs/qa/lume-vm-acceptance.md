@@ -155,4 +155,4 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 - 選片檢查中移除或斷線、直式影片的設定預覽裁切（素材首幀為黑色，無法判斷）
 - VoiceOver 實際語音，以及實體鍵盤的選單列操作（含 Control-F8 偶發收不到鍵盤輸入）
 - 實機 GPU、耗電與更長時間的資源趨勢（H3 2026-12-25 決定不做，沒有驗證過）
-- UI 自動測試（XCUITest）：UI1 已於 2026-12-24 三輪通過（Automation Mode 不需授權），UI2／UI3 未做，見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
+- UI 自動測試（XCUITest）：UI1 已於 2026-12-24 三輪通過（Automation Mode 已經負責人同意後開啟），UI2／UI3 未做，見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)

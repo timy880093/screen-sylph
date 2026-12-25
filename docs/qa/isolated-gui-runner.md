@@ -99,11 +99,11 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 
 ## UI1 實跑紀錄（2026-12-24）
 
-環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3（17C529）。以客體 Terminal 開 `.command` 執行 `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`，每次前先結束 Dev 版並確認沒有互斥鎖。客體沒有正式版 App，Dev 版的設定檔（`local.timmy.mp4wallpaper.dev`）修改時間早於所有測試，測試只寫入 `ScreenSylphUITests.<UUID>` 網域
+環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3（17C529）。Automation Mode 於 2026-12-25（台北時間）經專案負責人同意，在客體桌面執行 `automationmodetool enable-automationmode-without-authentication` 開啟，之後免驗證；新建或還原的客體須重新取得同意並執行，還原設定改用 `disable-automationmode-without-authentication`。以客體 Terminal 開 `.command` 執行 `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`，每次前先結束 Dev 版並確認沒有互斥鎖。客體沒有正式版 App，Dev 版的設定檔（`local.timmy.mp4wallpaper.dev`）修改時間早於所有測試，測試只寫入 `ScreenSylphUITests.<UUID>` 網域
 - 首次（`09b8dc9`，xcresult `UI-F253E43B-A48A-4CA9-9508-602B700A99D6`）三案皆 `notIsolated`。根因：runner 內 `ProcessInfo.hostName` 為 `QAdexunijiqi.local`，標記為小寫，測試用區分大小寫比對（preflight 早已不分大小寫）；該呼叫在 runner 內還卡約 35 秒
 - 接著依序遇到並修正：runner 沙盒導致 `mkdir /tmp/ScreenSylph-GUI-tests.lock` 回 `EPERM`（改為只對 UI 測試 runner 關閉沙盒，產品不受影響）；macOS 27 的選單列項目是 `StatusItem` 而非 `MenuBarItem`；選單項目標題含副標題，改用 AX 自動提供的 selector（`chooseVideo:`、`clearVideo:`、`toggleFit:`），不需新增 identifier 或產品旁路
 - 無效檔案案例要兩次原生選檔，約 59–65 秒，超過原 60 秒上限被中止（中止後留下鎖、測試網域，依人工清理處理）。慢的原因：選單點擊與每個面板操作的合成事件各等約 5 秒閒置，輸入約 100 字元路徑約 4.5 秒，不是流程卡住。上限放寬為 120 秒，只有該案自設 120 秒
-- 區域網路授權視窗：第一輪迭代測試（沙盒已關、`gethostname` 已用）進行到選檔時出現「要允許「ScreenSylphUITests-Runner」尋找區域網路上的裝置嗎？」，代理未點選並停止。使用者重開 VM 後該視窗消失，之後 PR head 的單案、整套與三輪皆未再出現（每輪結束後查 layer 8 視窗為空）。觸發原因未確定：該次視窗出現時已不呼叫 `ProcessInfo.hostName`，無法歸因於它；視為 macOS 27 首次由 runner 觸發的一次性事件，若再出現須停下由管理者處理
+- 區域網路授權視窗：第一輪迭代測試（沙盒已關、`gethostname` 已用）進行到選檔時出現「要允許「ScreenSylphUITests-Runner」尋找區域網路上的裝置嗎？」，代理未點選並停止。代理正常關機並重開 VM 後該視窗消失（沒有人按允許或不允許），之後 PR head 的單案、整套與三輪皆未再出現（每輪結束後查 layer 8 視窗為空）。觸發原因未確定：該次視窗出現時已不呼叫 `ProcessInfo.hostName`，無法歸因於它；視為 macOS 27 首次由 runner 觸發的一次性事件，若再出現須停下由管理者處理
 
 三輪（commit `af49cb489487e384e5b0da6ce98a790dc29cb00f`，之後僅文件變更；每輪 7 案全過、0 skip、`test-xcode` 結果檢查通過）。xcresult 只存本機，SHA-256 為該目錄 `tar` 檔雜湊：
 

@@ -125,7 +125,7 @@ Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭�
 
 ## 隔離環境的 UI 測試
 
-UI 含空白選單／結束、設定視窗 smoke，以及 UI1 的開啟選單、選檔取消、有效 MP4、無效檔案四案，共 7 案。2026-12-24 已在 Lume 客體對同一 commit 連續三輪獨立通過，Automation Mode 不需授權，NSOpenPanel 可用 `open-panel`、`CancelButton`、`OKButton`、`PathTextField` 操作；細節與證據見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。完整流程（UI2）與專用 job（UI3）仍未驗收
+UI 含空白選單／結束、設定視窗 smoke，以及 UI1 的開啟選單、選檔取消、有效 MP4、無效檔案四案，共 7 案。2026-12-24 已在 Lume 客體對同一 commit 連續三輪獨立通過。Automation Mode 已經負責人同意後設為免驗證，新客體須重新授權。NSOpenPanel 可用 `open-panel`、`CancelButton`、`OKButton`、`PathTextField` 操作；細節與證據見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。完整流程（UI2）與專用 job（UI3）仍未驗收
 UI 測試 runner 預設沙盒，無法建立共用的 `/tmp` 互斥鎖，故以 `Tests/UI/ScreenSylphUITests.entitlements` 只對 UI 測試 runner 關閉沙盒；不影響產品 App，產品與測試 App 的沙盒設定不變。runner 內 `ProcessInfo.hostName` 會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 測試 runner 預設沙盒，無法建立 `/tmp` 互斥鎖，已用 `Tests/UI/ScreenSylphUITests.entitlements` 關閉；`ProcessInfo.hostName` 在 runner 內會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 `verify-local` 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑

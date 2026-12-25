@@ -76,8 +76,8 @@ CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編
 - [ ] P3 建立隔離 GUI 環境｜責任：測試環境／CI｜依賴：P1
   - 交付：Lume macOS VM 的建立／還原步驟、版本、GUI 登入與自動化權限、runner 標籤、執行互斥規則
   - 驗收：App 與自動化工具在同一客體執行；一般本機命令不啟動 GUI；不支援的環境明確失敗或標記阻擋，不能靜默改操控宿主
-  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；UI 套件亦已在同客體三輪通過；尚缺還原實跑紀錄，Automation Mode 已證實不需授權。公開 repo 依決策不註冊 runner，「runner 標籤」不再是缺口，是否從交付移除由負責人決定。不勾完成
-  - 基線文字紀錄（2026-12-24，僅描述現況，未做快照或還原）：`macOS-QA`、macOS 27.3 arm64、Xcode 26.3（`/Applications/Xcode_26.3.app`）、4 CPU／8 GB、專用帳號 `qa` 已登入 GUI、Automation Mode 不需使用者驗證（UI 套件三輪通過）、隔離標記 `/Users/Shared/ScreenSylphUITestEnvironment.json`。重建：由管理者建立該 VM 與帳號、安裝 Xcode、依[隔離 runner 指南](../qa/isolated-gui-runner.md)配置標記，以 git bundle 經 SSH 送入原始碼。「還原」沒有實跑證據，未驗
+  - 部分證據：測試程序與測試桌面在同一 Lume 客體，preflight 通過並跑完播放器 GUI 三輪；UI 套件亦已在同客體三輪通過；尚缺還原實跑紀錄，Automation Mode 已經負責人同意後開啟。公開 repo 依決策不註冊 runner，「runner 標籤」不再是缺口，是否從交付移除由負責人決定。不勾完成
+  - 基線文字紀錄（2026-12-24，僅描述現況，未做快照或還原）：`macOS-QA`、macOS 27.3 arm64、Xcode 26.3（`/Applications/Xcode_26.3.app`）、4 CPU／8 GB、專用帳號 `qa` 已登入 GUI、Automation Mode 經負責人同意後設為免驗證（UI 套件三輪通過，新客體須重新授權）、隔離標記 `/Users/Shared/ScreenSylphUITestEnvironment.json`。重建：由管理者建立該 VM 與帳號、安裝 Xcode、依[隔離 runner 指南](../qa/isolated-gui-runner.md)配置標記，以 git bundle 經 SSH 送入原始碼。「還原」沒有實跑證據，未驗
   - 判定：P3 不勾。最小缺口：由管理者依已核准的 VM 流程實際還原到乾淨基線並記錄基線 ID，再於還原後的客體跑 preflight 與一輪 GUI；代理不得操作磁碟，因此未驗。互斥鎖與中斷清理已有實證，不是缺口
   - 不自動變更宿主鎖定、安全、Spaces 或 Stage Manager 設定；環境變數僅是執行確認，不當成隔離保證
 
