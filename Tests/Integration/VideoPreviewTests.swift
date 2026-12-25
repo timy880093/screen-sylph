@@ -145,6 +145,32 @@ struct VideoPreviewTests {
             try await waitForPreview("第 \(round) 輪取消後關閉素材", timeout: .seconds(1)) { try openDescriptors(of: url) == 0 }
         }
     }
+
+    // 填滿預覽先裁成容器比例；涵蓋寬圖、高圖與比例相同
+    @Test(arguments: [
+        (960, 540, 1.6, 864, 540), (48, 96, 1.6, 48, 30), (160, 100, 1.6, 160, 100), (960, 540, 0.5, 270, 540)
+    ] as [(Int, Int, CGFloat, Int, Int)])
+    func fillCropMatchesContainerAspectRatio(width: Int, height: Int, ratio: CGFloat, croppedWidth: Int, croppedHeight: Int) throws {
+        let image = try Self.blankImage(width: width, height: height)
+        let result = VideoPreview.cropped(image, toAspectRatio: ratio)
+        #expect(result.width == croppedWidth && result.height == croppedHeight)
+    }
+
+    // 比例無法整除時，裁切後的尺寸與目標比例的差距不超過取整的 1 像素
+    @Test func fillCropWithNonDivisibleRatioStaysWithinRounding() throws {
+        let ratio: CGFloat = 1512.0 / 982.0
+        let image = try Self.blankImage(width: 960, height: 540)
+        let result = VideoPreview.cropped(image, toAspectRatio: ratio)
+        #expect(result.height == 540)
+        #expect(abs(CGFloat(result.width) - CGFloat(result.height) * ratio) <= 1)
+    }
+
+    private static func blankImage(width: Int, height: Int) throws -> CGImage {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        return try #require(context.makeImage())
+    }
 }
 
 // 本程序指向素材的檔案描述符數；以檔名比對，避開暫存目錄的符號連結

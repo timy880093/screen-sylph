@@ -217,6 +217,7 @@ final class MenuBarUITests: XCTestCase {
         var fill = 0.0
         try step("預設填滿：預覽與桌布左右邊緣都有畫面") {
             waitForPreview(.magenta, atX: 0.05)
+            expectPreviewFrameMatchesScreen()
             waitUntil("填滿時桌布出現洋紅色", observed: { "底線 \(baseline) 填滿 \(fill)" }) { fill = wallpaperFraction(.magenta); return fill > baseline + 0.03 }
             XCTAssertEqual(fitToggle.value as? Int, 0)
         }
@@ -227,6 +228,7 @@ final class MenuBarUITests: XCTestCase {
             waitUntil("設定開關變成開啟") { fitToggle.value as? Int == 1 }
             waitForPreview(.black, atX: 0.05)
             waitForPreview(.magenta, atX: 0.5)
+            expectPreviewFrameMatchesScreen()
             waitUntil("完整顯示時桌布的洋紅比例降到填滿的一半以下", observed: { "底線 \(baseline) 填滿 \(fill) 完整 \(fit)" }) { fit = wallpaperFraction(.magenta); return fit < fill * 0.5 }
         }
         try step("由設定關回填滿：預覽與桌布恢復") {
@@ -453,14 +455,17 @@ final class MenuBarUITests: XCTestCase {
         }
     }
 
-    // 填滿時預覽的 AX 框會是影片鋪滿前的版面大小（遠高於畫面上被裁切的區域），
-    // 實際可見區域是與螢幕等比例、以該框為中心的矩形
     private func previewTone(atX x: CGFloat) -> Tone {
         let frame = preview.frame
+        return DesktopShot().tone(atPoint: CGPoint(x: frame.minX + frame.width * x, y: frame.minY + frame.height * 0.3))
+    }
+
+    // 預覽的 AX 範圍須與螢幕同比例，不因填滿時的圖片溢出而變高
+    private func expectPreviewFrameMatchesScreen(file: StaticString = #filePath, line: UInt = #line) {
+        let frame = preview.frame
         let screen = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 16, height: 10)
-        let height = frame.width * screen.height / screen.width
-        let top = frame.midY - height / 2
-        return DesktopShot().tone(atPoint: CGPoint(x: frame.minX + frame.width * x, y: top + height * 0.3))
+        XCTAssertEqual(frame.width / frame.height, screen.width / screen.height, accuracy: 0.05,
+                       "預覽 AX 範圍 \(frame) 與螢幕 \(screen.size) 比例不符", file: file, line: line)
     }
 
     private func waitForPreview(_ expected: Tone, atX x: CGFloat = 0.5, file: StaticString = #filePath, line: UInt = #line) {
