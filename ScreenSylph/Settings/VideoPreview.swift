@@ -16,7 +16,7 @@ struct VideoPreview: View {
                 GeometryReader { geometry in
                     Image(decorative: fit ? image : Self.cropped(image, toAspectRatio: aspectRatio), scale: 1)
                         .resizable()
-                        .aspectRatio(contentMode: .fit)
+                        .aspectRatio(fit ? nil : aspectRatio, contentMode: .fit)
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
                 }
@@ -48,7 +48,7 @@ struct VideoPreview: View {
         }
     }
 
-    // 填滿時先裁成容器比例；以 .fill 溢出再 clipped 會讓輔助使用範圍被撐到溢出後的大小
+    // 填滿時先裁成容器比例，並以容器比例顯示以吸收取整誤差；以 .fill 溢出再 clipped 會讓輔助使用範圍被撐到溢出後的大小
     static func cropped(_ image: CGImage, toAspectRatio ratio: CGFloat) -> CGImage {
         let width = CGFloat(image.width), height = CGFloat(image.height)
         let size = width / height > ratio ? CGSize(width: height * ratio, height: height)

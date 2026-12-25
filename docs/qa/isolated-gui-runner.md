@@ -174,7 +174,8 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 填滿模式下預覽的 AX 範圍被撐到約 1130 pt 高（螢幕 1440x900 應為 565x353），外層卡片同高，畫面看起來正常。在 `macOS-QA`（Xcode 26.3）以 `testFitToggleSyncsMenuSettingsPreviewAndWallpaper` 加入「AX 寬高比符合螢幕比例」斷言後重現：修正前 `預覽 AX 範圍 (429.0, -67.5, 565.0, 1130.0)`、比例 0.5 對 1.6。
 
 - 根因：`.fill` 的圖片在版面上溢出容器，只靠 `.clipped()` 與 `clipShape` 裁畫面，AX 範圍仍依溢出後的版面計算。影片為 1:2，寬 565 故高 1130。已排除的做法（皆實測仍為 1130）：把內容改放 `Color.black.overlay`、圖片加 `.accessibilityHidden(true)`、圖片加 `.drawingGroup()`
-- 修正：填滿時先把 `CGImage` 裁成容器比例（`VideoPreview.cropped`），再一律以 `.fit` 顯示，不再有溢出。畫面外觀、AX 標籤與 identifier 不變；無視窗測試 `fillCropMatchesContainerAspectRatio` 覆蓋裁切尺寸
+- 修正：填滿時先把 `CGImage` 裁成容器比例（`VideoPreview.cropped`），再以容器比例的 `.fit` 顯示，不再有溢出；取整造成的不到 1 像素誤差由容器比例吸收，不會在邊緣露出黑線（由程式推算，1440x900 剛好整除，畫面無法實測）。畫面外觀、AX 標籤與 identifier 不變；無視窗測試 `fillCropMatchesContainerAspectRatio`（4 組）與不可整除比例 1512/982 的 `fillCropWithNonDivisibleRatioStaysWithinRounding` 覆蓋裁切尺寸
 - `previewTone(atX:)` 的螢幕比例推算已移除，直接用預覽 AX 範圍取樣
-- 修正後單案通過，完整 UI 集合 13 案、0 skip 通過一輪（492 秒，`check-test-results.py` 通過）。填滿與完整顯示的設定視窗截圖與修正前對照，填滿畫面一致，完整顯示為中間洋紅、左右黑邊。修正前的完整顯示截圖因該次在填滿步驟已失敗而沒有取得有效對照
+- 修正後單案通過；審查後再改為以容器比例顯示，並在該版重跑完整 UI 集合：13 案、0 skip 通過一輪（483 秒，`check-test-results.py` 通過）
+- 外觀對照：只有填滿有修正前後的設定視窗截圖，兩者一致（截圖取自審查前的版本，之後的容器比例改動未重拍，1440x900 剛好整除）。完整顯示只有修正後截圖（中間洋紅、左右黑邊），修正前因該次在填滿步驟已失敗而沒有有效對照
 - 證據只存本機 ignored 的 `build/guest/evidence/ax-frame/`，不提交
