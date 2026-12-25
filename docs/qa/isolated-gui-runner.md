@@ -60,7 +60,7 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 
 ## 手動 UI job 操作契約
 
-現行未觸發：沒有 runner，UI 套件僅完成 UI1 可行性，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
+現行未觸發：沒有 runner，UI1–UI3 已在本機 Lume 客體手動三輪通過，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
 由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程已於 2026-12-25 交付
 未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署；本機 Lume 客體的 UI1–UI3 結果見下方各實跑紀錄
 

@@ -6,12 +6,12 @@
 |---|---|---|
 | 0. 公開發布 | [發布計畫與驗收](docs/RELEASE.md)：Universal App、簡單 DMG、簽章與公證。決定先自用，暫不付費取得 Developer ID 與公證 | 靜態與本機檢查通過，最終下載產物通過支援環境的安裝、播放、視窗及設定保留驗收 |
 | 1. 專案結構（實作完成，Lume VM 手動驗收已做，實體硬體驗收已於 2026-12-25 決定不做） | Xcode App 專案與責任拆分已完成，保留命令列建置 | 兩種入口可編譯啟動，既有功能與設定保留；剩餘驗收見下方 |
-| 2. 設定介面（實作完成，Lume VM 手動驗收已做，自動化 UI 待驗） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
+| 2. 設定介面（實作完成，Lume VM 手動驗收已做，UI 自動測試 2026-12-25 已在 Lume VM 三輪通過） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
 | 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源。播放器 GUI 三輪、雙螢幕模擬與桌面整合已在 Lume VM 驗收，實體硬體驗證與耗電、實機效能基準已於 2026-12-25 決定不做 | 換片、重啟、模擬螢幕拔插、螢幕睡眠喚醒、Spaces 與 Stage Manager 在 Lume VM 通過；VM 內雙螢幕播放與暫停無持續資源累積。實體拔插、整機睡眠與鎖定、耗電沒有驗證過，不列入完成條件 |
 
 ## 下一輪驗收順序
 
-以主線 `0a9201f` 為盤點基準。單螢幕、鍵盤與 VoiceOver、縮圖取消資源量測、播放器 GUI 三輪，以及虛擬雙螢幕、模擬拔插、遮蔽、螢幕睡眠、Spaces、Stage Manager 與滑鼠穿透的手動驗收，已在 Lume VM 完成，紀錄見[驗收紀錄](docs/qa/lume-vm-acceptance.md)與[播放整合測試](docs/qa/playback-integration.md)。這些結果是 VM 模擬，不替代實機
+以主線 `f88bc1f` 為盤點基準，UI 自動測試（UI1–UI3）已在 Lume VM 三輪通過，見[隔離 GUI 紀錄](docs/qa/isolated-gui-runner.md)。單螢幕、鍵盤與 VoiceOver、縮圖取消資源量測、播放器 GUI 三輪，以及虛擬雙螢幕、模擬拔插、遮蔽、螢幕睡眠、Spaces、Stage Manager 與滑鼠穿透的手動驗收，已在 Lume VM 完成，紀錄見[驗收紀錄](docs/qa/lume-vm-acceptance.md)與[播放整合測試](docs/qa/playback-integration.md)。這些結果是 VM 模擬，不替代實機
 
 以下是仍未完成的項目，未通過時保留失敗步驟與版本
 
@@ -29,7 +29,8 @@ H2（實體螢幕拔插、整機睡眠與鎖定等實機驗收）與 H3（實機
 
 - 自動檢查：命令列建置、設定相容、選片操作過期與暫停／睡眠組合，由 `scripts/verify-local` 在本機執行；Xcode Debug／Release 也需建置通過
 - 已在 Lume VM 驗收（[紀錄](docs/qa/lume-vm-acceptance.md)）：有效／無效換片、完整顯示切換、暫停／繼續、結束後還原桌布、重啟保留選片、手動暫停後螢幕睡眠喚醒
-- 待驗：Xcode Run、選片檢查中移除或斷線
+- 待驗：Xcode Run。2026-12-25 在 Lume VM 實測，預設（含偵錯器）的 Run 因 LLDB 崩潰無法附加，App 停在啟動前、沒有選單列圖示，未通過；停用偵錯器的 Run 可啟動、出現選單列圖示且 Stop 後程序結束。細節見[驗收紀錄](docs/qa/lume-vm-acceptance.md#2026-12-25-階段-1-收尾補驗xcode-run-與選片檢查中移除)
+- 待驗：選片檢查中移除或斷線的畫面驗收。低層已有 Unit／Integration 測試涵蓋，VM 內沒有可靠方式讓檢查停在進行中，缺口與依據同上方紀錄
 - 不做（2026-12-25 決定，沒有驗證過）：整機睡眠與鎖定、實體拔插與接回後的螢幕識別
 - [歷史實測](docs/qa/local-functional-test.md)已記錄雙螢幕拔插及整機喚醒後兩台正常，不以這次紀錄涵蓋後續版本
 - 狀態測試不代表 AVFoundation 解碼、視窗行為或實機效能通過；完成上列待驗項目後才結束第 1 階段，不做的項目不列入
@@ -37,7 +38,7 @@ H2（實體螢幕拔插、整機睡眠與鎖定等實機驗收）與 H3（實機
 ## 測試導入
 
 單元、整合、UI 與實機驗收依[分階段測試導入計畫](docs/plans/testing-adoption.md)執行；task ID、checkbox、依賴與驗收條件以該文件為準
-測試基礎、Swift 6 與設定介面均已實作；C1、C2、V1 已完成，I2 已勾選。UI 自動測試仍依該計畫追蹤；H2、H3 2026-12-25 決定不做
+測試基礎、Swift 6 與設定介面均已實作；C1、C2、V1 已完成，I2 已勾選。UI1–UI3 已於 2026-12-25 在 Lume VM 三輪通過，缺口只剩載入中取消與選片檢查中移除／斷線的畫面驗收；H2、H3 2026-12-25 決定不做
 
 開發分工依 [ARCHITECTURE](ARCHITECTURE.md#已採用的開發決策)，框架、檢查位置與驗收責任依 [測試規範](Tests/README.md)；技術選型已定案
 

@@ -55,7 +55,7 @@ TestPlans/
 | UI | ScreenSylphUITests／XCTest，測試專用 App configuration | Lume 客體已登入的 GUI session | 否；通過環境前置檢查才執行 |
 | 系統／硬體 | 人工驗收清單與 Instruments | 畫面限 Lume，實體硬體項目（H2、H3）已於 2026-12-25 決定不做 | 否；不由一般 CI 發送睡眠／鎖定指令 |
 
-Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime（測試程序內的 `NSApplication.shared`）已由 I2 的 Lume 三輪實跑證實可行，I1 的最小宿主需求結論仍待補
+Unit 與 Integration 已直接編入所需產品原始碼，不載入正式 App，也未拆 package；IntegrationGUI 的最小 AppKit runtime（測試程序內的 `NSApplication.shared`）已由 I2 的 Lume 三輪實跑證實可行，I1 的最小宿主需求已有結論（見 I1 紀錄）
 CLI 入口已移至 `Tests/CLI/ScreenSylphChecks.swift`，由 `scripts/test` 編譯；現行執行方式與隔離規範見 [Tests/README](../../Tests/README.md)
 
 ## 任務與完成定義
@@ -196,7 +196,7 @@ checkbox 由對應 PR 驗收後更新；不同 case 的通過不能互相替代�
   - 範圍限 M4、macOS 27.3 與合成 H.264，未量 HEVC、HDR 與其他機型。數據、對照與限制見[設定介面驗收](../qa/settings-interface.md#取消後的底層停止與資源釋放)
 
 C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `static`，見 [Tests/README](../../Tests/README.md#規範與自動強制的落差)）；P3、UI1–UI3、H1 已於 2026-12-25 勾選（P3 還原步驟未演練、UI2 載入中取消為缺口；H2／H3 已於 2026-12-25 決定不做）
-不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片 UI 仍只有 smoke 基礎，必須先通過 UI1 可行性再擴充
+不以這份決策或程式已寫好勾選 GUI／硬體／效能；完整選片流程已由 UI2 三輪驗證，載入中取消與選片檢查中移除／斷線的畫面驗收仍是缺口
 
 ## 第一批實作進度
 
@@ -207,7 +207,7 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 
 | 任務 | 已交付範圍 | 未完成／驗證門檻 |
 |---|---|---|
-| P1 | CLT 與完整 Xcode 入口、main 發布基準、Debug／Release 與 Universal CI | 兩種建置與 CLI 通過；IDE Run 屬產品實機驗收，仍未測 |
+| P1 | CLT 與完整 Xcode 入口、main 發布基準、Debug／Release 與 Universal CI | 兩種建置與 CLI 通過；IDE Run 於 2026-12-25 在 Lume VM 實測：預設偵錯器 Run 因 LLDB 崩潰未通過，停用偵錯器的 Run 可啟動與停止，見[驗收紀錄](../qa/lume-vm-acceptance.md#2026-12-25-階段-1-收尾補驗xcode-run-與選片檢查中移除)，仍列待驗 |
 | P2 | UUID defaults／素材、假 production sentinel、同 session 重啟及清理、測試啟動拒絕無效設定 | 無 GUI 路徑由 Unit 驗證；GUI 啟動、中斷與清理已於 2026-12-24 在 Lume 客體由 UI 套件三輪實證，已勾；同案例重啟的 GUI 案例已由 UI2 補上 |
 | U1／U3 | 無宿主 Unit、獨立 Integration、非零案例與失敗結果附件 | 本次提交須通過 CI；原有完成定義維持 |
 | U2 | 規則測試、過期成功／失敗、斷線／移除／停止、CLI 收斂與 mutation 腳本 | Unit 平行執行與 mutation 通過，新增 controller 案例由無視窗 Integration 驗證 |
@@ -222,6 +222,6 @@ C1／C2／V1 已完成（C2 的 required checks 已於 2026-12-24 後換成 `sta
 
 - [x] Swift 6、Observation 設定介面、預覽與媒體測試的整合 CI：Unit 9 項、Integration 三輪各 11 項、mutation 與 GUI 僅編譯通過
 - [x] GUI 共享鎖兩測試 target 接線、無 GUI 跨程序競爭與釋放自測
-- [ ] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：播放器生命週期與三輪已於 Lume 客體完成（見 I2）；產品 GUI／設定視窗待 UI 套件授權後驗收
+- [x] 產品 GUI／設定視窗、最小 AppKit runtime、播放器生命週期與隔離 GUI 三輪驗收：播放器生命週期與三輪已於 Lume 客體完成（見 I2），產品 GUI／設定視窗由 UI1–UI3 於 2026-12-24／25 三輪通過；P3 還原步驟未演練、載入中取消與選片檢查中移除／斷線的畫面驗收仍是缺口
 
 P1／U1–U3 延續第一批完成狀態；P3、UI2、UI3 與 H1 已於 2026-12-25 勾選並寫明限制，H2／H3 於 2026-12-25 決定不做，不以工具已交付或 GUI 編譯通過代替驗收
