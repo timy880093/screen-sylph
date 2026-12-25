@@ -27,7 +27,7 @@
 
 ## 未驗收
 
-下表是完整驗收條件，並非全部未做：單螢幕的設定視窗、選片、控制與重啟、鍵盤、VoiceOver 標籤、深淺色，已在 Lume VM 手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；一般操作進度另見[本機 Dev 複驗](local-functional-test.md)。仍缺的是 UI 自動測試（UI1 選檔案例待處理 runner 的區域網路授權視窗）、檢查中移除／斷線、VoiceOver 實際語音、實體鍵盤與實體螢幕。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
+下表是完整驗收條件，並非全部未做：單螢幕的設定視窗、選片、控制與重啟、鍵盤、VoiceOver 標籤、深淺色，已在 Lume VM 手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；一般操作進度另見[本機 Dev 複驗](local-functional-test.md)。仍缺的是 UI 自動測試的完整流程（UI1 可行性已通過，UI2 未做）、檢查中移除／斷線、VoiceOver 實際語音、實體鍵盤與實體螢幕。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
 
 | 情境 | 驗收條件 |
 |---|---|
