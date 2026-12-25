@@ -249,6 +249,45 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 - 仍缺：被拒的遲到失敗結果的單獨驗證、預覽取消時底層生成是否停止、實體螢幕拔插
 - 殘餘與還原：測後客體只剩 Dev 版在執行（新 PID，測前 PID 12835 已因換版而結束），沒有正式版；Dev 設定的 `videos` 與 `fits` 與測前相同（只有選檔面板的視窗框記憶有差異）；虛擬螢幕已移除；本次檔案與工作目錄已刪除。客體可用空間測後為 9.2 GB（測前約 16 GB），檔案已刪但沒有回到原值，原因未查
 
+## 2026-12-25 DMG 產物測試與拖曳安裝（VM 模擬，未簽章）
+
+使用者於 2026-12-25 同意在 Lume VM `macOS-QA` 內掛載 DMG，範圍僅限本次自己封裝的 ScreenSylph 測試 DMG。宿主機沒有掛載映像，也沒有執行 `build-release.sh`
+
+- 來源：主線 `c1b2d08` 以 `git archive` 傳入客體的乾淨目錄，客體 macOS 27.3、arm64
+- 工具鏈：Xcode 26.3（17C529）、Swift 6.2.4、SDK 26.2。發布基準是 Xcode 26.2（17C52）、swiftlang-6.2.3.3.21，工具鏈不同，結果不等同基準工具鏈的驗收
+- 產物：`zsh build.sh universal` 建置，退出碼 0，架構 `x86_64 arm64`，ad-hoc 簽章，Bundle ID 為正式的 `local.timmy.mp4wallpaper`
+- 不是已簽章、公證或經瀏覽器下載的產物，DMG 沒有 quarantine 屬性。**沒有驗證** Gatekeeper、Developer ID 簽章、公證與票證，也沒有任何安全提示出現。macOS 15、26 與 Intel 沒有驗證
+
+### 自動測試
+
+`zsh Tests/Release/build-release.sh` 在客體內以上述 App 執行，退出碼 0，最後一行為「發布失敗路徑、DMG 封裝與複製後產物測試通過；未驗證正式簽章、公證或 GUI」。該腳本以 `hdiutil attach -readonly` 掛載、`ditto` 複製後 `hdiutil detach`，結束後掛載清單只剩系統內建的映像，`build/` 下的暫存目錄已清除。腳本的輸出含 `hdiutil create`、`attach`、`detach` 的棄用警告（建議改用 `diskutil image`），不影響結果
+
+### 畫面安裝
+
+另以 `scripts/package-dmg` 封裝出測試 DMG（SHA-256 `4216b4b3e8c7b51c089404d19fcf3a6f6e282f34f14bed620645c0b5e1251f89`，`hdiutil verify` 有效）。App 內容的逐檔雜湊彙整為 `b2cfe77491f677b26d99b5bd2991a86e997b970351ee7bece82a94d572f68adc`，主程式 SHA-256 為 `14f359cdd88a70957d4ed383e878c8bccb424b4f1d8e26314a827f75d0fec941`。每次 DMG 內容或建置環境不同，雜湊也不同
+
+| 步驟 | 結果 |
+|---|---|
+| 測前狀態 | `/Applications` 沒有正式版，`local.timmy.mp4wallpaper` 設定網域不存在。Dev 版 PID 26626 以 AppleScript 正常結束並確認程序消失 |
+| Finder 開啟 | `open` 掛載 DMG 於 `/Volumes/ScreenSylph`，Finder 自動開出視窗，截圖確認內有 `ScreenSylph` App 與 `Applications` 捷徑 |
+| 拖曳安裝 | Cua Driver 的視窗範圍 `drag` 以背景模式把 App 拖到 `Applications`。工具回報 `background_unavailable`／`no_drop`，但 `/Applications/ScreenSylph.app` 實際出現，內容與映像內 `diff -r` 一致。為確認不是巧合，刪除該份（先確認內容一致）後以同樣操作重做一次，結果相同。因此本次**是拖曳**，但工具的回報與實際結果不一致，不能以工具回報作為判定依據 |
+| 退出映像 | 退出前核對映像路徑為本次的 `ScreenSylph-test.dmg`，只對 `/Volumes/ScreenSylph` 執行 `hdiutil detach`，回報 `disk7` ejected，掛載清單只剩系統映像 |
+| 安裝後核對 | `scripts/verify-artifact /Applications/ScreenSylph.app universal` 通過，逐檔雜湊彙整與映像內相同 |
+| 啟動 | 以 Cua Driver 啟動 `/Applications/ScreenSylph.app`，PID 28683，選單列出現新圖示，沒有視窗、沒有安全提示，設定網域仍不存在。約 3 分鐘後的截圖圖示仍在 |
+| 結束 | AppleScript 正常結束，程序消失，設定網域仍不存在 |
+| 還原 | 刪除前確認 `/Applications/ScreenSylph.app` 主程式雜湊與本次建置相同，刪除後 `/Applications` 與測前一致。測試目錄已刪除。Dev 版以 Cua 背景重新啟動（新 PID 28864，測前為 26626） |
+
+未做選片、移除、登入自啟與任何會改設定的操作。「選單列圖示出現」以截圖比對啟動前後的選單列判定，沒有用輔助使用樹確認其來源
+
+### 偏離與觀察
+
+- 為確認選單列項目，曾執行一次透過 System Events 的 AppleScript，逾時（-1712）無結果。畫面沒有出現授權提示，沒有點擊任何東西，之後不再使用
+- 拖曳工具回報與實際結果不一致見上表，屬 Cua Driver 的行為，不是產品缺陷
+- 畫面右上角有一則「ScreenSylph Dev 會在你登入時自動打開」的系統通知，從測試前一直顯示，與本次操作無關
+- 客體時鐘與牆上時間的對應沒有校正，只記錄客體內的先後
+
+證據（截圖、輸出、退出碼）保存在本機 ignored 的 `build/guest/evidence/dmg/`，不提交
+
 ## 尚未驗收
 
 - 實體拔插與螢幕重接後的 UUID 是否穩定（H2），以及整機睡眠與鎖定（2026-12-25 決定不做，沒有驗證過）
@@ -259,3 +298,4 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 - VoiceOver 實際語音，以及實體鍵盤的選單列操作（含 Control-F8 偶發收不到鍵盤輸入）
 - 實機 GPU、耗電與更長時間的資源趨勢（H3 2026-12-25 決定不做，沒有驗證過）
 - UI 自動測試（XCUITest）：UI1 已於 2026-12-24、UI2／UI3 於 2026-12-25 三輪通過（Automation Mode 已經負責人同意後開啟），見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)與 [UI2／UI3 實跑紀錄](isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
+- DMG 的 Gatekeeper、Developer ID 簽章、公證、瀏覽器下載的 quarantine 流程，以及 macOS 15／26 與 Intel：上方 DMG 測試只涵蓋未簽章產物在 macOS 27.3 arm64 客體的安裝與啟動

@@ -44,7 +44,7 @@ GitHub 不使用 macOS 機器，檢查分成三處：
 
 `verify-local` 包含命令列與 Universal 建置、CLI smoke、mutation、Xcode Debug／Release、正式 App 來源比對、Unit、三輪無視窗 Integration、GUI 測試僅編譯，以及測試 App 識別隔離。Unit 需出現 AppStateTests、SettingsStoreTests、LoginItemTests，Integration 需出現 MediaIntegrationTests、VideoPreviewTests
 本機 Xcode 可與發布基準不同，差異會印出；正式發布仍由 `worktree-setup --release` 嚴格檢查
-`zsh Tests/Release/build-release.sh` 會掛載與退出 DMG，不在 `verify-local` 內；建置／發布變更需取得使用者同意後另行執行，未執行則列為待驗
+`zsh Tests/Release/build-release.sh` 會掛載與退出 DMG，不在 `verify-local` 內；建置／發布變更需取得使用者同意後另行執行，未執行則列為待驗；2026-12-25 經同意在 Lume VM 內的執行紀錄見[驗收紀錄](../docs/qa/lume-vm-acceptance.md#2026-12-25-dmg-產物測試與拖曳安裝vm-模擬未簽章)，不免除之後每次的同意
 
 保留每 PR 的局部 token mutation 與三輪 Integration：前者確認關鍵保護被破壞時測試會失敗，後者檢查跨次執行穩定性；兩者都不增加功能覆蓋，也不是 Apple 強制要求
 

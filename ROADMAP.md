@@ -19,7 +19,7 @@
 |---|---|---|
 | P3 基線還原實證 | UI1–UI3、H1 已於 2026-12-25 完成（H1 為 VM 模擬）；還原步驟未實際演練。UI2 的預覽載入中關閉／換片已於同日在 VM 以極多片段的合成 MP4 補驗，見[驗收紀錄](docs/qa/lume-vm-acceptance.md#2026-12-25-進行中操作補驗檢查中載入中) | P3 還原需管理者依核准流程實跑 |
 | 實體鍵盤確認 | Control-F8 聚焦選單列後，開啟的視窗偶發收不到鍵盤輸入，原因未定，詳見[已知問題](docs/qa/lume-vm-acceptance.md#已知問題) | 使用者以實體鍵盤重現 |
-| 發布候選版 | Developer ID、公證與 Gatekeeper 暫不處理；DMG 產物測試要掛載映像，須先取得使用者同意才能執行 `build-release.sh` | 使用者決定付費簽章時程與同意掛載 |
+| 發布候選版 | Developer ID、公證與 Gatekeeper 暫不處理；未簽章 DMG 的 `build-release.sh` 與拖曳安裝已於 2026-12-25 經同意在 Lume VM 通過，見[驗收紀錄](docs/qa/lume-vm-acceptance.md#2026-12-25-dmg-產物測試與拖曳安裝vm-模擬未簽章)；已簽章、公證、瀏覽器下載的最終產物尚未驗收 | 使用者決定付費簽章時程；之後每次執行 `build-release.sh` 仍需先取得同意 |
 
 輪播清單是否跨重啟保存，待[原型試用](docs/research/wallpaper-needs.md#3-只驗證自選-mp4-定時換片的需求)比較手動換片次數、錯片與保留意願後決定。逐螢幕遮蔽暫停維持預設關閉的試用功能，沒有省電數據，不宣稱省電
 

@@ -13,7 +13,7 @@ H1–H3 依據 `origin/feat/testing-foundation` 的 `docs/plans/testing-adoption
 - [x] 重用 `worktree-setup --release`，新增不建立產物的 preflight 與替身自我測試
 - [x] 提供固定 Instruments 採樣程序、證據欄位與外部前置條件
 - [x] 開發建置、自我測試、diff 與共享設定忽略檢查
-- [ ] 正式簽章、公證、Gatekeeper 與跨系統下載安裝驗收
+- [ ] 正式簽章、公證、Gatekeeper 與跨系統下載安裝驗收（未簽章 DMG 的 VM 安裝已於 2026-12-25 完成，不計入）
 - [x] H1 操作（VM 模擬，第二螢幕為虛擬，2026-12-25）
 - [ ] H2 實機操作、H3 資源基準與門檻（2026-12-25 決定不做）
 
@@ -48,7 +48,7 @@ preflight 不會刪除既有發布目錄或代為清理工作目錄
 | `zsh build.sh` | native 開發產物驗證通過；只有既有建置要求的 ad-hoc 簽章，未啟動產物 |
 | `git diff --check`／共享設定 | 通過；`config/build.env` 與 `.github/workflows/build.yml` 不被忽略 |
 
-未執行 `Tests/Release/build-release.sh` 與 DMG 封裝，因其流程包含本任務禁止的映像掛載／退出
+撰寫本節時未執行 `Tests/Release/build-release.sh` 與 DMG 封裝，因其流程包含當時禁止的映像掛載／退出；2026-12-25 經使用者同意已在 Lume VM 內執行，見[驗收紀錄](lume-vm-acceptance.md#2026-12-25-dmg-產物測試與拖曳安裝vm-模擬未簽章)，未簽章產物不代表正式簽章、公證或下載驗收
 未改建置與發布流程，未重跑 Universal 建置；正式產物、下載安裝、更新回復及 macOS 15／26、Intel／Apple Silicon 矩陣均未驗收
 
 ## H1–H3 接手條件
