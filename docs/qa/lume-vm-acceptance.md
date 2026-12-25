@@ -152,11 +152,49 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 
 2026-12-25 VM 重啟後，虛擬主螢幕的 UUID 由 `A5749499-35E0-4777-9964-1168577E76DD` 變成 `B1DAC7D8-F5A1-463D-B1D7-4FA351EEA8E0`。舊選片因此對不上，桌布不顯示，需重新選片。該虛擬螢幕 vendor 0、model 0、serial 305419896，系統偏好檔已累積十多個 UUID。很可能是虛擬螢幕的識別資訊不足所致，未證實。不變更 App 的顯示器識別方式；實體螢幕重接後是否穩定仍屬 H2，未驗
 
+## 2026-12-25 階段 1 收尾補驗：Xcode Run 與選片檢查中移除
+
+環境同上（客體 macOS 27.3、Xcode 26.3，LLDB 1703.0.236.103），原始碼為主線 `f88bc1f` 的 `git archive` 副本。測前客體只有 Dev 版在執行（約定的 PID 11396），沒有正式版、也沒有 `local.timmy.mp4wallpaper` 設定網域。截圖與日誌只存本機 ignored 目錄，不提交
+
+### Xcode Run
+
+`ScreenSylph` scheme 的 Run 使用 Debug 組態，產物 Bundle ID 是正式的 `local.timmy.mp4wallpaper`。因此先以 Dev 版自己的 Bundle ID 要求結束 Dev 版並確認沒有任何 ScreenSylph 程序，之後只做啟動與停止，不操作 App 功能。測後該設定網域仍不存在
+
+| 路徑 | 結果 |
+|---|---|
+| 預設 Run（LLDB 偵錯） | 建置成功、程序已啟動，但 Xcode 彈出「Could not attach to “ScreenSylph”」，內容為 LLDB RPC server 崩潰。崩潰報告為 SIGBUS，堆疊在 `ObjectFileMachO::ParseSymtab` 的 `ParseTrieEntries` 遞迴，原因疑為 Xcode 26.3 的 LLDB 與 macOS 27.3 客體不相容，未證實。此時 App 程序為停止狀態（`ps` 為 `T`，LaunchServices 沒有視窗連線），選單列沒有圖示，Xcode 的 Stop 按鈕停用，需手動結束程序。判定未通過 |
+| 停用偵錯器的 Run（只在客體的專案副本把 scheme 改為 PosixSpawn、取消 Debug executable，不提交） | 建置並啟動，LaunchServices 登記為 `local.timmy.mp4wallpaper`、`UIElement`，選單列出現圖示（截圖，圖示在執行前後與停止後消失），Xcode 的 Stop 變為可按，按下後程序結束、圖示消失。Dev 版同一份程式碼的選單另已實際開啟確認（選單含螢幕、選擇 MP4、設定、結束），但這次 Run 版本的選單未點開 |
+
+結論：Xcode Run 沒有完整通過。預設 Run 在這個客體因 LLDB 崩潰無法驗收，這是工具與系統版本組合的問題，沒有證據指向產品缺陷。要補完需在 Xcode 與 macOS 版本相符的環境重驗預設 Run
+
+操作限制：用 `open` 啟動 Xcode 會回 `-10664`，改直接執行 `Xcode` 的二進位檔，視窗可正常操作。Run 出來的選單列圖示與 Cua Driver 的圖示並排，辨識以停止前後的截圖差異為準
+
+### 選片檢查中移除或斷線
+
+低層已有的涵蓋，皆為無視窗、不含畫面：
+
+| 測試 | 涵蓋範圍 |
+|---|---|
+| `AppStateTests.selectionResultsMustBelongToCurrentOperation` | 舊操作的結果被拒、不刷新預覽 revision，舊操作的結束不清掉新操作的 pending，新操作可正常套用 |
+| `AppStateTests.invalidationRejectsLateResultAndPreservesPreviousSelection` | `invalidateSelection` 後遲到的結果被拒，原選片與設定保留，pending 清空 |
+| `MediaIntegrationTests.lifecycleInvalidatesRealPendingSelection`（remove、stop、disconnect） | 用閘門讓正式驗證停在進行中，期間移除、結束或呼叫 `screensChanged()`（模擬斷線，不是實際螢幕變動），放行後 pending、記憶體中的選片與已存設定都沒有被寫入。放行後仍走真實 AVFoundation 驗證 |
+| `MediaIntegrationTests.interruptedSourceValidationCannotCreateWallpaper`（remove、stop、disconnect、reconnect、sourceLost） | 來源恢復流程在驗證中被中斷，遲到結果不建立桌布，後續事件可重新驗證 |
+| `MediaIntegrationTests.staleSceneCannotOverwriteAnotherSelection` | 情境套用中被清除、換片、斷線、停止或取消，遲到結果不覆蓋其他選片 |
+
+畫面驗收嘗試與結果：
+
+- 以 Cua 的 `agent_display` 建立第二個虛擬螢幕，從選單對螢幕 2 開啟選檔面板，這部分可行，螢幕移除也可行
+- 缺的是讓檢查停在進行中的可靠時機。合成影片驗證只需數毫秒，與 UI2 的載入中缺口相同。試過把具名管道（FIFO）命名為 `.mp4`：AVFoundation 讀它確實會一直卡住（獨立的 Swift 探針 8 秒沒有完成），但選檔面板不列出 FIFO，無法選取，因此不能用來停住 App 內的檢查
+- 沒有其他不用 sleep 猜時機、也不必加產品旁路的方法，所以這項畫面驗收維持缺口。上表的低層測試不能當作畫面驗收通過
+
+驗收期間沒有發現產品缺陷。測後客體只剩 Dev 版在執行（新 PID，原 PID 11396 已因為測前結束而不存在），虛擬螢幕已移除，Dev 設定的 `videos` 與 `fits` 與測前相同，本次建立的檔案與 DerivedData 已刪除
+
 ## 尚未驗收
 
 - 實體拔插與螢幕重接後的 UUID 是否穩定（H2），以及整機睡眠與鎖定（2026-12-25 決定不做，沒有驗證過）
 - 螢幕 2 以副螢幕角色在自己 Space 內的 Stage Manager 與桌面合成畫面（Cua 只能擷取主螢幕）
-- 選片檢查中移除或斷線、直式影片的設定預覽裁切（素材首幀為黑色，無法判斷）
+- Xcode 預設（偵錯器）Run 因 LLDB 崩潰未通過，見[補驗](#2026-12-25-階段-1-收尾補驗xcode-run-與選片檢查中移除)
+- 選片檢查中移除或斷線的畫面驗收（低層測試已涵蓋，見同一節）、直式影片的設定預覽裁切（素材首幀為黑色，無法判斷）
 - VoiceOver 實際語音，以及實體鍵盤的選單列操作（含 Control-F8 偶發收不到鍵盤輸入）
 - 實機 GPU、耗電與更長時間的資源趨勢（H3 2026-12-25 決定不做，沒有驗證過）
 - UI 自動測試（XCUITest）：UI1 已於 2026-12-24、UI2／UI3 於 2026-12-25 三輪通過（Automation Mode 已經負責人同意後開啟），見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)與 [UI2／UI3 實跑紀錄](isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
