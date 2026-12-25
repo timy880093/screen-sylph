@@ -8,6 +8,7 @@
 | 1. 專案結構（實作完成，Lume VM 手動驗收已做，實體硬體驗收已於 2026-12-25 決定不做） | Xcode App 專案與責任拆分已完成，保留命令列建置 | 兩種入口可編譯啟動，既有功能與設定保留；剩餘驗收見下方 |
 | 2. 設定介面（實作完成，Lume VM 手動驗收已做，UI 自動測試 2026-12-25 已在 Lume VM 三輪通過） | SwiftUI／Observation 螢幕卡片、靜態預覽及共用控制已實作，AppKit 保留系統整合責任；[驗收清單](docs/qa/settings-interface.md) | 可從選單列開啟設定；深淺色、鍵盤、輔助使用與空白／錯誤狀態可用 |
 | 3. 穩定性與效能 | Swift 6 並行檢查已導入；以 Swift Testing 驗證設定與播放規則，XCTest 驗證 UI；用 Instruments 量測資源。播放器 GUI 三輪、雙螢幕模擬與桌面整合已在 Lume VM 驗收，實體硬體驗證與耗電、實機效能基準已於 2026-12-25 決定不做 | 換片、重啟、模擬螢幕拔插、螢幕睡眠喚醒、Spaces 與 Stage Manager 在 Lume VM 通過；VM 內雙螢幕播放與暫停無持續資源累積。實體拔插、整機睡眠與鎖定、耗電沒有驗證過，不列入完成條件 |
+| 4. Homebrew 安裝（未開始） | 以自有 tap 提供未公證的 Cask，不需 Apple 開發者帳號；[範圍與限制](#homebrew-安裝) | 在 Lume VM 以完整名稱安裝、首次放行、更新與解除安裝皆可完成，既有選片保留 |
 
 ## 下一輪驗收順序
 
@@ -34,6 +35,26 @@ H2（實體螢幕拔插、整機睡眠與鎖定等實機驗收）與 H3（實機
 - 不做（2026-12-25 決定，沒有驗證過）：整機睡眠與鎖定、實體拔插與接回後的螢幕識別
 - [歷史實測](docs/qa/local-functional-test.md)已記錄雙螢幕拔插及整機喚醒後兩台正常，不以這次紀錄涵蓋後續版本
 - 狀態測試不代表 AVFoundation 解碼、視窗行為或實機效能通過；完成上列待驗項目後才結束第 1 階段，不做的項目不列入
+
+## Homebrew 安裝
+
+目標是用一行指令安裝，不必自行建置。目前沒有 Apple 開發者帳號，因此走自有 tap，不送官方 `homebrew/cask`，官方要求 App 通過 Gatekeeper（[官方規則](https://docs.brew.sh/Acceptable-Casks)）
+
+```sh
+brew install --cask timy880093/tap/screensylph
+```
+
+以上是規劃中的指令，尚不能使用。以完整名稱安裝時，Homebrew 只信任這一個 Cask，不必信任整個 tap（[Tap Trust](https://docs.brew.sh/Tap-Trust)）
+
+**信任 tap 不等於 macOS 放行**：tap 信任只允許 Homebrew 讀取安裝定義。下載的 App 仍帶隔離標記，未公證版本首次開啟會被 Gatekeeper 擋下，使用者需到「系統設定 → 隱私權與安全性」按「強制打開」（[Apple 說明](https://support.apple.com/102445)）。Cask 不自動移除隔離標記，也不引導使用者關閉 Gatekeeper
+
+- [x] 決定未公證版本的發布方式：`scripts/release` 目前強制 Developer ID 與公證，需另有明確標示「未公證」的產出路徑，不放寬正式發布的檢查
+- [ ] 在 GitHub Releases 提供固定版本的 Universal DMG 與 SHA-256，重用現有 DMG，不另做 ZIP。依賴 DMG 安裝測試通過
+- [ ] 建立公開 repo `timy880093/homebrew-tap` 與 `Casks/screensylph.rb`：固定版本與 checksum，最低 macOS 15，更新與解除安裝前先結束 App。一般解除安裝保留設定，任何情況都不刪除使用者影片
+- [ ] 在 Lume VM 驗收安裝、首次放行、更新、解除安裝與重裝。Homebrew 只在新舊版簽章身分相同時沿用放行，ad-hoc 簽章每版不同，預期每次更新都要重新放行，需實測確認
+- [ ] README 補上安裝指令、未公證的風險與放行步驟
+
+日後取得 Developer ID 並完成公證後，沿用同一個 tap 換成公證版 DMG，即可免去手動放行
 
 ## 測試導入
 
