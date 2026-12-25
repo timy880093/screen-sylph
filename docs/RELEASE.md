@@ -44,7 +44,7 @@ zsh Tests/Release/release-preflight.sh
 ```
 
 preflight 不簽章、不連線、不建立產物；成功仍未驗證私鑰使用權、公證 profile／服務或產品驗收，詳細邊界見[驗收準備](qa/release-performance-readiness.md#唯讀-preflight)
-`Tests/Release/build-release.sh` 包含映像掛載／退出，GitHub 已不執行，每次執行前需先取得使用者同意；未執行時列為待驗，不得因映像是暫存或唯讀而視為例外
+`Tests/Release/build-release.sh` 包含映像掛載／退出，GitHub 已不執行，每次執行前需先取得使用者同意；未執行時列為待驗，不得因映像是暫存或唯讀而視為例外。2026-12-25 經同意已在 Lume VM 內執行一次並通過，結果與界線見[驗收紀錄](qa/lume-vm-acceptance.md#2026-12-25-dmg-產物測試與拖曳安裝vm-模擬未簽章)，該產物未簽章，下方矩陣不因此勾選
 以下封裝及正式發布命令只供已核准的發布環境操作，工作 Mac 不執行 DMG 封裝或映像操作：
 
 ```sh
