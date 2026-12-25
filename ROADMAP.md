@@ -48,7 +48,7 @@ brew install --cask timy880093/tap/screensylph
 
 **信任 tap 不等於 macOS 放行**：tap 信任只允許 Homebrew 讀取安裝定義。下載的 App 仍帶隔離標記，未公證版本首次開啟會被 Gatekeeper 擋下，使用者需到「系統設定 → 隱私權與安全性」按「強制打開」（[Apple 說明](https://support.apple.com/102445)）。Cask 不自動移除隔離標記，也不引導使用者關閉 Gatekeeper
 
-- [ ] 決定未公證版本的發布方式：`scripts/release` 目前強制 Developer ID 與公證，需另有明確標示「未公證」的產出路徑，不放寬正式發布的檢查
+- [x] 決定未公證版本的發布方式：`scripts/release` 目前強制 Developer ID 與公證，需另有明確標示「未公證」的產出路徑，不放寬正式發布的檢查
 - [ ] 在 GitHub Releases 提供固定版本的 Universal DMG 與 SHA-256，重用現有 DMG，不另做 ZIP。依賴 DMG 安裝測試通過
 - [ ] 建立公開 repo `timy880093/homebrew-tap` 與 `Casks/screensylph.rb`：固定版本與 checksum，最低 macOS 15，更新與解除安裝前先結束 App。一般解除安裝保留設定，任何情況都不刪除使用者影片
 - [ ] 在 Lume VM 驗收安裝、首次放行、更新、解除安裝與重裝。Homebrew 只在新舊版簽章身分相同時沿用放行，ad-hoc 簽章每版不同，預期每次更新都要重新放行，需實測確認

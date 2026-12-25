@@ -55,4 +55,5 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/gui-preflight-test.py
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-gates-test.py
           zsh Tests/Release/release-preflight.sh
+          zsh Tests/Release/package-unnotarized.sh
           if git check-ignore config/build.env; then exit 1; fi

@@ -38,7 +38,7 @@ GitHub 不使用 macOS 機器，檢查分成三處：
 
 | 位置 | 執行內容 | 判定 |
 |---|---|---|
-| GitHub `static`（Linux） | 已提交差異的空白、腳本語法、`gui-preflight-test.py`、`test-gates-test.py`、`release-preflight.sh` | [workflow](../.github/workflows/build.yml) 對所有 PR 與 main push 自動執行 |
+| GitHub `static`（Linux） | 已提交差異的空白、腳本語法、`gui-preflight-test.py`、`test-gates-test.py`、`release-preflight.sh`、`package-unnotarized.sh` | [workflow](../.github/workflows/build.yml) 對所有 PR 與 main push 自動執行 |
 | 宿主機 | `zsh scripts/verify-local` | PR 作者在工作樹乾淨時執行；任一步失敗即停，成功時印出 commit，連同 Xcode 版本寫入 PR |
 | Lume `macOS-QA` | 受影響的畫面驗收 | 由 Cua Driver 背景操作，依[畫面測試環境](#畫面測試環境)記錄 |
 

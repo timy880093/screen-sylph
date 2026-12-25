@@ -1,0 +1,25 @@
+#!/bin/zsh
+# 未公證 DMG，僅供自有 Homebrew tap 使用；不簽 Developer ID、不公證，不取代 scripts/release
+# 工具鏈只記錄實際版本，不要求發布基準；封裝步驟須在已核准的 VM 內執行
+set -euo pipefail
+cd "${0:A:h:h}"
+source config/build.env
+[[ $# -eq 0 ]] || { print -u2 '用法：zsh scripts/package-unnotarized'; exit 1; }
+[[ -z "${SS_DEV:-}" ]] || { print -u2 '未公證發布不得使用 SS_DEV 開發版設定'; exit 1; }
+[[ -z "$(git status --porcelain)" ]] || { print -u2 '未公證發布需要乾淨的 Git 工作目錄'; exit 1; }
+release_dir="$PWD/dist/unnotarized-$SS_APP_VERSION-$SS_BUILD_NUMBER"
+# 不覆寫既有產物，與 scripts/release 相同處理
+[[ ! -e "$release_dir" ]] || { print -u2 "已存在 $release_dir，確認原因後再移除該次目錄"; exit 1; }
+mkdir -p dist
+mkdir "$release_dir"
+{
+  git rev-parse HEAD
+  zsh scripts/worktree-setup
+  print '未公證：ad-hoc 簽章，Gatekeeper 首次開啟需手動放行'
+} > "$release_dir/build-info.txt"
+zsh build.sh universal "$release_dir"
+# 檔名帶未公證標記，避免與日後公證版混淆
+dmg="$release_dir/ScreenSylph-$SS_APP_VERSION-$SS_BUILD_NUMBER-unnotarized.dmg"
+zsh scripts/package-dmg "$release_dir/ScreenSylph.app" "$dmg"
+(cd "$release_dir" && shasum -a 256 "${dmg:t}" > SHA256SUMS)
+print "✓ 已產生未公證 $dmg"

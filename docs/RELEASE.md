@@ -51,6 +51,17 @@ preflight 不簽章、不連線、不建立產物；成功仍未驗證私鑰使�
 zsh scripts/package-dmg build/compatibility/ScreenSylph.app build/ScreenSylph-dev.dmg
 ```
 
+未公證版只供自有 Homebrew tap 使用，與正式發布分開，不取代 `scripts/release`，也不放寬其檢查：
+
+```sh
+zsh scripts/package-unnotarized
+```
+
+- 只在乾淨、已提交的 commit 上執行；拒絕 `SS_DEV`，不覆寫既有 `dist/unnotarized-<版本>-<build>`
+- App 為 Universal 與 ad-hoc 簽章，不簽 Developer ID、不公證、不附票證；產出 `ScreenSylph-<版本>-<build>-unnotarized.dmg`、`SHA256SUMS` 與 `build-info.txt`，後者標明未公證並記錄實際 Xcode、Swift 與 SDK，不要求發布基準
+- 封裝與掛載驗證屬於映像操作，須在已核准的 VM 內執行，不在工作 Mac 執行
+- 首次開啟需到「系統設定 → 隱私權與安全性」手動放行；不得以移除隔離標記代替
+
 正式發布前先安裝基準 Xcode，將 Developer ID Application 憑證與私鑰放入 Keychain，以 `xcrun notarytool store-credentials` 建立公證 profile
 不把密碼寫入設定檔、shell 指令範例或 Git；公開倉庫的 PR CI 不持有簽章 secret
 
