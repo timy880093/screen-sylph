@@ -59,7 +59,9 @@ final class MediaFixture {
         return target
     }
 
-    func video(width: Int = 64, height: Int = 48, frameCount: Int = 15) async throws -> URL {
+    // color 給定時每格皆為該純色（R、G、B），供畫面測試以顏色分辨不同影片；未給定時維持灰階漸層
+    func video(width: Int = 64, height: Int = 48, frameCount: Int = 15,
+               color: (red: UInt8, green: UInt8, blue: UInt8)? = nil) async throws -> URL {
         let url = directory.appendingPathComponent("\(UUID()).mp4")
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -85,7 +87,20 @@ final class MediaFixture {
                   let buffer = pixel else { throw FixtureError.encoding }
             CVPixelBufferLockBaseAddress(buffer, [])
             let pointer = CVPixelBufferGetBaseAddress(buffer)!
-            memset(pointer, Int32((frame % 15) * 16), CVPixelBufferGetDataSize(buffer))
+            if let color {
+                let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+                for row in 0..<height {
+                    let line = pointer.advanced(by: row * rowBytes).assumingMemoryBound(to: UInt8.self)
+                    for column in 0..<width {
+                        line[column * 4] = 255
+                        line[column * 4 + 1] = color.red
+                        line[column * 4 + 2] = color.green
+                        line[column * 4 + 3] = color.blue
+                    }
+                }
+            } else {
+                memset(pointer, Int32((frame % 15) * 16), CVPixelBufferGetDataSize(buffer))
+            }
             CVPixelBufferUnlockBaseAddress(buffer, [])
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(frame), timescale: 15)) else {
                 throw writer.error ?? FixtureError.encoding

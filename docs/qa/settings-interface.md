@@ -12,8 +12,8 @@
 - 本機 `zsh build.sh`、`zsh scripts/test` 通過（CLT，未啟動 App）
 - 新增無視窗 VideoPreviewTests：產生直式測試影片、縮圖尺寸上限、損壞檔拒絕、取消結果拒絕
 - 同路徑回歸：遺失檔放回後重選、成功影片同路徑替換後重選均更新該螢幕預覽 revision；驗證失敗與過期 token 不刷新，revision 不寫入設定
-- 預覽函式在取消後拒絕回傳影格，生成結束時取消 generator；生成中測試及未驗收邊界見下節，畫面 publication 仍屬 UI2
-- 新增 UI 案例：設定入口、空白卡片、設定／選單共用暫停、單視窗重開；只供已驗證隔離環境執行
+- 預覽函式在取消後拒絕回傳影格，生成結束時取消 generator；生成中測試及未驗收邊界見下節，畫面 publication 的完整流程由 UI2 驗收，載入中取消仍是缺口
+- 新增 UI 案例：設定入口、空白卡片、設定／選單共用暫停、單視窗重開；只供已驗證隔離環境執行，2026-12-25 起另有換片、完整／填滿、移除、重啟與預覽回歸，已在 Lume 客體三輪通過，見[UI2／UI3 實跑紀錄](isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)
 - 共用暫停 smoke 補上由選單繼續後，設定按鈕與重新開啟的選單同步恢復；只測可見接線，不證明實際播放，仍未在隔離環境執行
 - 完整 Xcode Unit／Integration、Debug／Release 與 UI build-for-testing 由本機 `zsh scripts/verify-local` 執行；GitHub 只跑 Linux `static`
 
@@ -27,7 +27,7 @@
 
 ## 未驗收
 
-下表是完整驗收條件，並非全部未做：單螢幕的設定視窗、選片、控制與重啟、鍵盤、VoiceOver 標籤、深淺色，已在 Lume VM 手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；一般操作進度另見[本機 Dev 複驗](local-functional-test.md)。仍缺的是 UI 自動測試的完整流程（UI1 可行性已通過，UI2 未做）、檢查中移除／斷線、VoiceOver 實際語音、實體鍵盤與實體螢幕。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
+下表是完整驗收條件，並非全部未做：單螢幕的設定視窗、選片、控制與重啟、鍵盤、VoiceOver 標籤、深淺色，已在 Lume VM 手動驗收，見[驗收紀錄](lume-vm-acceptance.md)；一般操作進度另見[本機 Dev 複驗](local-functional-test.md)。UI 自動測試的完整流程已於 2026-12-25 完成（UI2）。仍缺的是檢查中移除／斷線、載入中關閉設定或換片的畫面驗收、VoiceOver 實際語音、實體鍵盤與實體螢幕。隔離測試與硬體驗收依[測試規範](../../Tests/README.md)另行追蹤
 
 | 情境 | 驗收條件 |
 |---|---|
@@ -53,7 +53,7 @@
 - 本機 CLT 暫存 probe：先在產品副本的生成結束處加入弱參照觀察，無閘門的三次取消到函式結束為 6.94／3.61／3.83 ms，callback 均結束且弱參照歸零；正式邏輯 probe 同樣通過。值僅為這個合成素材的觀察，未據此制定回歸門檻
 - 負向 probe：暫存副本移除 `thumbnail` 的取消檢查會以 `notCancelled` 失敗；刻意額外持有 generator 則因弱參照未歸零而逾時。原始產品碼還原後通過，探針／原始輸出只保留在 ignored `build/v1-lifecycle`
 - 本機 `zsh build.sh`、`zsh scripts/test` 通過；完整 Xcode 26.2 Unit／Integration 由 PR CI 執行，需核對最新 head 的 required checks、三輪真實結果與 CI 附件，CLT probe 不替代 Swift Testing。上述案例無 App host／視窗，可在既有 hosted macOS CI 重現，不需專用硬體
-- 當時未量測的底層停止延遲與解碼器資源，已由下節補上；UI2 載入中關閉／換片後不發布舊縮圖及畫面釋放仍需 Lume macOS VM 驗收，H3 原負責的長時間資源趨勢於 2026-12-25 決定不做，未驗證
+- 當時未量測的底層停止延遲與解碼器資源，已由下節補上；UI2 載入中關閉／換片後不發布舊縮圖的畫面驗收仍是缺口（黑箱 UI 無法可靠製造載入中），H3 原負責的長時間資源趨勢於 2026-12-25 決定不做，未驗證
 - wt-review 的 tech lead／Swift 並行與 QA 均未發現程式 blocking；驗收狀態 finding 已修正，不另加「必須主動中斷解碼」的產品需求
 
 ## 取消後的底層停止與資源釋放
@@ -102,4 +102,4 @@
 
 - 只涵蓋 M4 上的合成 H.264 1080p／4K，未量 HEVC、HDR、Intel 或其他 macOS 版本
 - 以程序外部可見的資源與對照組推論釋放，無法列舉硬體解碼器或系統服務的內部狀態
-- 無視窗量測不涵蓋設定視窗關閉與換片，仍由 UI2 驗收
+- 無視窗量測不涵蓋設定視窗關閉與換片；UI2 驗收換片與同路徑刷新，載入中關閉／換片仍是缺口

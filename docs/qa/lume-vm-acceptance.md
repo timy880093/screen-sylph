@@ -69,7 +69,7 @@ Claude 透過 Cua Driver 操作 Lume `macOS-QA`，客體 macOS 27.3、arm64、2 
 | 2 | 移除並重建螢幕 2，手動暫停 | PASS（同上） | 重建後載入原影片，兩台仍靜止，選單維持「繼續全部播放」，未被解除。暫停中移除，`footprint` 同樣降到約 288 MB |
 | 3 | 重開 App 後兩台不互換 | PASS | 重開後螢幕 1、2 各自恢復原影片與顯示模式，且都在播放 |
 | 4 | 遮蔽暫停（`--enable-wallpaper-occlusion-pausing`） | PASS，範圍見下表 | 部分遮蔽、完全遮蔽、半透明、全螢幕、Spaces、Stage Manager 都已測，但多數只讀螢幕 1，另一台的未讀欄標示未讀 |
-| 5 | H1：Spaces、Stage Manager、滑鼠穿透 | 部分完成 | 見下方 |
+| 5 | H1：Spaces、Stage Manager、滑鼠穿透 | 完成（VM 模擬，第二螢幕為虛擬） | 見下方 |
 | 6 | 螢幕睡眠與喚醒 | PASS | `pmset displaysleepnow` 睡 15 秒，電源紀錄只有 Display off／on，沒有整機睡眠，也沒有鎖定畫面。播放中睡眠期間位置不動，喚醒後繼續。手動暫停後睡眠再喚醒仍靜止。螢幕 2 喚醒後也在前進 |
 
 ### 虛擬螢幕識別
@@ -135,7 +135,7 @@ Claude 透過 Cua Driver 操作 Lume `macOS-QA`，客體 macOS 27.3、arm64、2 
 | 4 | 不透明視窗完全覆蓋螢幕 2，同時讀兩台 | PASS | 覆蓋約 22 秒，覆蓋前到移開後第一次讀取共約 31 秒，位置只前進約 12 秒的量，之後繼續前進。同時螢幕 1 持續前進 |
 | 4 | 不透明視窗完全覆蓋螢幕 1，同時讀兩台 | PASS（有但書） | 覆蓋前到移開後第一次讀取共約 30 秒，螢幕 1 位置只前進約 11 秒的量，之後繼續前進。螢幕 2 讀數持續前進，但讀螢幕 2 要交換主螢幕，覆蓋視窗隨之被搬動，當時未必仍完全覆蓋螢幕 1，因此螢幕 1 的暫停以移開後的位置換算判斷 |
 
-H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已全數做完，沒有 FAIL。仍要保留的前提：依賴 UI3 尚未完成，螢幕 2 副螢幕角色的合成畫面無法擷取，且全為虛擬螢幕
+H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已全數做完，沒有 FAIL。UI3 已於同日完成，H1 依賴解除並勾選。仍要保留的前提：螢幕 2 副螢幕角色的合成畫面無法擷取，且全為虛擬螢幕，沒有實體顯示器的驗證
 
 ### 選單暫停與繼續重複點選
 
@@ -155,4 +155,4 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 - 選片檢查中移除或斷線、直式影片的設定預覽裁切（素材首幀為黑色，無法判斷）
 - VoiceOver 實際語音，以及實體鍵盤的選單列操作（含 Control-F8 偶發收不到鍵盤輸入）
 - 實機 GPU、耗電與更長時間的資源趨勢（H3 2026-12-25 決定不做，沒有驗證過）
-- UI 自動測試（XCUITest）：UI1 已於 2026-12-24 三輪通過（Automation Mode 已經負責人同意後開啟），UI2／UI3 未做，見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
+- UI 自動測試（XCUITest）：UI1 已於 2026-12-24、UI2／UI3 於 2026-12-25 三輪通過（Automation Mode 已經負責人同意後開啟），見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)與 [UI2／UI3 實跑紀錄](isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)

@@ -2,7 +2,7 @@
 
 ## 交付邊界
 
-已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見[本機 Lume 執行方式](#本機-lume-執行方式與紀錄2026-12-24)）。UI1 已於 2026-12-24 三輪通過（見[UI1 實跑紀錄](#ui1-實跑紀錄2026-12-24)）；P3 的還原實證與 UI2、UI3 仍未完成；公開 repo 依決策不註冊 self-hosted runner，下方 runner、標籤與 workflow 內容僅在未來改變決策時適用
+已交付唯讀配置檢查、測試入口共用鎖與手動 isolated-playback／isolated-ui workflows；已有 Lume macOS VM `macOS-QA`，播放器 GUI 已於 2026-12-24 在該客體連續三輪通過（見[本機 Lume 執行方式](#本機-lume-執行方式與紀錄2026-12-24)）。UI1 已於 2026-12-24 三輪通過（見[UI1 實跑紀錄](#ui1-實跑紀錄2026-12-24)），UI2、UI3 於 2026-12-25 三輪通過並補驗互斥與失敗附件（見[UI2／UI3 實跑紀錄](#ui2ui3-實跑紀錄2026-12-25)）；P3 的還原步驟未實際演練；公開 repo 依決策不註冊 self-hosted runner，下方 runner、標籤與 workflow 內容僅在未來改變決策時適用
 依[畫面測試環境](../../Tests/README.md#畫面測試環境)確認 Lume 客體後，在客體內執行以下命令只會讀取配置，缺少條件回傳 2，不會啟動 App、自動化工具或改動權限
 
 ```sh
@@ -61,8 +61,8 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 ## 手動 UI job 操作契約
 
 現行未觸發：沒有 runner，UI 套件僅完成 UI1 可行性，以下為日後部署 runner 時的契約，現行改在本機 Lume 客體手動執行
-由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程未交付前只驗收現有 smoke
-未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署、UI1／UI2 完整流程或 UI3 已完成
+由維護者審查確切 commit（含 workflow、腳本與測試），QA／PR 作者於 UI 變更驗收及發布候選版執行；環境初次啟用先確認 UI1 可行性，UI2 完整流程已於 2026-12-25 交付
+未確認 runner 已部署在 Lume 客體且可用前，不得觸發 workflow 空等 runner；工具合併不代表環境已部署；本機 Lume 客體的 UI1–UI3 結果見下方各實跑紀錄
 
 1. 管理者完成上方環境與權限驗收，核對 repository runner 為 online、idle 且標籤吻合，確認沒有手動測試占用桌面；無法確認即 blocked
 2. 維護者準備指向已審查 commit 且不再改動的分支／標籤，記錄完整 SHA；不得把未受信任 PR ref 派到持久 runner，也不要在審查後移動 ref
@@ -95,7 +95,7 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 3. 客體 SSH 無法提供 GUI session，改由客體 Terminal 開啟 `.command`，內容為設定 `DEVELOPER_DIR` 後執行 `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`，輸出寫到客體檔案再取回
 4. 每輪獨立執行、每輪看 `EXIT` 與結果檢查，首次失敗保留後才修正；結束後結束 Terminal，清除 `ScreenSylphTests.*` 的空 defaults 檔，重新開啟 Dev 版
 環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3；`/bin/hostname` 大小寫與標記不同曾使 preflight 誤擋，已修正為不分大小寫。三輪結果、案例數與耗時見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
-未驗：UI2 完整流程與 UI3；基線還原／還原紀錄仍未驗收。playback 入口的互斥競爭與強制中斷清理已於 2026-12-25 實跑（[I3 補驗](playback-integration.md#i3-補驗2026-12-25)），UI 入口的互斥仍未實跑
+未驗：基線還原／還原紀錄仍未驗收。playback 入口的互斥競爭與強制中斷清理已於 2026-12-25 實跑（[I3 補驗](playback-integration.md#i3-補驗2026-12-25)），UI 入口的互斥與失敗附件見[UI2／UI3 實跑紀錄](#ui2ui3-實跑紀錄2026-12-25)
 
 ## UI1 實跑紀錄（2026-12-24）
 
@@ -116,3 +116,55 @@ Spaces、Stage Manager 等畫面操作僅限 Lume 客體。實體拔插、睡眠
 各輪單案耗時（秒）：選單／結束 4.8–10、開選單 4–9、取消 19.7–25、有效 MP4 27.8–28、無效檔案 59–65、設定快捷鍵 11.9–22、設定暫停 29。每輪結束均無殘留鎖與素材目錄；每案留下一個無 key 的 `ScreenSylphUITests.<UUID>.plist`，確認為空後刪除。證據（log、summary／tests JSON、xcresult tar）在本機 `build/guest/evidence/ui1/`，不提交
 
 可存取性結論：LSUIElement App 的 `StatusItem` 與選單、原生 `open-panel`（`CancelButton`、`OKButton`、`PathTextField`，經 ⌘⇧G 輸入完整路徑）、NSAlert 文字都能被 runner 存取；有效檔選取後選單項目標題變為「更換影片…, 目前：<檔名>」，無效檔出現「無法使用這支影片」並保留原影片。UI2 陷阱：成功判定用選單項目標題與固定檔名，不用座標；兩次選檔的案例要自設時限；runner 逾時被殺會留下鎖，須依人工清理後再跑
+
+## UI2／UI3 實跑紀錄（2026-12-25）
+
+環境：`macOS-QA`、macOS 27.3、arm64、Xcode 26.3（17C529）、單一 16:10 虛擬螢幕。測試程式 commit `95aaf10`，其後只改文件。每次啟動前已結束客體的 Dev 版（只能以 PID 送 `SIGTERM`，沒有走選單；設定檔修改時間與大小前後不變）並確認沒有鎖；全部結束後已重新開啟 Dev 版。證據（`.xcresult`、日誌、summary／tests JSON、核對輸出）只存本機 ignored 的 `build/guest/evidence/ui2/`，不提交；SHA-256 為各 `.xcresult` 目錄 `tar` 檔的雜湊。Xcode 會在 UI 測試失敗時自動附加整個桌面的螢幕錄影與事件截圖，xcresult 因此含桌面內容，只存本機
+
+### UI2 案例與觀察方式
+
+沿用 `MenuBarUITests` 的輔助函式，以純色合成影片（`MediaFixture.video(color:)`，48×96、1:2）判斷可見畫面，每步以 `XCTContext` 命名。新增 6 案，單案 38–69 秒（單案上限 120 秒）：
+
+| 案例 | 流程 | 可見證據 |
+|---|---|---|
+| 換片後移除 | 選紅→換藍→由設定的按鈕移除（選單的移除項目只驗證啟用／停用，同樣呼叫 `clearVideo`，沒有單獨點擊案例） | 設定檔名與預覽顏色換新、桌布視窗恆為 1 個；移除後設定回「尚未設定影片」、選單回「選擇 MP4…」且移除／完整顯示停用、桌布視窗為 0 |
+| 完整／填滿 | 選洋紅→選單切完整→設定開關切回填滿 | 設定開關值、預覽左緣顏色（填滿有色、完整為黑）與桌面取樣的洋紅比例（完整降到填滿的一半以下，之後恢復）同步 |
+| 暫停／繼續 | 選單暫停→設定繼續→暫停中由設定移除 | 設定按鈕與選單標題互相同步，暫停時桌布視窗仍在 |
+| 重啟 | 完整顯示加暫停後由選單結束，同一 session 重啟 | 桌布視窗恢復、檔名與完整顯示恢復、暫停不保留（按鈕回「暫停全部播放」） |
+| 來源遺失 | 結束→移走檔案→重啟→放回已換成藍色的檔案→重試 | 遺失時提示「等待原本的影片來源」、無預覽與桌布視窗；重試後預覽變藍、桌布視窗恢復 |
+| 同路徑替換 | 選紅→同路徑內容換成藍→重新選同一路徑 | 預覽由紅變藍，不沿用舊縮圖 |
+
+觀察方式的限制：選單項目的勾選狀態 AX 看不到，完整顯示以設定開關判斷；預覽與桌布以 `XCUIScreen` 桌面截圖在算出的位置取樣（元素截圖在此 OS 回傳寬度正確但高度為整個桌面的區域，且填滿時預覽的 AX 框是未裁切的版面大小，高約 1130 pt，實際可見區域改以螢幕比例由框中心推算）；桌布為沒有標題的無邊框 AX 視窗，不另加 identifier。桌布取樣只看比例（洋紅在原桌面幾乎不存在），不設絕對門檻
+**未能黑箱觀察**：暫停後是否真的停止解碼、循環與播放進度，仍由 [IntegrationGUI](playback-integration.md) 覆蓋，沒有加產品旁路
+**缺口**：載入中關閉設定或換片不發布舊縮圖。合成影片解碼只要數毫秒，黑箱 UI 沒有可靠的「載入中」外部訊號可暫停或拉長，不以 sleep 猜測。較低層保護：`VideoPreviewTests` 的生成中取消與重複取消釋放、`AppStateTests` 的過期 token，以及同路徑刷新的 revision 案例；畫面層的載入中發布仍未驗
+
+### UI3：三輪
+
+`SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`，每輪獨立、首次執行即通過，每輪 13 案、0 skip，`check-test-results.py` 通過；每輪結束核對無鎖、素材目錄、程序與測試視窗，測試網域只剩無 key 的空 plist（確認後刪除）
+
+| 輪 | 測試耗時（秒） | xcresult | SHA-256 |
+|---|---|---|---|
+| 1 | 472 | `UI-25FF6E07-71D6-44B5-9E6D-CD0756C71CB4` | `187a2b40b8fe8cd0de04d8c484f5bfe3628876a5abf82ced88f3baf4988d0758` |
+| 2 | 490 | `UI-F056E084-F5BA-417A-B3BE-2ECFD3A1D447` | `d9a687479e6a935fdc89f823e3d20168c2ffdebf26647c54bbb761c3c4eb4ef9` |
+| 3 | 498 | `UI-53EFE4DF-3EB5-4E5E-A0CD-87323928E576` | `726c6a6e6d5672993d7a18b91443d8f02850048203bb6412d551c0e36b647c99` |
+
+### UI3：UI 與 playback 入口互斥（雙向）
+
+持鎖方的等待只注入在客體暫存 clone（獨立 DerivedData），不提交，完成後已刪除 clone；後到方是未修改的 `95aaf10`
+
+| 方向 | 先到（持鎖） | 後到 | 結果 |
+|---|---|---|---|
+| playback 先 | playback 取得鎖後多等 50 秒 | 完整 UI 套件，A 取得鎖 0 秒後啟動 | 後到 13 案各在 0.07–0.16 秒失敗，錯誤為 `File exists`（鎖被占用），退出碼 65；13 份「UI 失敗環境」附件都記「測試 App launch 已返回: false」，沒有 App AX 附件，監看期間沒有測試 App 程序。先到 2／2 通過、退出碼 0。證據：`IntegrationGUI-370C32DD…`／`d554e86a786a54ed`、`UI-FB25AC89…`／`33a507f31d3173f3` |
+| UI 先 | UI 的 `testMenuListsDisplays` 持鎖並在測試 App 啟動後多等 70 秒 | 完整 playback GUI，A 取得鎖 0 秒後啟動 | 後到 2 案在建立視窗前失敗（`MediaIntegrationTests.swift` 的 `requireIsolatedGUI`，`File exists`），退出碼 65；先到通過。證據：UI 持鎖方 `A.xcresult`／`c1c5e9069edaec70`、`IntegrationGUI-9DA783DC…`／`b4d610dd1c1a27ad` |
+
+兩個方向結束後鎖都已釋放，無素材、程序與測試視窗殘留。另有一次非預期的重疊：前一輪迭代還在跑時又啟動了單案實驗，被鎖擋下（`File exists`），沒有干擾前一輪，該實驗不計入任何結果
+
+### UI3：失敗附件與清理
+
+在暫存 clone 加入一個選片、開設定後 `XCTFail` 的案例：退出碼 65，xcresult 含「UI 失敗環境」（macOS 27.3、測試建置 Xcode 2630／17C529、XCTest 16.0、launch 已返回: true）與「測試 App AX」（54 行，含設定視窗、`inject.mp4`、預覽與各控制項），另有 Xcode 自動附加的螢幕錄影與事件截圖。失敗後無鎖、素材目錄、程序與測試視窗，網域只剩空 plist。證據：`F.xcresult`／`57f38f9886af68ab`
+
+### 首次失敗與迭代（皆為提交前的暫存版本，不計入三輪）
+
+- 預覽取樣位置錯誤：填滿時預覽的 AX 框高約 1130 pt（未裁切版面），取樣點落在框外，多案回報顏色為其他。改以螢幕比例由框中心推算可見區域；元素截圖也因高度為整個桌面而放棄
+- 完整顯示的桌布比例：我多加了「比例大於底線 0.01」的下限，實測為 0.0078（原桌面被其他視窗遮住大半，可見桌布集中在左右兩側，完整顯示時為黑邊）而逾時，屬測試設計錯誤。改為只要求降到填滿的一半以下
+- 其後以最終 commit 重新計算三輪，三輪均首次即通過
