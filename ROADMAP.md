@@ -17,7 +17,7 @@
 
 | 項目 | 阻擋原因 | 誰能解除 |
 |---|---|---|
-| UI 自動測試（P3、UI1–UI3；H1 的勾選依賴 UI3，操作內容已完成） | 客體的 Automation Mode 尚未授權，XCUITest 從未實跑 | 使用者在 VM 內授權；之後由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)執行 |
+| UI 自動測試（P3 還原實證、UI2、UI3；H1 的勾選依賴 UI3，操作內容已完成） | UI1 已三輪通過；UI2 完整流程、UI3 與 P3 的基線還原尚未做 | 由 QA 依[操作指南](docs/qa/isolated-gui-runner.md)繼續 UI2；P3 還原需管理者實跑 |
 | 實體鍵盤確認 | Control-F8 聚焦選單列後，開啟的視窗偶發收不到鍵盤輸入，原因未定，詳見[已知問題](docs/qa/lume-vm-acceptance.md#已知問題) | 使用者以實體鍵盤重現 |
 | 發布候選版 | Developer ID、公證與 Gatekeeper 暫不處理；DMG 產物測試要掛載映像，須先取得使用者同意才能執行 `build-release.sh` | 使用者決定付費簽章時程與同意掛載 |
 
@@ -41,4 +41,4 @@ H2（實體螢幕拔插、整機睡眠與鎖定等實機驗收）與 H3（實機
 
 開發分工依 [ARCHITECTURE](ARCHITECTURE.md#已採用的開發決策)，框架、檢查位置與驗收責任依 [測試規範](Tests/README.md)；技術選型已定案
 
-已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3／UI1–UI3 與正式發布仍未驗收，H2／H3 2026-12-25 決定不做
+已交付的 [GUI 配置檢查](docs/qa/isolated-gui-runner.md) 與 [發布／效能準備](docs/qa/release-performance-readiness.md) 是執行入口；P3、UI2、UI3 與正式發布仍未驗收（UI1 已於 2026-12-24 三輪通過），H2／H3 2026-12-25 決定不做

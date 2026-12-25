@@ -125,7 +125,9 @@ Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭�
 
 ## 隔離環境的 UI 測試
 
-UI 包含空白選單／結束與設定視窗共用暫停 smoke，均尚未在隔離環境實際執行：客體的 Automation Mode 待使用者授權，XCUITest 從未實跑；NSOpenPanel 可行性與完整流程仍未驗收
+UI 含空白選單／結束、設定視窗 smoke，以及 UI1 的開啟選單、選檔取消、有效 MP4、無效檔案四案，共 7 案。2026-12-24 已在 Lume 客體對同一 commit 連續三輪獨立通過。Automation Mode 已經負責人同意後設為免驗證，新客體須重新授權。NSOpenPanel 可用 `open-panel`、`CancelButton`、`OKButton`、`PathTextField` 操作；細節與證據見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。完整流程（UI2）與專用 job（UI3）仍未驗收
+UI 測試 runner 預設沙盒，無法建立共用的 `/tmp` 互斥鎖，故以 `Tests/UI/ScreenSylphUITests.entitlements` 只對 UI 測試 runner 關閉沙盒；不影響產品 App，產品與測試 App 的沙盒設定不變。runner 內 `ProcessInfo.hostName` 會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
+測試 runner 預設沙盒，無法建立 `/tmp` 互斥鎖，已用 `Tests/UI/ScreenSylphUITests.entitlements` 關閉；`ProcessInfo.hostName` 在 runner 內會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 `verify-local` 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
 
 環境建立、互斥與中斷清理見 [隔離 GUI runner](../docs/qa/isolated-gui-runner.md)；UI 入口先執行唯讀 preflight
@@ -153,7 +155,7 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 
 `test-xcode` 每次保存含 commit 與 preflight／啟動診斷的 UUID `.log`；進入 Xcode 測試後產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果
 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
-UI 逾時預設 30 秒、上限 60 秒，單個元素等待 5 秒；失敗清理只結束測試 App
+UI 逾時預設 30 秒（實際以分鐘進位）、上限 120 秒，單個元素等待 5 秒；兩次原生選檔的案例自行設 120 秒，因為選單與面板的每個合成事件都要等約 5 秒閒置；失敗清理只結束測試 App
 UI 失敗 teardown 在終止測試 App 前附加 macOS、測試 bundle 可取得的 Xcode 建置與 XCTest 版本；只有 launch 已返回且測試 App 仍在前景／背景執行時，才附加該 App 的 AX `debugDescription`，不擷取桌面截圖或查詢其他 App。未啟動／已退出時保留環境附件與原失敗，不為取證重啟 App；實際附件內容與 AX 可存取性仍待隔離環境驗收
 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
 

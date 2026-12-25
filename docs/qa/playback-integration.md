@@ -67,7 +67,7 @@ workflow 依 `config/build.env` 選取 Xcode；GUI 入口沿用 C1 結果檢查�
 首次失敗根因：客體 `/bin/hostname` 回傳 `QAdexunijiqi.local`，標記與測試用的 `ProcessInfo.hostName` 為小寫，preflight 以區分大小寫比對，使客體永遠無法通過。改為不分大小寫（測試本身仍嚴格比對 `ProcessInfo`）並補自測
 第 2 次失敗根因為產品問題：macOS 27 的 `NSWindow.occlusionState` 在完全遮蔽時是未公開的 `0x2000`，部分可見是 `0x2002`，而 `Wallpaper.refreshOcclusion` 以 `isEmpty` 判斷遮蔽，因此永遠是 unknown。改依文件以是否含 `.visible` 判斷。影響範圍：`--enable-wallpaper-occlusion-pausing` 預設關閉，此前開啟也不會因遮蔽暫停。另外測試程序沒有 `NSApplication.run`，視窗遮蔽狀態要處理事件才更新，遮蔽案例的等待改為同時處理 AppKit 事件
 
-未驗：macOS 15 與 Xcode 26.2 組合、`0x2000` 在較舊 macOS 的行為、桌面操作（重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透，其後已手動驗收，見[驗收紀錄](lume-vm-acceptance.md)）、`UI` 套件（Automation Mode 在客體停用，待使用者在 VM 內授權）、GitHub 手動 workflow（未註冊 runner，公開 repo 不使用 self-hosted）
+未驗：macOS 15 與 Xcode 26.2 組合、`0x2000` 在較舊 macOS 的行為、桌面操作（重啟、拔插、睡眠喚醒、Spaces、Stage Manager、滑鼠穿透，其後已手動驗收，見[驗收紀錄](lume-vm-acceptance.md)）、`UI` 套件（後續 UI1 已三輪通過，見 isolated-gui-runner 的 UI1 紀錄）、GitHub 手動 workflow（未註冊 runner，公開 repo 不使用 self-hosted）
 客體測試後清除了 `ScreenSylphTests.*` 的空 defaults 檔，沒有留下素材目錄或鎖
 
 ## I3 補驗（2026-12-25）
@@ -126,4 +126,4 @@ A 為暫存 clone，在持鎖並建立桌布視窗後多等 40 秒（讓 B 有�
 
 ### 仍未驗
 
-發布基準 Xcode 26.2 與 macOS 15 未驗；`UI` 套件與 Automation Mode 授權未動；實體顯示器與硬體情境不在此範圍
+發布基準 Xcode 26.2 與 macOS 15 未驗；`UI` 套件未在本次範圍；實體顯示器與硬體情境不在此範圍
