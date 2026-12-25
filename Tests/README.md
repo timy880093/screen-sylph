@@ -81,7 +81,7 @@ Xcode 不在此路徑時將 `DEVELOPER_DIR` 指向實際安裝位置，版本仍
 
 | 項目 | 何時必須跑 | 誰跑 | 指令／操作與證據 |
 |---|---|---|---|
-| 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在Lume 客體 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；現有僅 smoke，完整選片流程還需依[設定驗收](../docs/qa/settings-interface.md)人工操作 |
+| 選單／設定 UI 自動測試、自動選片流程 | 隔離環境就緒後補驗相關 UI 變更、每個發布候選版；環境初次啟用先驗證可行性 | QA 或 PR 作者，在Lume 客體 | `SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI`；13 案含完整選片、換片、完整／填滿、暫停、移除與重啟流程，2026-12-25 已在 Lume 客體三輪通過，見[實跑紀錄](../docs/qa/isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)；載入中取消的畫面層驗收仍是缺口 |
 | 播放器循環、視窗釋放 | 播放／視窗／生命週期變更驗收、發布候選版 | QA 或作者，在 Lume 客體 | `SCREENSYLPH_PLAYBACK_GUI=1 zsh scripts/test-playback-gui`；三次獨立成功為初始穩定性門檻，2026-12-24 已在 Lume 客體達成，見[紀錄](../docs/qa/playback-integration.md#lume-客體實跑2026-12-24) |
 | 硬體與桌面整合 | 播放／顯示器／電源／視窗改動、每個發布候選版與新增支援 OS／機型 | QA，限 Lume 客體 | 無可取代實機的單一指令；按[測試計畫 H1](../docs/plans/testing-adoption.md)操作 Spaces、Stage Manager、滑鼠穿透，拔插與睡眠只能在客體以虛擬螢幕模擬；實體拔插、整機睡眠與鎖定（H2）已於 2026-12-25 決定不做，沒有驗證過 |
 | 效能與長時間資源趨勢 | 播放熱路徑／資源管理改動、發布候選版；建立基準後才訂回歸門檻 | 效能／QA 負責人，涉及畫面僅限 Lume，實機基準（H3）已於 2026-12-25 決定不做 | Xcode Product → Profile 或 `xcrun xctrace list templates` 選可用模板，依[固定採樣程序](../docs/qa/release-performance-readiness.md)記錄 trace；沒有自動 pass/fail 指令 |
@@ -125,7 +125,7 @@ Integration 使用不存在的顯示器識別或注入模擬螢幕範圍，搭�
 
 ## 隔離環境的 UI 測試
 
-UI 含空白選單／結束、設定視窗 smoke，以及 UI1 的開啟選單、選檔取消、有效 MP4、無效檔案四案，共 7 案。2026-12-24 已在 Lume 客體對同一 commit 連續三輪獨立通過。Automation Mode 已經負責人同意後設為免驗證，新客體須重新授權。NSOpenPanel 可用 `open-panel`、`CancelButton`、`OKButton`、`PathTextField` 操作；細節與證據見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)。完整流程（UI2）與專用 job（UI3）仍未驗收
+UI 共 13 案：空白選單／結束、設定視窗 smoke、UI1 的開啟選單、選檔取消、有效 MP4、無效檔案，加上 UI2 的換片後移除、完整／填滿、暫停／繼續、重啟恢復、來源遺失放回與同路徑內容替換。UI1 於 2026-12-24、UI2／UI3 於 2026-12-25 各在 Lume 客體對同一 commit 連續三輪獨立通過，UI 與 playback 入口的互斥已雙向實跑。Automation Mode 已經負責人同意後設為免驗證，新客體須重新授權。NSOpenPanel 可用 `open-panel`、`CancelButton`、`OKButton`、`PathTextField` 操作；細節與證據見 [UI1 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)與 [UI2／UI3 實跑紀錄](../docs/qa/isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)；兩次原生選檔以上的案例用 `executionTimeAllowance = 120`，xcresult 內含 Xcode 自動錄製的整個桌面錄影，只存本機
 UI 測試 runner 預設沙盒，無法建立共用的 `/tmp` 互斥鎖，故以 `Tests/UI/ScreenSylphUITests.entitlements` 只對 UI 測試 runner 關閉沙盒；不影響產品 App，產品與測試 App 的沙盒設定不變。runner 內 `ProcessInfo.hostName` 會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 測試 runner 預設沙盒，無法建立 `/tmp` 互斥鎖，已用 `Tests/UI/ScreenSylphUITests.entitlements` 關閉；`ProcessInfo.hostName` 在 runner 內會卡約 35 秒，環境比對改用 `gethostname` 並不分大小寫
 `verify-local` 僅 `build-for-testing`，不執行 GUI；不得在使用者工作桌面試跑
@@ -149,14 +149,14 @@ SCREENSYLPH_UI_TESTS=1 zsh scripts/test-xcode UI
 共享鎖可用 `zsh scripts/test-gui-lock` 無 GUI 驗證；播放器套件與手動 workflow 見 [播放整合測試](../docs/qa/playback-integration.md)
 未找到環境標記或 hostname 不符會失敗，不會跳過後回報通過；UI plan 只對 runner 設定啟用值
 測試 App 使用 `local.timmy.mp4wallpaper.tests.app`，只接受 Debug 與有效的 session UUID；正式 App 不編入 TestLaunchConfiguration，Release 測試 App 建置會被拒絕
-每次測試以 `ScreenSylphUITests.<UUID>` 網域啟動，不能讀取正式選片；未來重啟案例須沿用同一個 session
+每次測試以 `ScreenSylphUITests.<UUID>` 網域啟動，不能讀取正式選片；重啟案例沿用同一個 session
 
 ## 結果與限制
 
 `test-xcode` 每次保存含 commit 與 preflight／啟動診斷的 UUID `.log`；進入 Xcode 測試後產生新的 `build/test-results/*.xcresult`，成功完成 xcodebuild 後另存同名 `-summary.json`／`-tests.json` 供核對；失敗保留結果
 任何非預期 skip／零案例都視為失敗；本輪沒有自動重試，首次失敗必須保留
 UI 逾時預設 30 秒（實際以分鐘進位）、上限 120 秒，單個元素等待 5 秒；兩次原生選檔的案例自行設 120 秒，因為選單與面板的每個合成事件都要等約 5 秒閒置；失敗清理只結束測試 App
-UI 失敗 teardown 在終止測試 App 前附加 macOS、測試 bundle 可取得的 Xcode 建置與 XCTest 版本；只有 launch 已返回且測試 App 仍在前景／背景執行時，才附加該 App 的 AX `debugDescription`，不擷取桌面截圖或查詢其他 App。未啟動／已退出時保留環境附件與原失敗，不為取證重啟 App；實際附件內容與 AX 可存取性仍待隔離環境驗收
+UI 失敗 teardown 在終止測試 App 前附加 macOS、測試 bundle 可取得的 Xcode 建置與 XCTest 版本；只有 launch 已返回且測試 App 仍在前景／背景執行時，才附加該 App 的 AX `debugDescription`，不擷取桌面截圖或查詢其他 App。未啟動／已退出時保留環境附件與原失敗，不為取證重啟 App；失敗附件已於 2026-12-25 在 Lume 客體注入失敗驗證，含「UI 失敗環境」與「測試 App AX」
 不能將綠燈的無視窗整合測試或 UI 編譯結果當成實機驗收
 
 任務狀態與後續範圍統一維護於[導入計畫](../docs/plans/testing-adoption.md)，不因技術決策定案而勾選尚未驗收的實作
