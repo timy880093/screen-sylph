@@ -210,6 +210,19 @@ private final class PreviewGeneratorLifetime {
         self.generator = generator
         observed = true
     }
+
+    // 填滿預覽先裁成容器比例；涵蓋寬圖、高圖與比例相同
+    @Test(arguments: [
+        (960, 540, 1.6, 864, 540), (48, 96, 1.6, 48, 30), (160, 100, 1.6, 160, 100), (960, 540, 0.5, 270, 540)
+    ] as [(Int, Int, CGFloat, Int, Int)])
+    func fillCropMatchesContainerAspectRatio(width: Int, height: Int, ratio: CGFloat, croppedWidth: Int, croppedHeight: Int) throws {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let image = try #require(context.makeImage())
+        let result = VideoPreview.cropped(image, toAspectRatio: ratio)
+        #expect(result.width == croppedWidth && result.height == croppedHeight)
+    }
 }
 
 @MainActor

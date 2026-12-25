@@ -14,9 +14,9 @@ struct VideoPreview: View {
             Color.black
             if let image {
                 GeometryReader { geometry in
-                    Image(decorative: image, scale: 1)
+                    Image(decorative: fit ? image : Self.cropped(image, toAspectRatio: aspectRatio), scale: 1)
                         .resizable()
-                        .aspectRatio(contentMode: fit ? .fit : .fill)
+                        .aspectRatio(contentMode: .fit)
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .clipped()
                 }
@@ -46,6 +46,16 @@ struct VideoPreview: View {
                 if !Task.isCancelled { failed = true }
             }
         }
+    }
+
+    // 填滿時先裁成容器比例；以 .fill 溢出再 clipped 會讓輔助使用範圍被撐到溢出後的大小
+    static func cropped(_ image: CGImage, toAspectRatio ratio: CGFloat) -> CGImage {
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        let size = width / height > ratio ? CGSize(width: height * ratio, height: height)
+                                          : CGSize(width: width, height: width / ratio)
+        let rect = CGRect(x: (width - size.width) / 2, y: (height - size.height) / 2,
+                          width: size.width, height: size.height).integral
+        return image.cropping(to: rect) ?? image
     }
 
     // 測試觀察真實影格處理與生成結束後的弱參照，正式呼叫不注入
