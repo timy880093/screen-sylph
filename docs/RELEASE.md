@@ -61,6 +61,7 @@ zsh scripts/package-unnotarized
 - App 為 Universal 與 ad-hoc 簽章，不簽 Developer ID、不公證、不附票證；產出 `ScreenSylph-<版本>-<build>-unnotarized.dmg`、`SHA256SUMS` 與 `build-info.txt`，後者標明未公證並記錄實際 Xcode、Swift 與 SDK，不要求發布基準
 - 封裝與掛載驗證屬於映像操作，須在已核准的 VM 內執行，不在工作 Mac 執行
 - 首次開啟需到「系統設定 → 隱私權與安全性」手動放行；不得以移除隔離標記代替
+- 換版時在 GitHub 建立 `v<版本>` prerelease 附上述三個檔案，再更新 [homebrew-tap](https://github.com/timy880093/homebrew-tap) Cask 的版本、URL 中的 build 號與 SHA-256。只改 build 號 Homebrew 不會視為更新，版本號需一併遞增
 
 正式發布前先安裝基準 Xcode，將 Developer ID Application 憑證與私鑰放入 Keychain，以 `xcrun notarytool store-credentials` 建立公證 profile
 不把密碼寫入設定檔、shell 指令範例或 Git；公開倉庫的 PR CI 不持有簽章 secret
