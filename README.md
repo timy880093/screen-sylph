@@ -4,12 +4,21 @@ macOS 選單列動態桌布工具，為每台螢幕分別選擇本機 MP4，靜�
 
 ## 下載與安裝
 
-正式 DMG 尚未完成簽章、公證與跨系統驗收，目前請依下方方式自行建置
+可用 Homebrew 安裝未公證版：
+
+```sh
+brew install --cask timy880093/tap/screensylph
+```
+
+**此版本未經 Apple 公證**，不是正式版。首次開啟會被 macOS 擋下，請到「系統設定 → 隱私權與安全性」按「強制打開」（[Apple 說明](https://support.apple.com/102445)），每次更新後需重做。不要為此移除隔離標記或關閉 Gatekeeper
+解除安裝用 `brew uninstall --cask screensylph`，設定與影片會保留
+
+正式 DMG 尚未完成簽章、公證與跨系統驗收
 發布目標為 macOS 15 以上的 Apple Silicon 與 Intel；可編譯不代表所有系統與架構均已驗收
 
 正式版本將提供於 [GitHub Releases](https://github.com/timy880093/screen-sylph/releases)：下載 DMG、開啟後將 ScreenSylph 拖至 Applications，再退出映像並從「應用程式」啟動，不需安裝開發工具
 更新前先結束 App，再用新版取代舊版；既有選片與顯示模式保留，影片仍需留在原位置
-尚未提供 App 內自動更新或 Homebrew Cask
+尚未提供 App 內自動更新
 
 ## 從原始碼建置與啟動
 

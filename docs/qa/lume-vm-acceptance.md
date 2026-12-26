@@ -299,3 +299,16 @@ H1 要求的 Spaces、Stage Manager 與滑鼠穿透操作內容在此 VM 內已�
 - 實機 GPU、耗電與更長時間的資源趨勢（H3 2026-12-25 決定不做，沒有驗證過）
 - UI 自動測試（XCUITest）：UI1 已於 2026-12-24、UI2／UI3 於 2026-12-25 三輪通過（Automation Mode 已經負責人同意後開啟），見 [UI1 實跑紀錄](isolated-gui-runner.md#ui1-實跑紀錄2026-12-24)與 [UI2／UI3 實跑紀錄](isolated-gui-runner.md#ui2ui3-實跑紀錄2026-12-25)。IntegrationGUI 已於 2026-12-24 在此客體三輪通過，見[播放整合測試](playback-integration.md#lume-客體實跑2026-12-24)
 - DMG 的 Gatekeeper、Developer ID 簽章、公證、瀏覽器下載的 quarantine 流程，以及 macOS 15／26 與 Intel：上方 DMG 測試只涵蓋未簽章產物在 macOS 27.3 arm64 客體的安裝與啟動
+
+## 2026-12-26 Homebrew 未公證版
+
+客體 macOS 27.3、arm64，Homebrew 位於 `/opt/homebrew`。公開產物由客體內乾淨 clone 的主線 `86415da` 執行 `scripts/package-unnotarized` 產生，Xcode 26.3（發布基準 26.2），DMG SHA-256 `1c75d6c89a33ab1146f41bc457304c3723a442a3f11cb6b0d06c0da093ecaa17`
+
+| 項目 | 結果 |
+|---|---|
+| 正式指令安裝、解除安裝、重裝 | 通過，App 帶隔離標記 |
+| `brew upgrade --cask`（本機 tap，1.0 到暫時建置的 1.0.1，App 未執行） | 通過 |
+| 更新、解除安裝、重裝後設定保留 | 通過，僅以 `defaults write` 寫入的測試 key 驗證，未用實際選片 |
+| 首次開啟 | 如預期被 Gatekeeper 擋下 |
+| 「強制打開」後啟動 | 未測 |
+| 更新／解除安裝時結束執行中的 App | 未測 |
